@@ -1,0 +1,173 @@
+#!/usr/bin/env python3
+"""One-pass Claude-on-Vertex baseline agent for Dafny SpecGen.
+
+The benchmark sends one task JSON on stdin. This script sends the natural
+language `input` to Claude via Vertex AI and prints JSON with an `output` field.
+It intentionally performs no retries, no formatting, no linting, and no local
+Dafny verification.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import subprocess
+import sys
+import urllib.error
+import urllib.request
+
+
+SYSTEM_PROMPT = """You are a Dafny formal specification generator.
+
+Convert the user's natural-language programming task into a complete Dafny
+artifact containing the formal specification for the described method/function.
+
+Hard requirements:
+- Output Dafny source code only.
+- Do not wrap the answer in Markdown fences.
+- Do not include prose, explanations, or commentary outside Dafny comments.
+- Include any helper datatypes, predicates, ghost functions, or functions needed
+  for the specification to be meaningful and self-contained.
+- Include the main method/function signature requested by the task.
+- If the task states a method/function name, parameter names, parameter types, or
+  return type, copy those exactly. Do not substitute nearby representations
+  such as `char` for `int` or arrays for sequences unless the task asks for it.
+- Express input assumptions as `requires` clauses.
+- Express expected behavior as `ensures` clauses.
+- Preserve the task's vocabulary in contract names and helper names when
+  possible, because the generated artifact will be compared to a reference
+  Dafny specification.
+- Use `modifies` and `decreases` clauses when they are part of the natural
+  language requirements.
+- For SpecGen, method bodies may be skeletal placeholders. It is acceptable to
+  leave the implementation body empty or with comments, but the contract should
+  be as precise as possible.
+- Prefer mathematical, extensional specifications over implementation details.
+- Avoid `assume`, `{:axiom}`, and `{:verify false}` unless absolutely necessary
+  to define an uninterpreted helper.
+
+Return only the Dafny artifact."""
+
+
+USER_TEMPLATE = """Natural-language task:
+
+{input}
+
+Generate the complete Dafny formal specification artifact."""
+
+
+def _clean_model(value: str) -> str:
+    """Remove accidental terminal control suffixes from model env values."""
+    value = re.sub(r"\x1b\[[0-9;]*[A-Za-z]", "", value)
+    return value.replace("[1m]", "").strip()
+
+
+def _env(name: str, default: str = "") -> str:
+    value = os.environ.get(name, "").strip()
+    return value or default
+
+
+def access_token() -> str:
+    """Return a Google OAuth access token from env or gcloud."""
+    token = _env("GOOGLE_OAUTH_ACCESS_TOKEN")
+    if token:
+        return token
+    proc = subprocess.run(
+        ["gcloud", "auth", "print-access-token"],
+        text=True,
+        capture_output=True,
+        check=False,
+        timeout=30,
+    )
+    if proc.returncode != 0:
+        raise RuntimeError((proc.stderr or proc.stdout).strip())
+    return proc.stdout.strip()
+
+
+def vertex_config() -> tuple[str, str, str]:
+    """Return project, location, and model for Anthropic-on-Vertex."""
+    project = _env("ANTHROPIC_VERTEX_PROJECT_ID") or _env("GOOGLE_CLOUD_PROJECT")
+    project = project or _env("GCLOUD_PROJECT") or "aip-claude-code-dev"
+    location = (
+        _env("ANTHROPIC_VERTEX_REGION")
+        or _env("ANTHROPIC_VERTEX_LOCATION")
+        or _env("GOOGLE_CLOUD_LOCATION")
+        or _env("VERTEX_LOCATION")
+        or "us-east5"
+    )
+    model = _clean_model(
+        _env("ANTHROPIC_DEFAULT_SONNET_MODEL")
+        or _env("CLAUDE_VERTEX_MODEL")
+        or "claude-sonnet-4-5"
+    )
+    return project, location, model
+
+
+def call_claude(task_input: str) -> str:
+    """Call Claude through Vertex rawPredict and return text content."""
+    project, location, model = vertex_config()
+    url = (
+        f"https://{location}-aiplatform.googleapis.com/v1/"
+        f"projects/{project}/locations/{location}/publishers/anthropic/"
+        f"models/{model}:rawPredict"
+    )
+    payload = {
+        "anthropic_version": "vertex-2023-10-16",
+        "max_tokens": int(_env("CLAUDE_VERTEX_MAX_TOKENS", "4096")),
+        "temperature": float(_env("CLAUDE_VERTEX_TEMPERATURE", "0")),
+        "system": SYSTEM_PROMPT,
+        "messages": [
+            {
+                "role": "user",
+                "content": USER_TEMPLATE.format(input=task_input),
+            }
+        ],
+    }
+    data = json.dumps(payload).encode("utf-8")
+    request = urllib.request.Request(
+        url,
+        data=data,
+        headers={
+            "Authorization": f"Bearer {access_token()}",
+            "Content-Type": "application/json",
+        },
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=float(_env("CLAUDE_VERTEX_TIMEOUT_SEC", "120"))) as response:
+            result = json.loads(response.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        body = exc.read().decode("utf-8", errors="replace")
+        raise RuntimeError(f"Vertex HTTP {exc.code}: {body}") from exc
+
+    chunks = result.get("content", [])
+    texts = [chunk.get("text", "") for chunk in chunks if isinstance(chunk, dict)]
+    return "\n".join(texts).strip()
+
+
+def main() -> int:
+    """Read one benchmark task from stdin and emit one agent result JSON."""
+    try:
+        task = json.load(sys.stdin)
+        output = call_claude(str(task.get("input", "")))
+        print(
+            json.dumps(
+                {
+                    "output": output,
+                    "metadata": {
+                        "provider": "vertex-ai",
+                        "model": vertex_config()[2],
+                        "mode": "one-pass-no-tools",
+                    },
+                }
+            )
+        )
+        return 0
+    except Exception as exc:
+        print(json.dumps({"output": "", "error": str(exc)}))
+        return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
