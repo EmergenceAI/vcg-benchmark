@@ -1,0 +1,29 @@
+{
+  "language_counts": {
+    "lean4": 6073
+  },
+  "name": "specgen_lean",
+  "row_count": 6073,
+  "schema_fields": [
+    "input",
+    "output",
+    "language",
+    "stage",
+    "source_dataset",
+    "source_split",
+    "source_id",
+    "task_family_id",
+    "license",
+    "metadata_json"
+  ],
+  "source_dataset_counts": {
+    "amitayusht/clever": 161,
+    "beneficial-ai-foundation/vericoding": 5658,
+    "sunblaze-ucb/verina": 189,
+    "zzzzzhy/algoveri": 65
+  },
+  "split": "train",
+  "stage_counts": {
+    "specgen": 6073
+  }
+}

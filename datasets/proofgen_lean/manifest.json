@@ -1,0 +1,27 @@
+{
+  "language_counts": {
+    "lean4": 504
+  },
+  "name": "proofgen_lean",
+  "row_count": 504,
+  "schema_fields": [
+    "input",
+    "output",
+    "language",
+    "stage",
+    "source_dataset",
+    "source_split",
+    "source_id",
+    "task_family_id",
+    "license",
+    "metadata_json"
+  ],
+  "source_dataset_counts": {
+    "amitayusht/clever": 4,
+    "maxRyeery/VeriSoftBench": 500
+  },
+  "split": "train",
+  "stage_counts": {
+    "proofgen": 504
+  }
+}

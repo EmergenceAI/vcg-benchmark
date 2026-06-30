@@ -1,0 +1,27 @@
+{
+  "language_counts": {
+    "dafny": 2050
+  },
+  "name": "specgen_dafny",
+  "row_count": 2050,
+  "schema_fields": [
+    "input",
+    "output",
+    "language",
+    "stage",
+    "source_dataset",
+    "source_split",
+    "source_id",
+    "task_family_id",
+    "license",
+    "metadata_json"
+  ],
+  "source_dataset_counts": {
+    "beneficial-ai-foundation/vericoding": 1973,
+    "zzzzzhy/algoveri": 77
+  },
+  "split": "train",
+  "stage_counts": {
+    "specgen": 2050
+  }
+}
