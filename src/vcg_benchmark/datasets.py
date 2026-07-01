@@ -1,4 +1,4 @@
-"""Dataset loading for the Dafny SpecGen benchmark."""
+"""Dataset loading for SpecGen benchmarks."""
 
 from __future__ import annotations
 
@@ -13,14 +13,18 @@ def repo_root() -> Path:
     return Path(__file__).resolve().parents[2]
 
 
-def default_dataset_root() -> Path:
-    """Return the bundled Dafny SpecGen dataset directory."""
-    return repo_root() / "datasets" / "specgen_dafny"
+def default_dataset_root(backend: str = "dafny") -> Path:
+    """Return the bundled SpecGen dataset directory for a backend."""
+    if backend == "lean":
+        return repo_root() / "datasets" / "specgen_lean"
+    if backend == "dafny":
+        return repo_root() / "datasets" / "specgen_dafny"
+    raise ValueError(f"unsupported backend {backend!r}")
 
 
-def load_rows(dataset_root: Path | None = None) -> list[dict[str, str]]:
-    """Load `train.csv` rows from a Dafny SpecGen dataset root."""
-    root = dataset_root or default_dataset_root()
+def load_rows(dataset_root: Path | None = None, *, backend: str = "dafny") -> list[dict[str, str]]:
+    """Load `train.csv` rows from a SpecGen dataset root."""
+    root = dataset_root or default_dataset_root(backend)
     csv_path = root / "train.csv"
     if not csv_path.is_file():
         raise FileNotFoundError(csv_path)
@@ -31,13 +35,16 @@ def load_rows(dataset_root: Path | None = None) -> list[dict[str, str]]:
 def load_tasks(
     dataset_root: Path | None = None,
     *,
+    backend: str = "dafny",
     max_cases: int | None = None,
     source_datasets: set[str] | None = None,
 ) -> list[SpecGenTask]:
-    """Load validated Dafny SpecGen tasks."""
+    """Load validated SpecGen tasks."""
     tasks: list[SpecGenTask] = []
-    for index, row in enumerate(load_rows(dataset_root)):
+    for index, row in enumerate(load_rows(dataset_root, backend=backend)):
         task = task_from_row(row, index)
+        if task.backend != backend:
+            continue
         if source_datasets and task.source_dataset not in source_datasets:
             continue
         tasks.append(task)

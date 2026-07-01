@@ -1,4 +1,4 @@
-"""Dafny SpecGen benchmark harness."""
+"""SpecGen benchmark harness."""
 
 from .agents import AgentOutput, SubprocessAgent
 from .datasets import load_tasks

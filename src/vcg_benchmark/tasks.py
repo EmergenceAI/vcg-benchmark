@@ -1,4 +1,4 @@
-"""Task model for Dafny SpecGen rows."""
+"""Task model for SpecGen rows."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ from typing import Any
 
 @dataclass(frozen=True)
 class SpecGenTask:
-    """One natural-language-to-Dafny benchmark task."""
+    """One natural-language-to-formal-language benchmark task."""
 
     task_id: str
     input: str
@@ -22,6 +22,7 @@ class SpecGenTask:
     task_family_id: str
     license: str
     metadata: dict[str, Any]
+    backend: str = "dafny"
 
     def to_json(self) -> dict[str, Any]:
         """Return the public task payload sent to black-box agents."""
@@ -36,8 +37,12 @@ def task_from_row(row: dict[str, str], row_index: int) -> SpecGenTask:
     language = row.get("language", "").strip().lower()
     if stage != "specgen":
         raise ValueError(f"expected stage='specgen', got {stage!r}")
-    if language != "dafny":
-        raise ValueError(f"expected language='dafny', got {language!r}")
+    if language == "dafny":
+        backend = "dafny"
+    elif language in {"lean", "lean4"}:
+        backend = "lean"
+    else:
+        raise ValueError(f"expected language='dafny' or 'lean4', got {language!r}")
     metadata_raw = row.get("metadata_json") or "{}"
     try:
         metadata = json.loads(metadata_raw)
@@ -45,7 +50,7 @@ def task_from_row(row: dict[str, str], row_index: int) -> SpecGenTask:
         raise ValueError(f"invalid metadata_json at row {row_index}: {exc}") from exc
     source_dataset = row.get("source_dataset", "")
     source_id = row.get("source_id", "")
-    task_id = f"specgen:dafny:{source_dataset}:{source_id}:{row_index}"
+    task_id = f"specgen:{backend}:{source_dataset}:{source_id}:{row_index}"
     return SpecGenTask(
         task_id=task_id,
         input=row.get("input", ""),
@@ -58,4 +63,5 @@ def task_from_row(row: dict[str, str], row_index: int) -> SpecGenTask:
         task_family_id=row.get("task_family_id", ""),
         license=row.get("license", ""),
         metadata=metadata,
+        backend=backend,
     )

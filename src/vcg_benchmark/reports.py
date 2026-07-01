@@ -18,6 +18,8 @@ class BenchmarkResult:
     """One benchmark result row."""
 
     task_id: str
+    backend: str
+    language: str
     source_dataset: str
     source_split: str
     source_id: str
@@ -59,12 +61,16 @@ def summarize_results(results: list[BenchmarkResult]) -> dict[str, Any]:
     groups: dict[str, dict[str, Any]] = {}
     for result in results:
         agent = result.agent
-        key = "|".join([agent.get("name", ""), agent.get("version", ""), result.source_dataset])
+        key = "|".join(
+            [result.backend, agent.get("name", ""), agent.get("version", ""), result.source_dataset]
+        )
         group = groups.setdefault(
             key,
             {
                 "key": key,
                 "agent": agent,
+                "backend": result.backend,
+                "language": result.language,
                 "source_dataset": result.source_dataset,
                 "count": 0,
                 "errors": 0,
@@ -94,7 +100,7 @@ def summarize_results(results: list[BenchmarkResult]) -> dict[str, Any]:
 def summary_markdown(summary: dict[str, Any]) -> str:
     """Render a compact Markdown summary."""
     lines = [
-        "# Dafny SpecGen Benchmark Summary",
+        "# SpecGen Benchmark Summary",
         "",
         f"Rows: {summary.get('row_count', 0)}",
         "",
@@ -108,6 +114,9 @@ def summary_markdown(summary: dict[str, Any]) -> str:
         "requires_f1",
         "ensures_f1",
         "contract_f1",
+        "prediction_uses_sorry_or_admit",
+        "diagnostic_elaboration_count",
+        "diagnostic_import_count",
         "normalized_exact_match",
     ]
     for group in summary.get("groups", []):
@@ -138,18 +147,32 @@ def run_benchmark(
     agent: SubprocessAgent,
     out_dir: Path,
     dataset_root: Path | None = None,
+    backend: str = "dafny",
     max_cases: int | None = None,
     source_datasets: set[str] | None = None,
     timeout_sec: float = 30.0,
+    lean_workspace: Path | None = None,
 ) -> BenchmarkReport:
-    """Run the Dafny SpecGen benchmark for a black-box subprocess agent."""
+    """Run the SpecGen benchmark for a black-box subprocess agent."""
     results: list[BenchmarkResult] = []
-    for task in load_tasks(dataset_root, max_cases=max_cases, source_datasets=source_datasets):
+    for task in load_tasks(
+        dataset_root,
+        backend=backend,
+        max_cases=max_cases,
+        source_datasets=source_datasets,
+    ):
         output = agent.run(task)
-        metrics = compute_metrics(task, output, timeout_sec=timeout_sec)
+        metrics = compute_metrics(
+            task,
+            output,
+            timeout_sec=timeout_sec,
+            lean_workspace=lean_workspace,
+        )
         results.append(
             BenchmarkResult(
                 task_id=task.task_id,
+                backend=task.backend,
+                language=task.language,
                 source_dataset=task.source_dataset,
                 source_split=task.source_split,
                 source_id=task.source_id,

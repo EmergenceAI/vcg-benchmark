@@ -1,0 +1,176 @@
+#!/usr/bin/env python3
+"""One-pass Claude-on-Vertex baseline agent for Lean SpecGen.
+
+The benchmark sends one task JSON on stdin. This script sends the natural
+language `input` to Claude via Vertex AI and prints JSON with an `output` field.
+It intentionally performs no retries, no formatting, no linting, and no local
+Lean checking before returning.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import subprocess
+import sys
+import urllib.error
+import urllib.request
+
+
+SYSTEM_PROMPT = """You are a Lean 4 formal specification generator.
+
+Convert the user's programming task or informal problem statement into a Lean 4
+formal specification artifact.
+
+Hard requirements:
+- Output Lean 4 source code only.
+- Do not wrap the answer in Markdown fences.
+- Do not include prose, explanations, or commentary outside Lean comments.
+- Prefer a compact `def problem_spec` artifact when the task asks for a program
+  specification rather than a proof bundle.
+- If the prompt includes a Python-like function signature, translate it into a
+  Lean `impl` function type and explicit input binders, for example:
+  `def problem_spec (impl : Nat → Nat) (x : Nat) := ...`
+- If the task states a function name, argument names, return type, constraints,
+  or important helper concepts, preserve that vocabulary in Lean names where
+  possible.
+- Express preconditions, postconditions, termination/existence, and return-value
+  correctness as propositions.
+- Include helper definitions only when they are needed to state the
+  specification clearly.
+- Avoid importing Mathlib unless the task explicitly needs Mathlib-specific
+  symbols. Prefer Lean core and Std-compatible definitions.
+- `sorry` or `admit` are acceptable in theorem/lemma proof bodies for SpecGen.
+  They are placeholders for proof obligations, not a failure of specification
+  generation. Still avoid using `axiom` or `opaque` to hide missing definitions
+  unless the task genuinely requires an uninterpreted concept.
+- If a theorem-style artifact is more natural, state theorem declarations with
+  precise hypotheses and conclusions, but do not include fake proof terms.
+
+Return only the Lean source artifact."""
+
+
+USER_TEMPLATE = """Natural-language or informal task:
+
+{input}
+
+Generate the complete Lean 4 formal specification artifact."""
+
+
+def _clean_model(value: str) -> str:
+    """Remove accidental terminal control suffixes from model env values."""
+    value = re.sub(r"\x1b\[[0-9;]*[A-Za-z]", "", value)
+    return value.replace("[1m]", "").strip()
+
+
+def _env(name: str, default: str = "") -> str:
+    value = os.environ.get(name, "").strip()
+    return value or default
+
+
+def access_token() -> str:
+    """Return a Google OAuth access token from env or gcloud."""
+    token = _env("GOOGLE_OAUTH_ACCESS_TOKEN")
+    if token:
+        return token
+    proc = subprocess.run(
+        ["gcloud", "auth", "print-access-token"],
+        text=True,
+        capture_output=True,
+        check=False,
+        timeout=30,
+    )
+    if proc.returncode != 0:
+        raise RuntimeError((proc.stderr or proc.stdout).strip())
+    return proc.stdout.strip()
+
+
+def vertex_config() -> tuple[str, str, str]:
+    """Return project, location, and model for Anthropic-on-Vertex."""
+    project = _env("ANTHROPIC_VERTEX_PROJECT_ID") or _env("GOOGLE_CLOUD_PROJECT")
+    project = project or _env("GCLOUD_PROJECT") or "aip-claude-code-dev"
+    location = (
+        _env("ANTHROPIC_VERTEX_REGION")
+        or _env("ANTHROPIC_VERTEX_LOCATION")
+        or _env("GOOGLE_CLOUD_LOCATION")
+        or _env("VERTEX_LOCATION")
+        or "us-east5"
+    )
+    model = _clean_model(
+        _env("ANTHROPIC_DEFAULT_SONNET_MODEL")
+        or _env("CLAUDE_VERTEX_MODEL")
+        or "claude-sonnet-4-5"
+    )
+    return project, location, model
+
+
+def call_claude(task_input: str) -> str:
+    """Call Claude through Vertex rawPredict and return text content."""
+    project, location, model = vertex_config()
+    url = (
+        f"https://{location}-aiplatform.googleapis.com/v1/"
+        f"projects/{project}/locations/{location}/publishers/anthropic/"
+        f"models/{model}:rawPredict"
+    )
+    payload = {
+        "anthropic_version": "vertex-2023-10-16",
+        "max_tokens": int(_env("CLAUDE_VERTEX_MAX_TOKENS", "4096")),
+        "temperature": float(_env("CLAUDE_VERTEX_TEMPERATURE", "0")),
+        "system": SYSTEM_PROMPT,
+        "messages": [
+            {
+                "role": "user",
+                "content": USER_TEMPLATE.format(input=task_input),
+            }
+        ],
+    }
+    data = json.dumps(payload).encode("utf-8")
+    request = urllib.request.Request(
+        url,
+        data=data,
+        headers={
+            "Authorization": f"Bearer {access_token()}",
+            "Content-Type": "application/json",
+        },
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(
+            request, timeout=float(_env("CLAUDE_VERTEX_TIMEOUT_SEC", "120"))
+        ) as response:
+            result = json.loads(response.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        body = exc.read().decode("utf-8", errors="replace")
+        raise RuntimeError(f"Vertex HTTP {exc.code}: {body}") from exc
+
+    chunks = result.get("content", [])
+    texts = [chunk.get("text", "") for chunk in chunks if isinstance(chunk, dict)]
+    return "\n".join(texts).strip()
+
+
+def main() -> int:
+    """Read one benchmark task from stdin and emit one agent result JSON."""
+    try:
+        task = json.load(sys.stdin)
+        output = call_claude(str(task.get("input", "")))
+        print(
+            json.dumps(
+                {
+                    "output": output,
+                    "metadata": {
+                        "provider": "vertex-ai",
+                        "model": vertex_config()[2],
+                        "mode": "one-pass-no-tools-lean",
+                    },
+                }
+            )
+        )
+        return 0
+    except Exception as exc:
+        print(json.dumps({"output": "", "error": str(exc)}))
+        return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

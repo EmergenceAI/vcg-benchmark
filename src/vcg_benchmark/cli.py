@@ -7,11 +7,18 @@ from pathlib import Path
 
 from .agents import AgentOutput, SubprocessAgent
 from .datasets import load_tasks
-from .metrics import METRIC_NAMES, compute_metrics
+from .metrics import compute_metrics, metric_names
 from .reports import BenchmarkResult, run_benchmark, write_reports
 
 
 def _common_dataset_args(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("--backend", choices=["dafny", "lean"], default="dafny")
+    parser.add_argument(
+        "--lean-workspace",
+        type=Path,
+        default=None,
+        help="Lake workspace used for Lean checks; defaults to ~/lean-workspaces/mathlib-global when present.",
+    )
     parser.add_argument("--dataset-root", type=Path, default=None)
     parser.add_argument("--max-cases", type=int, default=None)
     parser.add_argument("--source-dataset", action="append", default=None)
@@ -37,27 +44,37 @@ def cmd_run(args: argparse.Namespace) -> None:
         agent=agent,
         out_dir=args.out_dir,
         dataset_root=args.dataset_root,
+        backend=args.backend,
         max_cases=args.max_cases,
         source_datasets=_source_filter(args.source_dataset),
         timeout_sec=args.timeout_sec,
+        lean_workspace=args.lean_workspace,
     )
     print(f"Ran {len(report.results)} task(s); output={report.run_dir}")
 
 
 def cmd_audit_dataset(args: argparse.Namespace) -> None:
-    """Audit ground-truth Dafny artifacts using the same metric path."""
+    """Audit ground-truth artifacts using the same metric path."""
     results: list[BenchmarkResult] = []
     tasks = load_tasks(
         args.dataset_root,
+        backend=args.backend,
         max_cases=args.max_cases,
         source_datasets=_source_filter(args.source_dataset),
     )
     for task in tasks:
         output = AgentOutput(output=task.reference, raw_output=task.reference)
-        metrics = compute_metrics(task, output, timeout_sec=args.timeout_sec)
+        metrics = compute_metrics(
+            task,
+            output,
+            timeout_sec=args.timeout_sec,
+            lean_workspace=args.lean_workspace,
+        )
         results.append(
             BenchmarkResult(
                 task_id=task.task_id,
+                backend=task.backend,
+                language=task.language,
                 source_dataset=task.source_dataset,
                 source_split=task.source_split,
                 source_id=task.source_id,
@@ -73,26 +90,38 @@ def cmd_audit_dataset(args: argparse.Namespace) -> None:
     print(f"Audited {len(report.results)} task(s); output={report.run_dir}")
 
 
-def cmd_list_metrics(_: argparse.Namespace) -> None:
+def cmd_list_metrics(args: argparse.Namespace) -> None:
     """Print the metric names emitted by the harness."""
-    for name in METRIC_NAMES:
+    for name in metric_names(args.backend):
         print(name)
-    for name in [
-        "diagnostic_parse_count",
-        "diagnostic_type_count",
-        "diagnostic_resolution_count",
-        "diagnostic_precondition_count",
-        "diagnostic_postcondition_count",
-        "diagnostic_assertion_count",
-        "diagnostic_termination_count",
-        "diagnostic_other_verification_count",
-        "diagnostic_warning_count",
-        "hole_assume_count",
-        "hole_axiom_attribute_count",
-        "hole_verify_false_count",
-        "hole_bodyless_declaration_count",
-        "hole_contract_level_escape_count",
-    ]:
+    extra_by_backend = {
+        "dafny": [
+            "diagnostic_parse_count",
+            "diagnostic_type_count",
+            "diagnostic_resolution_count",
+            "diagnostic_precondition_count",
+            "diagnostic_postcondition_count",
+            "diagnostic_assertion_count",
+            "diagnostic_termination_count",
+            "diagnostic_other_verification_count",
+            "diagnostic_warning_count",
+            "hole_assume_count",
+            "hole_axiom_attribute_count",
+            "hole_verify_false_count",
+            "hole_bodyless_declaration_count",
+            "hole_contract_level_escape_count",
+        ],
+        "lean": [
+            "diagnostic_parse_count",
+            "diagnostic_elaboration_count",
+            "diagnostic_type_count",
+            "diagnostic_import_count",
+            "diagnostic_termination_count",
+            "diagnostic_other_count",
+            "diagnostic_warning_count",
+        ],
+    }
+    for name in extra_by_backend[args.backend]:
         print(name)
 
 
@@ -101,7 +130,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="vcg-bench")
     sub = parser.add_subparsers(dest="command", required=True)
 
-    run = sub.add_parser("run", help="run Dafny SpecGen against an agent")
+    run = sub.add_parser("run", help="run SpecGen against an agent")
     _common_dataset_args(run)
     run.add_argument("--agent-name", default="subprocess-agent")
     run.add_argument("--agent-version", default="dev")
@@ -114,6 +143,7 @@ def build_parser() -> argparse.ArgumentParser:
     audit.set_defaults(func=cmd_audit_dataset)
 
     metrics = sub.add_parser("list-metrics", help="list emitted metric names")
+    metrics.add_argument("--backend", choices=["dafny", "lean"], default="dafny")
     metrics.set_defaults(func=cmd_list_metrics)
     return parser
 
