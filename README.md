@@ -8,6 +8,31 @@ Agents are black boxes invoked as subprocesses. Each agent receives one task JSO
 on stdin and returns either raw formal-language text or JSON with an `output`
 field.
 
+## How To Read This Repo
+
+Start with the benchmark flow before diving into individual metrics:
+
+1. `src/vcg_benchmark/cli.py` defines the `vcg-bench` commands.
+2. `src/vcg_benchmark/reports.py` runs tasks, calls agents, computes metrics,
+   and writes `results.jsonl`, `summary.json`, and `summary.md`.
+3. `src/vcg_benchmark/datasets.py` loads bundled CSV rows and
+   `src/vcg_benchmark/tasks.py` normalizes them into `SpecGenTask` objects.
+4. `src/vcg_benchmark/agents.py` is the black-box subprocess boundary. Agents
+   only need to read one JSON task from stdin and print raw text or JSON.
+5. `src/vcg_benchmark/metrics.py` dispatches to backend-specific metrics:
+   `dafny_metrics.py` for Dafny and `lean_metrics.py` for Lean.
+6. `src/vcg_benchmark/dafny.py` and `src/vcg_benchmark/lean.py` handle tool
+   invocation, diagnostics, and lightweight source extraction.
+7. `src/vcg_benchmark/*_adapter.py` files are optional bridges to external
+   metric implementations. Missing tools return structured "unavailable"
+   results instead of failing the whole benchmark.
+8. `src/vcg_benchmark/dashboard.py` turns one or more result files into a
+   static HTML dashboard.
+
+The code intentionally keeps the benchmark harness small: language tools and
+paper metric implementations are treated as optional infrastructure, while the
+core JSONL result schema stays usable even when those tools are absent.
+
 ## Preflight
 
 Use the local virtual environment and verify the relevant language tools before

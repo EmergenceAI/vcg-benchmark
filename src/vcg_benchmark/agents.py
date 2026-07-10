@@ -1,4 +1,9 @@
-"""Black-box subprocess agent interface."""
+"""Black-box subprocess agent interface.
+
+The benchmark deliberately treats model runners as opaque processes. This file
+is the only place that knows how to call an agent: serialize one task to JSON,
+feed it to stdin, and normalize whatever comes back into `AgentOutput`.
+"""
 
 from __future__ import annotations
 
@@ -32,7 +37,12 @@ class SubprocessAgent:
     timeout_sec: float = 600.0
 
     def run(self, task: SpecGenTask) -> AgentOutput:
-        """Run the agent command and parse raw-text or JSON output."""
+        """Run the agent command and parse raw-text or JSON output.
+
+        Agent authors can return either plain formal source or a JSON object
+        with an `output` field. The latter is useful when an agent wants to
+        attach extra metadata such as model name, retry count, or token usage.
+        """
         started = time.monotonic()
         try:
             proc = subprocess.run(
@@ -51,6 +61,8 @@ class SubprocessAgent:
             "returncode": proc.returncode,
             "command": list(self.command),
         }
+        # Keep stderr for debugging, but cap it so a bad agent cannot make a
+        # single result row huge.
         if proc.stderr:
             metadata["stderr"] = proc.stderr[-4000:]
         raw = proc.stdout

@@ -1,0 +1,881 @@
+"""Static dashboard generation for benchmark result JSONL files.
+
+The dashboard is a self-contained HTML artifact: no web server and no external
+JavaScript dependencies. Python prepares a compact payload, then an inline
+template renders metric distributions in the browser.
+"""
+
+from __future__ import annotations
+
+from collections import defaultdict
+import html
+import json
+from pathlib import Path
+from typing import Any, Iterable
+
+
+def _result_path(path: Path) -> Path:
+    """Accept either a run directory or a direct `results.jsonl` path."""
+    if path.is_dir():
+        return path / "results.jsonl"
+    return path
+
+
+def load_result_rows(paths: Iterable[Path]) -> list[dict[str, Any]]:
+    """Load benchmark result rows from result files or run directories."""
+    rows: list[dict[str, Any]] = []
+    for raw_path in paths:
+        path = _result_path(raw_path)
+        with path.open(encoding="utf-8") as f:
+            for line in f:
+                if line.strip():
+                    row = json.loads(line)
+                    row["_result_file"] = str(path)
+                    rows.append(row)
+    return rows
+
+
+def _metric_value(value: Any) -> float | str | None:
+    """Convert result values into dashboard-plottable scalar values."""
+    if value is None:
+        return None
+    if isinstance(value, bool):
+        return 1.0 if value else 0.0
+    if isinstance(value, (int, float)):
+        return float(value)
+    if isinstance(value, str):
+        return value
+    return None
+
+
+def _metric_type(values: list[float | str]) -> str:
+    """Infer a simple visualization type from observed metric values."""
+    if values and all(isinstance(value, (int, float)) for value in values):
+        distinct = set(values)
+        if distinct <= {0.0, 1.0}:
+            return "boolean"
+        return "numeric"
+    return "categorical"
+
+
+def _backend_for_row(row: dict[str, Any]) -> str:
+    """Infer backend for older result rows that predate the `backend` field."""
+    backend = str(row.get("backend") or "").strip()
+    if backend:
+        return backend
+    language = str(row.get("language") or "").strip().lower()
+    if language in {"lean", "lean4"}:
+        return "lean"
+    metrics = row.get("metrics") or {}
+    if "reference_format_ok" in metrics or "prediction_verify_ok" in metrics:
+        return "dafny"
+    if "reference_import_ok" in metrics or "prediction_uses_sorry_or_admit" in metrics:
+        return "lean"
+    return ""
+
+
+def build_dashboard_payload(rows: list[dict[str, Any]]) -> dict[str, Any]:
+    """Convert raw rows into a compact dashboard payload."""
+    metric_values: dict[str, list[float | str]] = defaultdict(list)
+    groups: dict[str, dict[str, Any]] = {}
+    for row in rows:
+        agent = row.get("agent") or {}
+        backend = _backend_for_row(row)
+        group_key = "|".join(
+            [
+                backend,
+                str(agent.get("name", "")),
+                str(agent.get("version", "")),
+                str(row.get("source_dataset", "")),
+            ]
+        )
+        group = groups.setdefault(
+            group_key,
+            {
+                "key": group_key,
+                "backend": backend,
+                "agent": agent.get("name", ""),
+                "version": agent.get("version", ""),
+                "source_dataset": row.get("source_dataset", ""),
+                "count": 0,
+            },
+        )
+        group["count"] += 1
+        for name, raw_value in (row.get("metrics") or {}).items():
+            # Nested dictionaries are diagnostic detail payloads; only scalar
+            # top-level metrics are plotted.
+            value = _metric_value(raw_value)
+            if value is not None:
+                metric_values[name].append(value)
+    metrics = [
+        {
+            "name": name,
+            "type": _metric_type(values),
+            "count": len(values),
+            "values": values,
+        }
+        for name, values in sorted(metric_values.items())
+    ]
+    return {
+        "row_count": len(rows),
+        "groups": sorted(groups.values(), key=lambda item: item["key"]),
+        "metrics": metrics,
+    }
+
+
+def _html_template(payload: dict[str, Any], title: str) -> str:
+    """Return the older single-metric dashboard template."""
+    data = json.dumps(payload, sort_keys=True).replace("</", "<\\/")
+    escaped_title = html.escape(title)
+    return f"""<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{escaped_title}</title>
+  <style>
+    :root {{
+      color-scheme: light;
+      --bg: #f7f8fa;
+      --panel: #ffffff;
+      --ink: #18202f;
+      --muted: #637083;
+      --line: #d9dee7;
+      --accent: #0f766e;
+      --accent-soft: #ccfbf1;
+      --warn: #b45309;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }}
+    body {{
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+    }}
+    header {{
+      padding: 28px 36px 18px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--line);
+    }}
+    h1 {{
+      margin: 0 0 8px;
+      font-size: 28px;
+      font-weight: 720;
+      letter-spacing: 0;
+    }}
+    .meta {{
+      color: var(--muted);
+      font-size: 14px;
+    }}
+    main {{
+      padding: 24px 36px 40px;
+      display: grid;
+      gap: 20px;
+    }}
+    .toolbar {{
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: end;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 16px;
+    }}
+    label {{
+      display: grid;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 650;
+      color: var(--muted);
+      text-transform: uppercase;
+    }}
+    select, input {{
+      min-width: 220px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 9px 10px;
+      background: white;
+      color: var(--ink);
+      font-size: 14px;
+    }}
+    .summary {{
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 12px;
+    }}
+    .summary div, .plot-panel, .groups {{
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+    }}
+    .summary div {{
+      padding: 14px 16px;
+    }}
+    .summary strong {{
+      display: block;
+      font-size: 24px;
+    }}
+    .summary span {{
+      color: var(--muted);
+      font-size: 13px;
+    }}
+    .plot-panel {{
+      padding: 18px;
+      min-height: 420px;
+    }}
+    .plot-title {{
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      align-items: baseline;
+      margin-bottom: 12px;
+    }}
+    .plot-title h2 {{
+      margin: 0;
+      font-size: 18px;
+      letter-spacing: 0;
+    }}
+    .plot-title span {{
+      color: var(--muted);
+      font-size: 13px;
+    }}
+    svg {{
+      width: 100%;
+      height: 390px;
+      display: block;
+    }}
+    .axis, .grid {{
+      stroke: var(--line);
+      stroke-width: 1;
+    }}
+    .tick-label {{
+      fill: var(--muted);
+      font-size: 11px;
+    }}
+    .violin {{
+      fill: var(--accent-soft);
+      stroke: var(--accent);
+      stroke-width: 1.4;
+    }}
+    .point {{
+      fill: var(--accent);
+      opacity: 0.42;
+    }}
+    .median {{
+      stroke: var(--warn);
+      stroke-width: 2;
+    }}
+    table {{
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }}
+    th, td {{
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+    }}
+    th {{
+      color: var(--muted);
+      font-size: 12px;
+      text-transform: uppercase;
+    }}
+    .groups {{
+      overflow: hidden;
+    }}
+    @media (max-width: 700px) {{
+      header, main {{ padding-left: 18px; padding-right: 18px; }}
+      select, input {{ min-width: 100%; }}
+      .toolbar {{ display: grid; }}
+    }}
+  </style>
+</head>
+<body>
+  <header>
+    <h1>{escaped_title}</h1>
+    <div class="meta">Static SpecGen benchmark dashboard</div>
+  </header>
+  <main>
+    <section class="summary">
+      <div><strong id="row-count">0</strong><span>result rows</span></div>
+      <div><strong id="metric-count">0</strong><span>plottable metrics</span></div>
+      <div><strong id="group-count">0</strong><span>agent/source groups</span></div>
+    </section>
+    <section class="toolbar">
+      <label>Metric
+        <select id="metric-select"></select>
+      </label>
+      <label>Metric type
+        <select id="type-select">
+          <option value="numeric">Numeric</option>
+          <option value="boolean">Boolean</option>
+          <option value="all">All plottable</option>
+        </select>
+      </label>
+      <label>Search
+        <input id="metric-search" placeholder="compile, f1, latency">
+      </label>
+    </section>
+    <section class="plot-panel">
+      <div class="plot-title">
+        <h2 id="plot-heading">Metric distribution</h2>
+        <span id="plot-subtitle"></span>
+      </div>
+      <svg id="plot" role="img" aria-label="Metric violin plot"></svg>
+    </section>
+    <section class="groups">
+      <table>
+        <thead><tr><th>Backend</th><th>Agent</th><th>Version</th><th>Source Dataset</th><th>Rows</th></tr></thead>
+        <tbody id="groups-body"></tbody>
+      </table>
+    </section>
+  </main>
+  <script id="dashboard-data" type="application/json">{data}</script>
+  <script>
+    const payload = JSON.parse(document.getElementById('dashboard-data').textContent);
+    const metricSelect = document.getElementById('metric-select');
+    const typeSelect = document.getElementById('type-select');
+    const searchInput = document.getElementById('metric-search');
+    const svg = document.getElementById('plot');
+    const heading = document.getElementById('plot-heading');
+    const subtitle = document.getElementById('plot-subtitle');
+
+    document.getElementById('row-count').textContent = payload.row_count;
+    document.getElementById('metric-count').textContent = payload.metrics.filter(m => m.type !== 'categorical').length;
+    document.getElementById('group-count').textContent = payload.groups.length;
+
+    document.getElementById('groups-body').innerHTML = payload.groups.map(group => `
+      <tr>
+        <td>${{escapeHtml(group.backend)}}</td>
+        <td>${{escapeHtml(group.agent || '-')}}</td>
+        <td>${{escapeHtml(group.version || '-')}}</td>
+        <td>${{escapeHtml(group.source_dataset || '-')}}</td>
+        <td>${{group.count}}</td>
+      </tr>
+    `).join('');
+
+    function escapeHtml(value) {{
+      return String(value).replace(/[&<>"']/g, ch => ({{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}}[ch]));
+    }}
+
+    function currentMetrics() {{
+      const type = typeSelect.value;
+      const search = searchInput.value.trim().toLowerCase();
+      return payload.metrics
+        .filter(metric => metric.type !== 'categorical')
+        .filter(metric => type === 'all' || metric.type === type)
+        .filter(metric => !search || metric.name.toLowerCase().includes(search));
+    }}
+
+    function refreshMetricOptions() {{
+      const previous = metricSelect.value;
+      const metrics = currentMetrics();
+      metricSelect.innerHTML = metrics.map(metric =>
+        `<option value="${{escapeHtml(metric.name)}}">${{escapeHtml(metric.name)}} (${{metric.count}})</option>`
+      ).join('');
+      if (metrics.some(metric => metric.name === previous)) {{
+        metricSelect.value = previous;
+      }}
+      drawSelected();
+    }}
+
+    function quantile(values, q) {{
+      if (!values.length) return null;
+      const sorted = values.slice().sort((a, b) => a - b);
+      const pos = (sorted.length - 1) * q;
+      const base = Math.floor(pos);
+      const rest = pos - base;
+      return sorted[base + 1] === undefined ? sorted[base] : sorted[base] + rest * (sorted[base + 1] - sorted[base]);
+    }}
+
+    function density(values, ticks) {{
+      if (!values.length) return ticks.map(x => [x, 0]);
+      const min = Math.min(...values);
+      const max = Math.max(...values);
+      const spread = Math.max(max - min, 0.02);
+      const bandwidth = spread / 8 || 0.08;
+      return ticks.map(x => {{
+        const sum = values.reduce((acc, value) => {{
+          const z = (x - value) / bandwidth;
+          return acc + Math.exp(-0.5 * z * z);
+        }}, 0);
+        return [x, sum / (values.length * bandwidth)];
+      }});
+    }}
+
+    function drawSelected() {{
+      const metric = payload.metrics.find(item => item.name === metricSelect.value) || currentMetrics()[0];
+      if (!metric) {{
+        svg.innerHTML = '';
+        heading.textContent = 'No plottable metric';
+        subtitle.textContent = '';
+        return;
+      }}
+      metricSelect.value = metric.name;
+      const values = metric.values.filter(value => typeof value === 'number');
+      heading.textContent = metric.name;
+      subtitle.textContent = `${{metric.type}}, n=${{values.length}}, mean=${{mean(values)}}`;
+      drawViolin(values);
+    }}
+
+    function mean(values) {{
+      if (!values.length) return '-';
+      return (values.reduce((a, b) => a + b, 0) / values.length).toFixed(3);
+    }}
+
+    function drawViolin(values) {{
+      const width = 920;
+      const height = 390;
+      const margin = {{top: 22, right: 36, bottom: 42, left: 58}};
+      svg.setAttribute('viewBox', `0 0 ${{width}} ${{height}}`);
+      if (!values.length) {{
+        svg.innerHTML = '<text x="460" y="190" text-anchor="middle" class="tick-label">No numeric values</text>';
+        return;
+      }}
+      let min = Math.min(...values);
+      let max = Math.max(...values);
+      if (min === max) {{
+        min -= 0.5;
+        max += 0.5;
+      }}
+      const padding = (max - min) * 0.08;
+      min -= padding;
+      max += padding;
+      const plotTop = margin.top;
+      const plotBottom = height - margin.bottom;
+      const center = width / 2;
+      const maxHalfWidth = Math.min(220, (width - margin.left - margin.right) / 3);
+      const y = value => plotBottom - ((value - min) / (max - min)) * (plotBottom - plotTop);
+      const ticks = Array.from({{length: 72}}, (_, i) => min + (i / 71) * (max - min));
+      const densities = density(values, ticks);
+      const maxDensity = Math.max(...densities.map(item => item[1])) || 1;
+      const right = densities.map(([value, d]) => `${{center + d / maxDensity * maxHalfWidth}},${{y(value)}}`).join(' ');
+      const left = densities.slice().reverse().map(([value, d]) => `${{center - d / maxDensity * maxHalfWidth}},${{y(value)}}`).join(' ');
+      const q1 = quantile(values, 0.25);
+      const med = quantile(values, 0.5);
+      const q3 = quantile(values, 0.75);
+      const axisTicks = Array.from({{length: 6}}, (_, i) => min + (i / 5) * (max - min));
+      const jitterValues = values.slice(0, 600);
+      const points = jitterValues.map((value, i) => {{
+        const jitter = ((i * 47) % 101) / 100 - 0.5;
+        return `<circle class="point" cx="${{center + jitter * maxHalfWidth * 1.65}}" cy="${{y(value)}}" r="2.2" />`;
+      }}).join('');
+      svg.innerHTML = `
+        <line class="axis" x1="${{margin.left}}" y1="${{plotBottom}}" x2="${{width - margin.right}}" y2="${{plotBottom}}" />
+        <line class="axis" x1="${{margin.left}}" y1="${{plotTop}}" x2="${{margin.left}}" y2="${{plotBottom}}" />
+        ${{axisTicks.map(tick => `
+          <line class="grid" x1="${{margin.left}}" y1="${{y(tick)}}" x2="${{width - margin.right}}" y2="${{y(tick)}}" />
+          <text class="tick-label" x="${{margin.left - 8}}" y="${{y(tick) + 4}}" text-anchor="end">${{tick.toFixed(3)}}</text>
+        `).join('')}}
+        <polygon class="violin" points="${{right}} ${{left}}" />
+        <line class="median" x1="${{center - maxHalfWidth * 0.82}}" y1="${{y(med)}}" x2="${{center + maxHalfWidth * 0.82}}" y2="${{y(med)}}" />
+        <line class="axis" x1="${{center - maxHalfWidth * 0.45}}" y1="${{y(q1)}}" x2="${{center + maxHalfWidth * 0.45}}" y2="${{y(q1)}}" />
+        <line class="axis" x1="${{center - maxHalfWidth * 0.45}}" y1="${{y(q3)}}" x2="${{center + maxHalfWidth * 0.45}}" y2="${{y(q3)}}" />
+        ${{points}}
+        <text class="tick-label" x="${{center}}" y="${{height - 12}}" text-anchor="middle">Violin density with sampled row points; orange line is median</text>
+      `;
+    }}
+
+    typeSelect.addEventListener('change', refreshMetricOptions);
+    searchInput.addEventListener('input', refreshMetricOptions);
+    metricSelect.addEventListener('change', drawSelected);
+    refreshMetricOptions();
+  </script>
+</body>
+</html>
+"""
+
+
+def _html_grid_template(payload: dict[str, Any], title: str) -> str:
+    """Return the current dashboard template with one card per metric."""
+    data = json.dumps(payload, sort_keys=True).replace("</", "<\\/")
+    escaped_title = html.escape(title)
+    return f"""<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{escaped_title}</title>
+  <style>
+    :root {{
+      color-scheme: light;
+      --bg: #f5f6f8;
+      --panel: #ffffff;
+      --ink: #1c2433;
+      --muted: #667085;
+      --line: #d9dee8;
+      --accent: #2563eb;
+      --accent-soft: #dbeafe;
+      --median: #b45309;
+      --good: #0f766e;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }}
+    body {{
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+    }}
+    header {{
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: rgba(255, 255, 255, 0.96);
+      border-bottom: 1px solid var(--line);
+      padding: 18px 28px;
+      backdrop-filter: blur(10px);
+    }}
+    h1 {{
+      margin: 0 0 4px;
+      font-size: 24px;
+      font-weight: 720;
+      letter-spacing: 0;
+    }}
+    .meta {{
+      color: var(--muted);
+      font-size: 13px;
+    }}
+    main {{
+      padding: 20px 28px 36px;
+      display: grid;
+      gap: 16px;
+    }}
+    .summary {{
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 10px;
+    }}
+    .summary div, .toolbar, .card, .groups {{
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+    }}
+    .summary div {{
+      padding: 12px 14px;
+    }}
+    .summary strong {{
+      display: block;
+      font-size: 22px;
+      line-height: 1.1;
+    }}
+    .summary span {{
+      color: var(--muted);
+      font-size: 12px;
+    }}
+    .toolbar {{
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: end;
+      padding: 12px;
+    }}
+    label {{
+      display: grid;
+      gap: 5px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+    }}
+    select, input {{
+      min-width: 210px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 8px 9px;
+      font-size: 13px;
+      color: var(--ink);
+      background: white;
+    }}
+    .grid {{
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 14px;
+      align-items: stretch;
+    }}
+    .card {{
+      min-height: 260px;
+      padding: 12px;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      gap: 8px;
+      overflow: hidden;
+    }}
+    .card h2 {{
+      margin: 0;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0;
+      overflow-wrap: anywhere;
+    }}
+    .card .sub {{
+      color: var(--muted);
+      font-size: 11px;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }}
+    .card svg {{
+      width: 100%;
+      height: 190px;
+      display: block;
+    }}
+    .axis, .grid-line {{
+      stroke: var(--line);
+      stroke-width: 1;
+    }}
+    .tick-label {{
+      fill: var(--muted);
+      font-size: 9px;
+    }}
+    .violin {{
+      fill: var(--accent-soft);
+      stroke: var(--accent);
+      stroke-width: 1.2;
+    }}
+    .point {{
+      fill: var(--accent);
+      opacity: 0.38;
+    }}
+    .median {{
+      stroke: var(--median);
+      stroke-width: 2;
+    }}
+    .empty {{
+      color: var(--muted);
+      background: var(--panel);
+      border: 1px dashed var(--line);
+      border-radius: 8px;
+      padding: 28px;
+      text-align: center;
+    }}
+    table {{
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }}
+    th, td {{
+      padding: 9px 11px;
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+    }}
+    th {{
+      color: var(--muted);
+      font-size: 11px;
+      text-transform: uppercase;
+    }}
+    .groups {{
+      overflow: hidden;
+    }}
+    @media (max-width: 720px) {{
+      header, main {{ padding-left: 14px; padding-right: 14px; }}
+      .grid {{ grid-template-columns: 1fr; }}
+      .toolbar {{ display: grid; }}
+      select, input {{ min-width: 100%; }}
+    }}
+  </style>
+</head>
+<body>
+  <header>
+    <h1>{escaped_title}</h1>
+    <div class="meta">All plottable metrics shown side-by-side as compact violin cards</div>
+  </header>
+  <main>
+    <section class="summary">
+      <div><strong id="row-count">0</strong><span>result rows</span></div>
+      <div><strong id="metric-count">0</strong><span>visible metrics</span></div>
+      <div><strong id="group-count">0</strong><span>agent/source groups</span></div>
+      <div><strong id="shown-count">0</strong><span>rendered cards</span></div>
+    </section>
+    <section class="toolbar">
+      <label>Metric type
+        <select id="type-select">
+          <option value="all">All plottable</option>
+          <option value="numeric">Numeric</option>
+          <option value="boolean">Boolean</option>
+        </select>
+      </label>
+      <label>Search
+        <input id="metric-search" placeholder="compile, f1, latency">
+      </label>
+      <label>Minimum rows
+        <select id="min-count">
+          <option value="1">1+</option>
+          <option value="3">3+</option>
+          <option value="10">10+</option>
+          <option value="30">30+</option>
+        </select>
+      </label>
+    </section>
+    <section id="metrics-grid" class="grid" aria-label="Metric violin grid"></section>
+    <section class="groups">
+      <table>
+        <thead><tr><th>Backend</th><th>Agent</th><th>Version</th><th>Source Dataset</th><th>Rows</th></tr></thead>
+        <tbody id="groups-body"></tbody>
+      </table>
+    </section>
+  </main>
+  <script id="dashboard-data" type="application/json">{data}</script>
+  <script>
+    const payload = JSON.parse(document.getElementById('dashboard-data').textContent);
+    const typeSelect = document.getElementById('type-select');
+    const searchInput = document.getElementById('metric-search');
+    const minCount = document.getElementById('min-count');
+    const grid = document.getElementById('metrics-grid');
+
+    document.getElementById('row-count').textContent = payload.row_count;
+    document.getElementById('group-count').textContent = payload.groups.length;
+
+    document.getElementById('groups-body').innerHTML = payload.groups.map(group => `
+      <tr>
+        <td>${{escapeHtml(group.backend || '-')}}</td>
+        <td>${{escapeHtml(group.agent || '-')}}</td>
+        <td>${{escapeHtml(group.version || '-')}}</td>
+        <td>${{escapeHtml(group.source_dataset || '-')}}</td>
+        <td>${{group.count}}</td>
+      </tr>
+    `).join('');
+
+    function escapeHtml(value) {{
+      return String(value).replace(/[&<>"']/g, ch => ({{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}}[ch]));
+    }}
+
+    function plottableMetrics() {{
+      const type = typeSelect.value;
+      const search = searchInput.value.trim().toLowerCase();
+      const minimum = Number(minCount.value);
+      return payload.metrics
+        .filter(metric => metric.type !== 'categorical')
+        .filter(metric => type === 'all' || metric.type === type)
+        .filter(metric => metric.count >= minimum)
+        .filter(metric => !search || metric.name.toLowerCase().includes(search));
+    }}
+
+    function quantile(values, q) {{
+      if (!values.length) return null;
+      const sorted = values.slice().sort((a, b) => a - b);
+      const pos = (sorted.length - 1) * q;
+      const base = Math.floor(pos);
+      const rest = pos - base;
+      return sorted[base + 1] === undefined ? sorted[base] : sorted[base] + rest * (sorted[base + 1] - sorted[base]);
+    }}
+
+    function mean(values) {{
+      if (!values.length) return '-';
+      return (values.reduce((a, b) => a + b, 0) / values.length).toFixed(3);
+    }}
+
+    function density(values, ticks) {{
+      if (!values.length) return ticks.map(x => [x, 0]);
+      const min = Math.min(...values);
+      const max = Math.max(...values);
+      const spread = Math.max(max - min, 0.02);
+      const bandwidth = spread / 8 || 0.08;
+      return ticks.map(x => {{
+        const sum = values.reduce((acc, value) => {{
+          const z = (x - value) / bandwidth;
+          return acc + Math.exp(-0.5 * z * z);
+        }}, 0);
+        return [x, sum / (values.length * bandwidth)];
+      }});
+    }}
+
+    function drawViolinSvg(values) {{
+      const width = 300;
+      const height = 190;
+      const margin = {{top: 12, right: 14, bottom: 22, left: 38}};
+      if (!values.length) {{
+        return `<svg viewBox="0 0 ${{width}} ${{height}}"><text x="150" y="95" text-anchor="middle" class="tick-label">No values</text></svg>`;
+      }}
+      let min = Math.min(...values);
+      let max = Math.max(...values);
+      if (min === max) {{
+        min -= 0.5;
+        max += 0.5;
+      }}
+      const padding = (max - min) * 0.08;
+      min -= padding;
+      max += padding;
+      const plotTop = margin.top;
+      const plotBottom = height - margin.bottom;
+      const center = width / 2 + 8;
+      const maxHalfWidth = 62;
+      const y = value => plotBottom - ((value - min) / (max - min)) * (plotBottom - plotTop);
+      const ticks = Array.from({{length: 52}}, (_, i) => min + (i / 51) * (max - min));
+      const densities = density(values, ticks);
+      const maxDensity = Math.max(...densities.map(item => item[1])) || 1;
+      const right = densities.map(([value, d]) => `${{center + d / maxDensity * maxHalfWidth}},${{y(value)}}`).join(' ');
+      const left = densities.slice().reverse().map(([value, d]) => `${{center - d / maxDensity * maxHalfWidth}},${{y(value)}}`).join(' ');
+      const med = quantile(values, 0.5);
+      const q1 = quantile(values, 0.25);
+      const q3 = quantile(values, 0.75);
+      const axisTicks = Array.from({{length: 4}}, (_, i) => min + (i / 3) * (max - min));
+      const points = values.slice(0, 180).map((value, i) => {{
+        const jitter = ((i * 47) % 101) / 100 - 0.5;
+        return `<circle class="point" cx="${{center + jitter * maxHalfWidth * 1.8}}" cy="${{y(value)}}" r="1.55" />`;
+      }}).join('');
+      return `<svg viewBox="0 0 ${{width}} ${{height}}">
+        <line class="axis" x1="${{margin.left}}" y1="${{plotBottom}}" x2="${{width - margin.right}}" y2="${{plotBottom}}" />
+        <line class="axis" x1="${{margin.left}}" y1="${{plotTop}}" x2="${{margin.left}}" y2="${{plotBottom}}" />
+        ${{axisTicks.map(tick => `
+          <line class="grid-line" x1="${{margin.left}}" y1="${{y(tick)}}" x2="${{width - margin.right}}" y2="${{y(tick)}}" />
+          <text class="tick-label" x="${{margin.left - 5}}" y="${{y(tick) + 3}}" text-anchor="end">${{tick.toFixed(2)}}</text>
+        `).join('')}}
+        <polygon class="violin" points="${{right}} ${{left}}" />
+        <line class="median" x1="${{center - maxHalfWidth * 0.76}}" y1="${{y(med)}}" x2="${{center + maxHalfWidth * 0.76}}" y2="${{y(med)}}" />
+        <line class="axis" x1="${{center - maxHalfWidth * 0.38}}" y1="${{y(q1)}}" x2="${{center + maxHalfWidth * 0.38}}" y2="${{y(q1)}}" />
+        <line class="axis" x1="${{center - maxHalfWidth * 0.38}}" y1="${{y(q3)}}" x2="${{center + maxHalfWidth * 0.38}}" y2="${{y(q3)}}" />
+        ${{points}}
+      </svg>`;
+    }}
+
+    function renderGrid() {{
+      const metrics = plottableMetrics();
+      document.getElementById('metric-count').textContent = payload.metrics.filter(metric => metric.type !== 'categorical').length;
+      document.getElementById('shown-count').textContent = metrics.length;
+      if (!metrics.length) {{
+        grid.innerHTML = '<div class="empty">No metrics match the current filters.</div>';
+        return;
+      }}
+      grid.innerHTML = metrics.map(metric => {{
+        const values = metric.values.filter(value => typeof value === 'number');
+        return `<article class="card">
+          <div>
+            <h2 title="${{escapeHtml(metric.name)}}">${{escapeHtml(metric.name)}}</h2>
+            <div class="sub"><span>${{metric.type}}</span><span>n=${{values.length}}</span><span>mean=${{mean(values)}}</span></div>
+          </div>
+          ${{drawViolinSvg(values)}}
+          <div class="sub"><span>median=${{quantile(values, 0.5)?.toFixed(3) ?? '-'}}</span></div>
+        </article>`;
+      }}).join('');
+    }}
+
+    typeSelect.addEventListener('change', renderGrid);
+    searchInput.addEventListener('input', renderGrid);
+    minCount.addEventListener('change', renderGrid);
+    renderGrid();
+  </script>
+</body>
+</html>
+"""
+
+
+def write_dashboard(
+    *,
+    result_paths: Iterable[Path],
+    out_dir: Path,
+    title: str = "SpecGen Metrics Dashboard",
+) -> Path:
+    """Write a static dashboard and return its HTML path.
+
+    `dashboard-data.json` mirrors the embedded payload so callers can inspect or
+    reuse the prepared data without scraping the HTML.
+    """
+    rows = load_result_rows(result_paths)
+    payload = build_dashboard_payload(rows)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    html_path = out_dir / "index.html"
+    html_path.write_text(_html_grid_template(payload, title), encoding="utf-8")
+    (out_dir / "dashboard-data.json").write_text(
+        json.dumps(payload, indent=2, sort_keys=True) + "\n",
+        encoding="utf-8",
+    )
+    return html_path

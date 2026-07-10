@@ -1,4 +1,9 @@
-"""Lean checking, extraction, and diagnostics for SpecGen artifacts."""
+"""Lean checking, extraction, and diagnostics for SpecGen artifacts.
+
+This mirrors `dafny.py` for Lean: run the language tool when available, collect
+diagnostics, and extract coarse declaration/placeholder signals. It prefers a
+shared Mathlib Lake workspace when one exists so imports resolve consistently.
+"""
 
 from __future__ import annotations
 
@@ -178,6 +183,9 @@ def annotations(source: str) -> LeanAnnotations:
     for index, match in enumerate(declarations):
         if match.group(1) not in {"theorem", "lemma"}:
             continue
+        # A theorem/lemma without `:=` in its declaration block is treated as
+        # bodyless. This is a coarse scan, not a parser, but it catches the
+        # common placeholder shape used by generated Lean snippets.
         end = declarations[index + 1].start() if index + 1 < len(declarations) else len(source)
         chunk = source[match.start() : end]
         if ":=" not in chunk:
@@ -219,6 +227,7 @@ def _as_int(value: object) -> int | None:
 
 
 def _json_diagnostics(text: str) -> tuple[LeanDiagnostic, ...]:
+    """Parse Lean's line-delimited `--json` diagnostics."""
     diagnostics: list[LeanDiagnostic] = []
     for line in text.splitlines():
         line = line.strip()
@@ -246,13 +255,17 @@ def _json_diagnostics(text: str) -> tuple[LeanDiagnostic, ...]:
 
 def default_lean_workspace() -> Path | None:
     """Return the reusable global Mathlib workspace, when present."""
-    candidate = Path.home() / "lean-workspaces" / "mathlib-global"
-    if (candidate / "lakefile.toml").is_file():
-        return candidate
+    for candidate in (
+        Path.home() / "lean-workspaces" / "mathlib-v4.20-global",
+        Path.home() / "lean-workspaces" / "mathlib-global",
+    ):
+        if (candidate / "lakefile.toml").is_file():
+            return candidate
     return None
 
 
 def _lean_command(path: Path, lean_workspace: Path | None) -> tuple[list[str], Path | None]:
+    """Return the best available command for checking one Lean file."""
     lake = shutil.which("lake")
     if lean_workspace is not None and lake:
         return [lake, "env", "lean", "--json", str(path)], lean_workspace
@@ -279,6 +292,8 @@ def analyze_lean(
     declarations = extract_declarations(source)
     ann = annotations(source)
     workspace = lean_workspace or default_lean_workspace()
+    # A caller may pass a stale workspace path. Drop it here and continue with
+    # bare Lean rather than failing before the artifact is checked.
     if workspace is not None and not (workspace / "lakefile.toml").is_file():
         workspace = None
     if workspace is not None and not shutil.which("lake"):
@@ -296,6 +311,8 @@ def analyze_lean(
             annotations=ann,
         )
 
+    # Lean also checks files, not stdin. A temp file keeps agent output isolated
+    # and avoids polluting any Lake workspace used for imports.
     with tempfile.TemporaryDirectory(prefix="vcg-lean-") as tmp:
         path = Path(tmp) / "Artifact.lean"
         path.write_text(source + ("\n" if source and not source.endswith("\n") else ""), encoding="utf-8")

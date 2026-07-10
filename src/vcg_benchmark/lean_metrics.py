@@ -1,74 +1,66 @@
-"""Metric computation for Lean SpecGen outputs."""
+"""Paper-grounded Lean SpecGen metrics.
+
+Lean metrics come from a mix of local checking, optional command-line scorers,
+and optional imported research implementations. Every unavailable optional
+metric returns `None` plus a reason in `metric_details`.
+"""
 
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any, Iterable
+from typing import Any
 
 from .agents import AgentOutput
-from .lean import LeanAnalysis, LeanDeclaration, analyze_lean, normalize_atom, normalize_text
+from .external_metrics import configured_command, run_external_metric
+from .gted_adapter import run_gted_library
+from .lean import analyze_lean
+from .mathesis_adapter import run_mathesis_leanscorer
 from .tasks import SpecGenTask
 
 LEAN_METRIC_NAMES = [
-    "agent_error",
-    "latency_sec",
-    "nonempty_output",
-    "no_markdown_or_prose_leakage",
-    "reference_compile_ok",
-    "prediction_compile_ok",
-    "reference_import_ok",
-    "prediction_import_ok",
-    "raw_exact_match",
-    "normalized_exact_match",
-    "declaration_precision",
-    "declaration_recall",
-    "declaration_f1",
-    "main_signature_match",
-    "reference_uses_sorry_or_admit",
-    "prediction_uses_sorry_or_admit",
-    "prediction_axiom_count",
-    "prediction_noncomputable_count",
-    "prediction_bodyless_theorem_count",
+    "typecheck_ok",
+    "beq",
+    "gted",
+    "leanscorer",
+    "proofscore",
+    "signal_coverage_cell",
 ]
 
 
-def no_markdown_or_prose_leakage(text: str) -> bool:
-    """Return whether output looks like plain Lean rather than chat prose."""
-    stripped = text.strip()
-    if stripped.startswith("```") or stripped.endswith("```"):
-        return False
-    markers = ("Here is", "Here's", "The following", "Explanation:", "Sure,")
-    return not any(marker in stripped[:200] for marker in markers)
+def _score_from_external(metrics: dict[str, Any]) -> float | int | bool | None:
+    """Extract a conventional scalar from several external metric schemas."""
+    for name in ("score", "similarity", "value"):
+        value = metrics.get(name)
+        if isinstance(value, (int, float, bool)):
+            return value
+    equivalent = metrics.get("equivalent")
+    if isinstance(equivalent, bool):
+        return 1.0 if equivalent else 0.0
+    return None
 
 
-def precision_recall_f1(expected: set[str], found: set[str]) -> dict[str, float | None]:
-    """Return precision/recall/F1, using None when a denominator is absent."""
-    precision = None if not found else len(expected & found) / len(found)
-    recall = None if not expected else len(expected & found) / len(expected)
-    if precision is None or recall is None or precision + recall == 0:
-        f1 = None if precision is None or recall is None else 0.0
-    else:
-        f1 = 2 * precision * recall / (precision + recall)
+def _detail(available: bool, reason: str, metrics: dict[str, Any]) -> dict[str, Any]:
+    """Normalize adapter metadata for the `metric_details` payload."""
     return {
-        "precision": round(precision, 4) if precision is not None else None,
-        "recall": round(recall, 4) if recall is not None else None,
-        "f1": round(f1, 4) if f1 is not None else None,
+        "available": available,
+        "reason": "" if available else reason,
+        "raw": metrics,
     }
 
 
-def _decl_atoms(declarations: Iterable[LeanDeclaration]) -> set[str]:
-    return {f"{decl.kind}:{decl.name}" for decl in declarations}
-
-
-def _main_signature(declarations: tuple[LeanDeclaration, ...]) -> str | None:
-    problem_specs = [decl for decl in declarations if decl.name == "problem_spec"]
-    if problem_specs:
-        return normalize_atom(problem_specs[0].signature)
-    return normalize_atom(declarations[0].signature) if declarations else None
-
-
-def _tool_comparable(reference: LeanAnalysis, prediction: LeanAnalysis) -> bool:
-    return reference.lean_found and prediction.lean_found and reference.compile_ok is True
+def _signal_coverage_cell(typechecks: bool | None, semantic_equivalent: bool | None) -> str:
+    """Map typecheck/semantic success into the paper's coverage cell labels."""
+    if semantic_equivalent is None:
+        return "unavailable"
+    type_ok = typechecks is True
+    semantic_ok = semantic_equivalent is True
+    if type_ok and semantic_ok:
+        return "TS"
+    if not type_ok and semantic_ok:
+        return "TO"
+    if type_ok and not semantic_ok:
+        return "SO"
+    return "BF"
 
 
 def compute_lean_metrics(
@@ -77,55 +69,115 @@ def compute_lean_metrics(
     *,
     timeout_sec: float = 30.0,
     lean_workspace: Path | None = None,
+    lean_beq_command: str | None = None,
+    lean_gted_command: str | None = None,
+    lean_leanscorer_command: str | None = None,
+    lean_proofscore_command: str | None = None,
 ) -> dict[str, Any]:
-    """Compute the Lean SpecGen metric vector for one output."""
-    reference = analyze_lean(
-        task.reference,
-        role="reference",
-        timeout_sec=timeout_sec,
-        lean_workspace=lean_workspace,
-    )
+    """Compute only the Lean metrics from the paper-grounded list."""
     prediction = analyze_lean(
         output.output,
         role="prediction",
         timeout_sec=timeout_sec,
         lean_workspace=lean_workspace,
     )
-    comparable = _tool_comparable(reference, prediction)
-    decl_scores = precision_recall_f1(
-        _decl_atoms(reference.declarations), _decl_atoms(prediction.declarations)
+    # BEq is command-only until a callable public BEq+ implementation is
+    # available. Missing configuration is reported, not raised, so a run can
+    # still collect typecheck and other metrics.
+    beq = run_external_metric(
+        command=configured_command(lean_beq_command, "VCG_LEAN_BEQ_COMMAND"),
+        metric_name="beq",
+        reference=task.reference,
+        prediction=output.output,
+        timeout_sec=timeout_sec,
+        input_text=task.input,
+        metadata=task.metadata,
     )
-    ref_main = _main_signature(reference.declarations)
-    pred_main = _main_signature(prediction.declarations)
-
-    metrics: dict[str, Any] = {
-        "agent_error": bool(output.error),
-        "latency_sec": output.latency_sec,
-        "nonempty_output": bool(output.output.strip()),
-        "no_markdown_or_prose_leakage": no_markdown_or_prose_leakage(output.output),
-        "reference_compile_ok": reference.compile_ok,
-        "prediction_compile_ok": prediction.compile_ok if comparable else None,
-        "reference_import_ok": reference.import_ok,
-        "prediction_import_ok": prediction.import_ok if comparable else None,
-        "raw_exact_match": task.reference.strip() == output.output.strip(),
-        "normalized_exact_match": normalize_text(task.reference) == normalize_text(output.output),
-        "declaration_precision": decl_scores["precision"],
-        "declaration_recall": decl_scores["recall"],
-        "declaration_f1": decl_scores["f1"],
-        "main_signature_match": None if ref_main is None or pred_main is None else ref_main == pred_main,
-        "reference_uses_sorry_or_admit": reference.annotations.uses_sorry_or_admit,
-        "prediction_uses_sorry_or_admit": prediction.annotations.uses_sorry_or_admit,
-        "prediction_axiom_count": prediction.annotations.axiom_count,
-        "prediction_noncomputable_count": prediction.annotations.noncomputable_count,
-        "prediction_bodyless_theorem_count": prediction.annotations.bodyless_theorem_count,
-        "diagnostic_counts": prediction.diagnostic_counts(),
-        "lean_annotations": prediction.annotations.to_json(),
-        "analysis": {
-            "reference": reference.to_json(),
-            "prediction": prediction.to_json(),
-            "tool_dependent_metrics_available": comparable,
+    beq_score = _score_from_external(beq.metrics) if beq.available else None
+    # GTED can either be supplied as a command or loaded from a local checkout
+    # of the official implementation.
+    if lean_gted_command or configured_command(None, "VCG_LEAN_GTED_COMMAND"):
+        gted_external = run_external_metric(
+            command=configured_command(lean_gted_command, "VCG_LEAN_GTED_COMMAND"),
+            metric_name="gted",
+            reference=task.reference,
+            prediction=output.output,
+            timeout_sec=timeout_sec,
+            input_text=task.input,
+            metadata=task.metadata,
+        )
+        gted_available = gted_external.available
+        gted_metrics = gted_external.metrics
+        gted_reason = gted_external.reason
+    else:
+        gted_library = run_gted_library(task.reference, output.output)
+        gted_available = gted_library.available
+        gted_metrics = gted_library.metrics
+        gted_reason = gted_library.reason
+    gted_score = None
+    for name in ("gted", "gted_similarity", "similarity", "score"):
+        if name in gted_metrics:
+            gted_score = gted_metrics[name]
+            break
+    if not isinstance(gted_score, (int, float, bool)):
+        gted_score = None
+    leanscorer_command = configured_command(lean_leanscorer_command, "VCG_LEANSCORER_COMMAND")
+    # LeanScorer follows the same pattern: command override first, then the
+    # local Mathesis adapter if its repository and API settings are present.
+    if leanscorer_command:
+        leanscorer = run_external_metric(
+            command=leanscorer_command,
+            metric_name="leanscorer",
+            reference=task.reference,
+            prediction=output.output,
+            timeout_sec=timeout_sec,
+            input_text=task.input,
+            metadata=task.metadata,
+        )
+        leanscorer_available = leanscorer.available
+        leanscorer_metrics = leanscorer.metrics
+        leanscorer_reason = leanscorer.reason
+    else:
+        leanscorer_library = run_mathesis_leanscorer(task.input, output.output)
+        leanscorer_available = leanscorer_library.available
+        leanscorer_metrics = leanscorer_library.metrics
+        leanscorer_reason = leanscorer_library.reason
+    leanscorer_score = _score_from_external(leanscorer_metrics) if leanscorer_available else None
+    # ProofScore requires proof-graph metadata that the bundled SpecGen rows do
+    # not always include. Without it, the metric is explicitly unavailable.
+    if "proof_dag" in task.metadata or "proof_steps" in task.metadata:
+        proofscore = run_external_metric(
+            command=configured_command(lean_proofscore_command, "VCG_PROOFSCORE_COMMAND"),
+            metric_name="proofscore",
+            reference=task.reference,
+            prediction=output.output,
+            timeout_sec=timeout_sec,
+            input_text=task.input,
+            metadata=task.metadata,
+        )
+        proofscore_available = proofscore.available
+        proofscore_score = _score_from_external(proofscore.metrics) if proofscore.available else None
+        proofscore_reason = proofscore.reason
+        proofscore_metrics = proofscore.metrics
+    else:
+        proofscore_available = False
+        proofscore_score = None
+        proofscore_reason = "missing_proof_dag_metadata"
+        proofscore_metrics = {}
+    beq_equivalent = beq.metrics.get("beq_equivalent", beq.metrics.get("equivalent"))
+    if not isinstance(beq_equivalent, bool):
+        beq_equivalent = None
+    return {
+        "typecheck_ok": prediction.compile_ok,
+        "beq": beq_score,
+        "gted": gted_score,
+        "leanscorer": leanscorer_score,
+        "proofscore": proofscore_score,
+        "signal_coverage_cell": _signal_coverage_cell(prediction.compile_ok, beq_equivalent),
+        "metric_details": {
+            "beq": _detail(beq.available, beq.reason, beq.metrics),
+            "gted": _detail(gted_available, gted_reason, gted_metrics),
+            "leanscorer": _detail(leanscorer_available, leanscorer_reason, leanscorer_metrics),
+            "proofscore": _detail(proofscore_available, proofscore_reason, proofscore_metrics),
         },
     }
-    for name, value in prediction.diagnostic_counts().items():
-        metrics[f"diagnostic_{name}_count"] = value
-    return metrics

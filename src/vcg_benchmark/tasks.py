@@ -1,4 +1,9 @@
-"""Task model for SpecGen rows."""
+"""Task model for SpecGen rows.
+
+Dataset CSVs are intentionally converted into one stable Python object before
+the rest of the harness sees them. That keeps agent payloads, metric code, and
+reporting code aligned as new backends are added.
+"""
 
 from __future__ import annotations
 
@@ -25,7 +30,11 @@ class SpecGenTask:
     backend: str = "dafny"
 
     def to_json(self) -> dict[str, Any]:
-        """Return the public task payload sent to black-box agents."""
+        """Return the public task payload sent to black-box agents.
+
+        `output` is kept as a compatibility alias for `reference`, because many
+        public NL-to-code datasets use input/output column names.
+        """
         data = asdict(self)
         data["output"] = self.reference
         return data

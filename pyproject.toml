@@ -9,7 +9,16 @@ description = "Dafny SpecGen benchmark harness"
 readme = "README.md"
 requires-python = ">=3.13"
 license = { text = "Apache-2.0" }
-dependencies = []
+dependencies = [
+    "apted>=1.0.3",
+    "easydict>=1.13",
+    "graphviz>=0.21",
+    "json5>=0.15.0",
+    "networkx>=3.6.1",
+    "numpy>=2.5.1",
+    "requests>=2.34.2",
+    "tqdm>=4.68.4",
+]
 
 [project.scripts]
 vcg-bench = "vcg_benchmark.cli:main"
