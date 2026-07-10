@@ -1,4 +1,9 @@
-"""Dataset loading for SpecGen benchmarks."""
+"""Dataset loading for SpecGen benchmarks.
+
+The bundled datasets live under `datasets/` and are included in the Python
+wheel. Callers may also point `--dataset-root` at a compatible directory with a
+`train.csv` file.
+"""
 
 from __future__ import annotations
 
@@ -39,7 +44,11 @@ def load_tasks(
     max_cases: int | None = None,
     source_datasets: set[str] | None = None,
 ) -> list[SpecGenTask]:
-    """Load validated SpecGen tasks."""
+    """Load validated SpecGen tasks.
+
+    Filtering happens after row validation so malformed rows are caught even
+    when a later filter would otherwise skip them.
+    """
     tasks: list[SpecGenTask] = []
     for index, row in enumerate(load_rows(dataset_root, backend=backend)):
         task = task_from_row(row, index)

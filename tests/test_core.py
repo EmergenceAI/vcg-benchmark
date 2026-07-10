@@ -5,10 +5,13 @@ import shutil
 import sys
 import tempfile
 import unittest
+from io import StringIO
 from pathlib import Path
 from unittest.mock import patch
 
 from vcg_benchmark.agents import AgentOutput, SubprocessAgent
+from vcg_benchmark.cli import build_parser
+from vcg_benchmark.dashboard import build_dashboard_payload, load_result_rows, write_dashboard
 from vcg_benchmark.dafny import (
     analyze_dafny,
     classify_diagnostic,
@@ -17,12 +20,20 @@ from vcg_benchmark.dafny import (
     normalize_text,
 )
 from vcg_benchmark.datasets import load_tasks
-from vcg_benchmark.metrics import compute_metrics
+from vcg_benchmark.metrics import compute_metrics, metric_catalog
+from vcg_benchmark.reports import BenchmarkResult, summarize_results
 from vcg_benchmark.tasks import SpecGenTask
 
 
 REFERENCE = """method solve(x: int) returns (y: int)
   requires x >= 0
+  ensures y == x + 1
+{
+  y := x + 1;
+}
+"""
+
+EQUIV_REFERENCE = """method solve(x: int) returns (y: int)
   ensures y == x + 1
 {
   y := x + 1;
@@ -96,28 +107,130 @@ class CoreTests(unittest.TestCase):
         self.assertEqual(holes.assume_count, 1)
         self.assertGreaterEqual(holes.bodyless_declaration_count, 1)
 
-    def test_metric_exact_match_without_dafny(self) -> None:
-        with patch("vcg_benchmark.dafny.shutil.which", return_value=None):
+    def test_dafny_metrics_are_paper_grounded_only(self) -> None:
+        with (
+            patch("vcg_benchmark.dafny.shutil.which", return_value=None),
+            patch("vcg_benchmark.veriequiv_adapter.shutil.which", return_value=None),
+        ):
             metrics = compute_metrics(task(), AgentOutput(REFERENCE))
 
-        self.assertTrue(metrics["raw_exact_match"])
-        self.assertTrue(metrics["normalized_exact_match"])
-        self.assertIsNone(metrics["prediction_compile_ok"])
-        self.assertEqual(metrics["requires_f1"], 1.0)
-        self.assertEqual(metrics["ensures_f1"], 1.0)
+        self.assertEqual(
+            set(metrics),
+            {
+                "typecheck_ok",
+                "verify_ok",
+                "equivalence_score",
+                "vdr",
+                "metric_details",
+            },
+        )
+        self.assertIsNone(metrics["typecheck_ok"])
+        self.assertIsNone(metrics["verify_ok"])
+        self.assertIsNone(metrics["equivalence_score"])
+        self.assertEqual(
+            metrics["metric_details"]["equivalence_score"]["reason"],
+            "dafny_not_found",
+        )
+        self.assertIsNone(metrics["vdr"])
+        self.assertEqual(metrics["metric_details"]["vdr"]["reason"], "missing_mutant_artifacts")
 
-    def test_metric_missing_postcondition(self) -> None:
-        prediction = """method solve(x: int) returns (y: int)
-  requires x >= 0
-{
-  y := x + 1;
-}
-"""
-        with patch("vcg_benchmark.dafny.shutil.which", return_value=None):
-            metrics = compute_metrics(task(), AgentOutput(prediction))
+    @unittest.skipUnless(shutil.which("dafny"), "dafny not installed")
+    def test_dafny_equivalence_score_uses_generated_artifact(self) -> None:
+        metrics = compute_metrics(task(EQUIV_REFERENCE), AgentOutput(EQUIV_REFERENCE))
 
-        self.assertEqual(metrics["requires_f1"], 1.0)
-        self.assertEqual(metrics["ensures_recall"], 0.0)
+        self.assertTrue(metrics["verify_ok"])
+        self.assertEqual(metrics["equivalence_score"], 1.0)
+        self.assertTrue(metrics["metric_details"]["equivalence_score"]["available"])
+
+    def test_metric_catalog_and_summary_metadata(self) -> None:
+        catalog_names = {definition.name for definition in metric_catalog("dafny")}
+        self.assertIn("equivalence_score", catalog_names)
+        self.assertIn("vdr", catalog_names)
+        self.assertNotIn("ensures_body_f1", catalog_names)
+
+        result = BenchmarkResult(
+            task_id="t",
+            backend="dafny",
+            language="dafny",
+            source_dataset="test",
+            source_split="train",
+            source_id="1",
+            task_family_id="family",
+            prediction=REFERENCE,
+            reference=REFERENCE,
+            metrics={"typecheck_ok": True},
+            agent={"name": "agent", "version": "v"},
+        )
+        summary = summarize_results([result])
+
+        self.assertIn("metric_catalog", summary)
+        self.assertIn("dafny", summary["metric_catalog"])
+
+    def test_list_metrics_details_is_pretty_table(self) -> None:
+        parser = build_parser()
+        args = parser.parse_args(["list-metrics", "--backend", "dafny", "--details"])
+
+        with patch("sys.stdout", new_callable=StringIO) as stdout:
+            args.func(args)
+
+        output = stdout.getvalue()
+        self.assertIn("SpecGen metrics (dafny)", output)
+        self.assertIn("Typecheck Rate", output)
+        self.assertIn("Metric", output)
+        self.assertIn("Availability", output)
+        self.assertIn("equivalence_score", output)
+        self.assertNotIn("ensures_body_f1", output)
+
+    def test_dashboard_payload_and_static_html(self) -> None:
+        rows = [
+            {
+                "backend": "dafny",
+                "source_dataset": "test",
+                "agent": {"name": "claude", "version": "v1"},
+                "metrics": {
+                    "typecheck_ok": True,
+                    "gted": 0.5,
+                    "signal_coverage_cell": "TS",
+                },
+            },
+            {
+                "backend": "dafny",
+                "source_dataset": "test",
+                "agent": {"name": "claude", "version": "v1"},
+                "metrics": {
+                    "typecheck_ok": False,
+                    "gted": 1.0,
+                    "signal_coverage_cell": "SO",
+                },
+            },
+        ]
+        payload = build_dashboard_payload(rows)
+
+        self.assertEqual(payload["row_count"], 2)
+        self.assertEqual(payload["groups"][0]["count"], 2)
+        metric_types = {metric["name"]: metric["type"] for metric in payload["metrics"]}
+        self.assertEqual(metric_types["typecheck_ok"], "boolean")
+        self.assertEqual(metric_types["gted"], "numeric")
+        self.assertEqual(metric_types["signal_coverage_cell"], "categorical")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            run_dir = Path(tmp) / "run"
+            run_dir.mkdir()
+            result_path = run_dir / "results.jsonl"
+            result_path.write_text(
+                "\n".join(json.dumps(row) for row in rows) + "\n",
+                encoding="utf-8",
+            )
+            loaded = load_result_rows([run_dir])
+            html_path = write_dashboard(result_paths=[run_dir], out_dir=Path(tmp) / "dashboard")
+
+            self.assertEqual(len(loaded), 2)
+            self.assertTrue(html_path.is_file())
+            html = html_path.read_text(encoding="utf-8")
+            self.assertIn("SpecGen Metrics Dashboard", html)
+            self.assertIn("metrics-grid", html)
+            self.assertIn("drawViolinSvg", html)
+            self.assertNotIn("metric-select", html)
 
     def test_diagnostic_classification(self) -> None:
         self.assertEqual(classify_diagnostic("a postcondition could not be proved", "error"), "postcondition")

@@ -1,17 +1,24 @@
-"""Command-line interface for the Dafny SpecGen benchmark."""
+"""Command-line interface for the SpecGen benchmark.
+
+This module is intentionally thin: parse user options, build the right agent or
+audit mode, and then hand the actual work to `reports.py` and `metrics.py`.
+"""
 
 from __future__ import annotations
 
 import argparse
 from pathlib import Path
+import textwrap
 
 from .agents import AgentOutput, SubprocessAgent
+from .dashboard import write_dashboard
 from .datasets import load_tasks
-from .metrics import compute_metrics, metric_names
+from .metrics import compute_metrics, metric_catalog, metric_names
 from .reports import BenchmarkResult, run_benchmark, write_reports
 
 
 def _common_dataset_args(parser: argparse.ArgumentParser) -> None:
+    """Attach options shared by real runs and dataset audits."""
     parser.add_argument("--backend", choices=["dafny", "lean"], default="dafny")
     parser.add_argument(
         "--lean-workspace",
@@ -24,9 +31,14 @@ def _common_dataset_args(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--source-dataset", action="append", default=None)
     parser.add_argument("--timeout-sec", type=float, default=30.0)
     parser.add_argument("--out-dir", type=Path, required=True)
+    parser.add_argument("--lean-beq-command", default=None)
+    parser.add_argument("--lean-gted-command", default=None)
+    parser.add_argument("--lean-leanscorer-command", default=None)
+    parser.add_argument("--lean-proofscore-command", default=None)
 
 
 def _source_filter(values: list[str] | None) -> set[str] | None:
+    """Convert repeated `--source-dataset` values into a set filter."""
     return set(values) if values else None
 
 
@@ -49,12 +61,20 @@ def cmd_run(args: argparse.Namespace) -> None:
         source_datasets=_source_filter(args.source_dataset),
         timeout_sec=args.timeout_sec,
         lean_workspace=args.lean_workspace,
+        lean_beq_command=args.lean_beq_command,
+        lean_gted_command=args.lean_gted_command,
+        lean_leanscorer_command=args.lean_leanscorer_command,
+        lean_proofscore_command=args.lean_proofscore_command,
     )
     print(f"Ran {len(report.results)} task(s); output={report.run_dir}")
 
 
 def cmd_audit_dataset(args: argparse.Namespace) -> None:
-    """Audit ground-truth artifacts using the same metric path."""
+    """Audit ground-truth artifacts using the same metric path.
+
+    This is a useful preflight: if references fail here, the problem is likely
+    dataset/tool configuration rather than an evaluated agent.
+    """
     results: list[BenchmarkResult] = []
     tasks = load_tasks(
         args.dataset_root,
@@ -69,6 +89,10 @@ def cmd_audit_dataset(args: argparse.Namespace) -> None:
             output,
             timeout_sec=args.timeout_sec,
             lean_workspace=args.lean_workspace,
+            lean_beq_command=args.lean_beq_command,
+            lean_gted_command=args.lean_gted_command,
+            lean_leanscorer_command=args.lean_leanscorer_command,
+            lean_proofscore_command=args.lean_proofscore_command,
         )
         results.append(
             BenchmarkResult(
@@ -92,37 +116,58 @@ def cmd_audit_dataset(args: argparse.Namespace) -> None:
 
 def cmd_list_metrics(args: argparse.Namespace) -> None:
     """Print the metric names emitted by the harness."""
+    if args.details:
+        # The detailed table is generated from the same catalog shipped in
+        # summaries, so CLI docs and machine-readable metadata stay in sync.
+        by_category: dict[str, list[object]] = {}
+        for definition in metric_catalog(args.backend):
+            by_category.setdefault(definition.category, []).append(definition)
+        print(f"SpecGen metrics ({args.backend})")
+        print("=" * (18 + len(args.backend)))
+        for category, definitions in by_category.items():
+            name_width = min(max(len(definition.name) for definition in definitions), 38)
+            type_width = max(len("Type"), *(len(definition.metric_type) for definition in definitions))
+            availability_width = max(
+                len("Availability"), *(len(definition.availability) for definition in definitions)
+            )
+            description_width = max(42, 100 - name_width - type_width - availability_width - 9)
+            print()
+            print(category.title())
+            print("-" * len(category))
+            print(
+                f"{'Metric':<{name_width}}  {'Type':<{type_width}}  "
+                f"{'Availability':<{availability_width}}  Description"
+            )
+            print(
+                f"{'-' * name_width}  {'-' * type_width}  "
+                f"{'-' * availability_width}  {'-' * description_width}"
+            )
+            for definition in definitions:
+                wrapped = textwrap.wrap(definition.description, width=description_width) or [""]
+                metric_name = definition.name
+                for index, line in enumerate(wrapped):
+                    name = metric_name if index == 0 else ""
+                    metric_type = definition.metric_type if index == 0 else ""
+                    availability = definition.availability if index == 0 else ""
+                    if len(name) > name_width:
+                        name = name[: name_width - 1] + "…"
+                    print(
+                        f"{name:<{name_width}}  {metric_type:<{type_width}}  "
+                        f"{availability:<{availability_width}}  {line}"
+                    )
+        return
     for name in metric_names(args.backend):
         print(name)
-    extra_by_backend = {
-        "dafny": [
-            "diagnostic_parse_count",
-            "diagnostic_type_count",
-            "diagnostic_resolution_count",
-            "diagnostic_precondition_count",
-            "diagnostic_postcondition_count",
-            "diagnostic_assertion_count",
-            "diagnostic_termination_count",
-            "diagnostic_other_verification_count",
-            "diagnostic_warning_count",
-            "hole_assume_count",
-            "hole_axiom_attribute_count",
-            "hole_verify_false_count",
-            "hole_bodyless_declaration_count",
-            "hole_contract_level_escape_count",
-        ],
-        "lean": [
-            "diagnostic_parse_count",
-            "diagnostic_elaboration_count",
-            "diagnostic_type_count",
-            "diagnostic_import_count",
-            "diagnostic_termination_count",
-            "diagnostic_other_count",
-            "diagnostic_warning_count",
-        ],
-    }
-    for name in extra_by_backend[args.backend]:
-        print(name)
+
+
+def cmd_dashboard(args: argparse.Namespace) -> None:
+    """Generate a static dashboard for benchmark result files."""
+    html_path = write_dashboard(
+        result_paths=args.results,
+        out_dir=args.out_dir,
+        title=args.title,
+    )
+    print(f"Wrote dashboard: {html_path}")
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -144,7 +189,14 @@ def build_parser() -> argparse.ArgumentParser:
 
     metrics = sub.add_parser("list-metrics", help="list emitted metric names")
     metrics.add_argument("--backend", choices=["dafny", "lean"], default="dafny")
+    metrics.add_argument("--details", action="store_true")
     metrics.set_defaults(func=cmd_list_metrics)
+
+    dashboard = sub.add_parser("dashboard", help="generate a static metrics dashboard")
+    dashboard.add_argument("--results", type=Path, nargs="+", required=True)
+    dashboard.add_argument("--out-dir", type=Path, required=True)
+    dashboard.add_argument("--title", default="SpecGen Metrics Dashboard")
+    dashboard.set_defaults(func=cmd_dashboard)
     return parser
 
 

@@ -1,4 +1,9 @@
-"""Dafny formatting, verification, extraction, and diagnostics."""
+"""Dafny formatting, verification, extraction, and diagnostics.
+
+This is the Dafny-side analysis layer used by metrics. It combines real Dafny
+tool output with lightweight regex extraction. The regexes are not meant to be
+a full parser; they give stable coarse signals for benchmark reporting.
+"""
 
 from __future__ import annotations
 
@@ -181,6 +186,9 @@ def extract_declarations(source: str) -> tuple[Declaration, ...]:
     declarations: list[Declaration] = []
     matches = list(_DECL_RE.finditer(source))
     for index, match in enumerate(matches):
+        # Attribute contract clauses to the declaration text up to the next
+        # declaration. This intentionally favors simple, repeatable extraction
+        # over trying to understand Dafny's full grammar.
         start = match.start()
         end = matches[index + 1].start() if index + 1 < len(matches) else len(source)
         chunk = source[start:end]
@@ -207,7 +215,11 @@ def extract_declarations(source: str) -> tuple[Declaration, ...]:
 
 
 def hole_annotations(source: str) -> HoleAnnotations:
-    """Count proof/body holes and unsoundness escape hatches."""
+    """Count proof/body holes and unsoundness escape hatches.
+
+    These counts help distinguish a source file that verifies because it is
+    genuinely strong from one that verifies by hiding obligations.
+    """
     assume_count = len(re.findall(r"^\s*assume\b", source, re.MULTILINE))
     axiom_count = len(re.findall(r"\{:\s*axiom\s*\}", source))
     verify_false_count = len(re.findall(r"\{:\s*verify\s+false\s*\}", source))
@@ -257,6 +269,7 @@ def _plain_diagnostic(tool: str, severity: str, text: str) -> Diagnostic:
 
 
 def _json_diagnostics(text: str) -> tuple[Diagnostic, ...]:
+    """Parse line-delimited JSON diagnostics from `dafny verify`."""
     diagnostics: list[Diagnostic] = []
     for line in text.splitlines():
         line = line.strip()
@@ -316,10 +329,14 @@ def analyze_dafny(text: str, *, role: Role, timeout_sec: float = 30.0) -> DafnyA
     formatted: str | None = None
     format_exit: int | None = None
     verify_exit: int | None = None
+    # Dafny commands operate on files, so each artifact gets an isolated temp
+    # directory and a stable filename for clearer diagnostics.
     with tempfile.TemporaryDirectory(prefix="vcg-dafny-") as tmp:
         path = Path(tmp) / "Artifact.dfy"
         path.write_text(source + ("\n" if source and not source.endswith("\n") else ""), encoding="utf-8")
         try:
+            # Formatting is used both as a quality signal and as a normalized
+            # source representation when Dafny accepts the input.
             format_proc = subprocess.run(
                 [dafny, "format", "--print", str(path)],
                 text=True,
@@ -336,6 +353,8 @@ def analyze_dafny(text: str, *, role: Role, timeout_sec: float = 30.0) -> DafnyA
             diagnostics.append(_plain_diagnostic("dafny format", "error", f"timed out after {timeout_sec} seconds"))
 
         try:
+            # Verification is the primary semantic check. JSON output gives
+            # structured line/column data when the installed Dafny supports it.
             verify_proc = subprocess.run(
                 [dafny, "verify", "--json-output", str(path)],
                 text=True,

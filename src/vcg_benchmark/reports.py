@@ -1,4 +1,8 @@
-"""Benchmark execution and report writing."""
+"""Benchmark execution and report writing.
+
+This module owns the end-to-end run loop: load tasks, invoke the black-box
+agent, compute metrics, and persist row-level plus aggregate reports.
+"""
 
 from __future__ import annotations
 
@@ -10,7 +14,7 @@ from typing import Any
 
 from .agents import SubprocessAgent
 from .datasets import load_tasks
-from .metrics import compute_metrics
+from .metrics import compute_metrics, metric_catalog_json
 
 
 @dataclass(frozen=True)
@@ -46,6 +50,7 @@ class BenchmarkReport:
 
 
 def _aggregate(values: list[Any]) -> Any:
+    """Aggregate booleans and numeric metrics while ignoring unavailable rows."""
     clean = [v for v in values if v is not None]
     if not clean:
         return None
@@ -61,6 +66,8 @@ def summarize_results(results: list[BenchmarkResult]) -> dict[str, Any]:
     groups: dict[str, dict[str, Any]] = {}
     for result in results:
         agent = result.agent
+        # Grouping by backend and source dataset keeps mixed Dafny/Lean runs and
+        # mixed source corpora from being averaged into one misleading number.
         key = "|".join(
             [result.backend, agent.get("name", ""), agent.get("version", ""), result.source_dataset]
         )
@@ -94,6 +101,9 @@ def summarize_results(results: list[BenchmarkResult]) -> dict[str, Any]:
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "row_count": len(results),
         "groups": list(groups.values()),
+        "metric_catalog": {
+            backend: metric_catalog_json(backend) for backend in sorted({result.backend for result in results})
+        },
     }
 
 
@@ -108,16 +118,15 @@ def summary_markdown(summary: dict[str, Any]) -> str:
         "| --- | ---: | ---: | --- |",
     ]
     preferred = [
-        "prediction_compile_ok",
-        "prediction_verify_ok",
-        "declaration_f1",
-        "requires_f1",
-        "ensures_f1",
-        "contract_f1",
-        "prediction_uses_sorry_or_admit",
-        "diagnostic_elaboration_count",
-        "diagnostic_import_count",
-        "normalized_exact_match",
+        "typecheck_ok",
+        "verify_ok",
+        "equivalence_score",
+        "vdr",
+        "beq",
+        "gted",
+        "leanscorer",
+        "proofscore",
+        "signal_coverage_cell",
     ]
     for group in summary.get("groups", []):
         metrics = group.get("metrics", {})
@@ -131,7 +140,11 @@ def summary_markdown(summary: dict[str, Any]) -> str:
 
 
 def write_reports(results: list[BenchmarkResult], out_dir: Path) -> BenchmarkReport:
-    """Write result rows and summaries."""
+    """Write result rows and summaries.
+
+    `results.jsonl` is the durable row-level artifact; the JSON and Markdown
+    summaries are derived views for quick inspection.
+    """
     out_dir.mkdir(parents=True, exist_ok=True)
     with (out_dir / "results.jsonl").open("w", encoding="utf-8") as f:
         for result in results:
@@ -152,6 +165,10 @@ def run_benchmark(
     source_datasets: set[str] | None = None,
     timeout_sec: float = 30.0,
     lean_workspace: Path | None = None,
+    lean_beq_command: str | None = None,
+    lean_gted_command: str | None = None,
+    lean_leanscorer_command: str | None = None,
+    lean_proofscore_command: str | None = None,
 ) -> BenchmarkReport:
     """Run the SpecGen benchmark for a black-box subprocess agent."""
     results: list[BenchmarkResult] = []
@@ -161,12 +178,19 @@ def run_benchmark(
         max_cases=max_cases,
         source_datasets=source_datasets,
     ):
+        # Keep the agent call and metric computation separate in the result row:
+        # an agent may fail while metrics can still record parser/tool signals
+        # for the empty or partial prediction.
         output = agent.run(task)
         metrics = compute_metrics(
             task,
             output,
             timeout_sec=timeout_sec,
             lean_workspace=lean_workspace,
+            lean_beq_command=lean_beq_command,
+            lean_gted_command=lean_gted_command,
+            lean_leanscorer_command=lean_leanscorer_command,
+            lean_proofscore_command=lean_proofscore_command,
         )
         results.append(
             BenchmarkResult(
