@@ -81,8 +81,8 @@ LEAN_CATALOG = [
         "BEq+",
         "lean",
         "numeric",
-        "Single scalar BEq/BEq+ bidirectional symbolic equivalence score. Boolean equivalence is mapped to 1.0/0.0; None means unavailable.",
-        requires="Paper implementation command/library",
+        "Single scalar BEq+ bidirectional symbolic equivalence score from LeanInteract. Boolean equivalence is mapped to 1.0/0.0; None means unavailable.",
+        requires="augustepoiroux/LeanInteract checkout and a Lean Mathlib workspace",
         availability="conditional",
     ),
     MetricDefinition(
@@ -101,15 +101,6 @@ LEAN_CATALOG = [
         "numeric",
         "Single scalar Mathesis LeanScorer semantic consistency score. None means unavailable.",
         requires="Mathesis LeanScorer implementation plus configured LLM API or command",
-        availability="conditional",
-    ),
-    MetricDefinition(
-        "proofscore",
-        "ProofScore",
-        "lean",
-        "numeric",
-        "Single scalar ProofFlow ProofScore. None means unavailable.",
-        requires="ProofFlow library plus proof DAG metadata and configured scorer",
         availability="conditional",
     ),
     MetricDefinition(

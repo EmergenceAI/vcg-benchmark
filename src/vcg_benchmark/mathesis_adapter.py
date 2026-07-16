@@ -99,7 +99,9 @@ def _vertex_config() -> tuple[str, str, str]:
     return project, location, model
 
 
-def _call_vertex_claude(prompt: str, entity_id: str) -> dict[str, Any]:
+def _call_vertex_claude(
+    prompt: str, entity_id: str, *, timeout_sec: float | None = None
+) -> dict[str, Any]:
     """Call Claude on Vertex using Mathesis LeanScorer's call_api shape."""
     project, location, model = _vertex_config()
     url = (
@@ -126,7 +128,8 @@ def _call_vertex_claude(prompt: str, entity_id: str) -> dict[str, Any]:
     try:
         with urllib.request.urlopen(
             request,
-            timeout=float(_env("VCG_LEANSCORER_TIMEOUT_SEC", _env("CLAUDE_VERTEX_TIMEOUT_SEC", "120"))),
+            timeout=timeout_sec
+            or float(_env("VCG_LEANSCORER_TIMEOUT_SEC", _env("CLAUDE_VERTEX_TIMEOUT_SEC", "120"))),
         ) as response:
             result = json.loads(response.read().decode("utf-8"))
     except urllib.error.HTTPError as exc:
@@ -138,18 +141,20 @@ def _call_vertex_claude(prompt: str, entity_id: str) -> dict[str, Any]:
 
 
 def _leanscorer_provider() -> str:
-    """Return the configured LeanScorer LLM provider."""
+    """Return an explicitly configured LeanScorer LLM provider."""
     provider = _env("VCG_LEANSCORER_PROVIDER").lower()
     if provider:
         return provider
     if _env("VCG_LEANSCORER_API_KEY") and _env("VCG_LEANSCORER_BASE_URL") and _env("VCG_LEANSCORER_MODEL"):
         return "openai_compatible"
-    if _env("CLAUDE_CODE_USE_VERTEX") or _env("ANTHROPIC_VERTEX_PROJECT_ID") or _env("GOOGLE_CLOUD_PROJECT"):
-        return "vertex_claude"
+    # Do not infer Vertex from ambient Google/Claude variables. LeanScorer is
+    # an LLM judge and must be explicitly enabled for a benchmark run.
     return ""
 
 
-def run_mathesis_leanscorer(input_text: str, prediction: str) -> LeanScorerResult:
+def run_mathesis_leanscorer(
+    input_text: str, prediction: str, *, timeout_sec: float = 300.0
+) -> LeanScorerResult:
     """Run Mathesis LeanScorer when its API configuration is available."""
     repo = default_mathesis_repo()
     if repo is None:
@@ -172,7 +177,9 @@ def run_mathesis_leanscorer(input_text: str, prediction: str) -> LeanScorerResul
                 leanscorer.MODEL_NAME = model
             elif provider == "vertex_claude":
                 leanscorer.MODEL_NAME = _vertex_config()[2]
-                leanscorer.call_api = _call_vertex_claude
+                leanscorer.call_api = lambda prompt, entity_id: _call_vertex_claude(
+                    prompt, entity_id, timeout_sec=timeout_sec / 2
+                )
             else:
                 return LeanScorerResult(False, {}, f"unsupported_leanscorer_provider:{provider}")
             # The library prints progress information; capture it so benchmark

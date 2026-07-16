@@ -292,11 +292,37 @@ def analyze_lean(
     declarations = extract_declarations(source)
     ann = annotations(source)
     workspace = lean_workspace or default_lean_workspace()
-    # A caller may pass a stale workspace path. Drop it here and continue with
-    # bare Lean rather than failing before the artifact is checked.
-    if workspace is not None and not (workspace / "lakefile.toml").is_file():
+    # Explicit configuration is part of the evaluation environment. Never
+    # silently substitute bare Lean when the requested workspace is invalid.
+    if lean_workspace is not None and not (lean_workspace / "lakefile.toml").is_file():
+        return LeanAnalysis(
+            role=role,
+            raw_text=text,
+            source_text=source,
+            declarations=declarations,
+            diagnostics=(),
+            exit_code=None,
+            lean_found=False,
+            skipped_reason=f"invalid Lean workspace: {lean_workspace}",
+            annotations=ann,
+        )
+    if lean_workspace is not None and not shutil.which("lake"):
+        return LeanAnalysis(
+            role=role,
+            raw_text=text,
+            source_text=source,
+            declarations=declarations,
+            diagnostics=(),
+            exit_code=None,
+            lean_found=False,
+            skipped_reason="lake not found for explicit Lean workspace",
+            annotations=ann,
+        )
+    # Auto-discovery is opportunistic; if its prerequisites disappear, bare
+    # Lean remains the documented default path.
+    if lean_workspace is None and workspace is not None and not (workspace / "lakefile.toml").is_file():
         workspace = None
-    if workspace is not None and not shutil.which("lake"):
+    if lean_workspace is None and workspace is not None and not shutil.which("lake"):
         workspace = None
     if not shutil.which("lean") and not (workspace is not None and shutil.which("lake")):
         return LeanAnalysis(
