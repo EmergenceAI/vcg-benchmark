@@ -121,7 +121,6 @@ def summary_markdown(summary: dict[str, Any]) -> str:
         "typecheck_ok",
         "verify_ok",
         "equivalence_score",
-        "vdr",
         "beq",
         "gted",
         "leanscorer",

@@ -55,15 +55,6 @@ DAFNY_CATALOG = [
         requires="VeriEquivBench library plus implementation artifact",
         availability="conditional",
     ),
-    MetricDefinition(
-        "vdr",
-        "Variant Discriminative Rate",
-        "dafny",
-        "numeric",
-        "Single scalar Variant Discriminative Rate from the paper implementation. None means unavailable; see metric_details for the reason.",
-        requires="SpecSyn/VDR library plus mutant artifacts",
-        availability="conditional",
-    ),
 ]
 
 
