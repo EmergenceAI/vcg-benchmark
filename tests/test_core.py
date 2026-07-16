@@ -134,6 +134,16 @@ class CoreTests(unittest.TestCase):
         self.assertIsNone(metrics["vdr"])
         self.assertEqual(metrics["metric_details"]["vdr"]["reason"], "missing_mutant_artifacts")
 
+    def test_empty_and_failed_dafny_outputs_do_not_run_metrics(self) -> None:
+        empty = compute_metrics(task(), AgentOutput(""))
+        failed = compute_metrics(task(), AgentOutput("", error="agent timed out"))
+
+        self.assertFalse(empty["typecheck_ok"])
+        self.assertFalse(empty["verify_ok"])
+        self.assertEqual(empty["metric_details"]["equivalence_score"]["reason"], "empty_prediction")
+        self.assertIsNone(failed["typecheck_ok"])
+        self.assertEqual(failed["metric_details"]["equivalence_score"]["reason"], "agent_error")
+
     @unittest.skipUnless(shutil.which("dafny"), "dafny not installed")
     def test_dafny_equivalence_score_uses_generated_artifact(self) -> None:
         metrics = compute_metrics(task(EQUIV_REFERENCE), AgentOutput(EQUIV_REFERENCE))

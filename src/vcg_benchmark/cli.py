@@ -34,7 +34,6 @@ def _common_dataset_args(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--lean-beq-command", default=None)
     parser.add_argument("--lean-gted-command", default=None)
     parser.add_argument("--lean-leanscorer-command", default=None)
-    parser.add_argument("--lean-proofscore-command", default=None)
 
 
 def _source_filter(values: list[str] | None) -> set[str] | None:
@@ -64,7 +63,6 @@ def cmd_run(args: argparse.Namespace) -> None:
         lean_beq_command=args.lean_beq_command,
         lean_gted_command=args.lean_gted_command,
         lean_leanscorer_command=args.lean_leanscorer_command,
-        lean_proofscore_command=args.lean_proofscore_command,
     )
     print(f"Ran {len(report.results)} task(s); output={report.run_dir}")
 
@@ -92,7 +90,6 @@ def cmd_audit_dataset(args: argparse.Namespace) -> None:
             lean_beq_command=args.lean_beq_command,
             lean_gted_command=args.lean_gted_command,
             lean_leanscorer_command=args.lean_leanscorer_command,
-            lean_proofscore_command=args.lean_proofscore_command,
         )
         results.append(
             BenchmarkResult(

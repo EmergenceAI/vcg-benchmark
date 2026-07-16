@@ -41,7 +41,6 @@ def compute_metrics(
     lean_beq_command: str | None = None,
     lean_gted_command: str | None = None,
     lean_leanscorer_command: str | None = None,
-    lean_proofscore_command: str | None = None,
 ) -> dict[str, Any]:
     """Compute metrics for the task backend.
 
@@ -57,7 +56,6 @@ def compute_metrics(
             lean_beq_command=lean_beq_command,
             lean_gted_command=lean_gted_command,
             lean_leanscorer_command=lean_leanscorer_command,
-            lean_proofscore_command=lean_proofscore_command,
         )
     return compute_dafny_metrics(task, output, timeout_sec=timeout_sec)
 

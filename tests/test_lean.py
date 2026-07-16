@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import shutil
+import subprocess
 import sys
 import tempfile
 import types
@@ -21,8 +22,14 @@ from vcg_benchmark.lean import (
 )
 from vcg_benchmark.metrics import compute_metrics, metric_catalog
 from vcg_benchmark.mathesis_adapter import run_mathesis_leanscorer
+from vcg_benchmark.leaninteract_adapter import (
+    BEqPlusResult,
+    _as_theorem,
+    _run_leaninteract_beq_plus_in_process,
+    run_leaninteract_beq_plus,
+)
 from vcg_benchmark.tasks import SpecGenTask
-from vcg_benchmark.gted_adapter import standardize_lean_with_gted
+from vcg_benchmark.gted_adapter import run_gted_library, standardize_lean_with_gted
 
 
 LEAN_REFERENCE = """def problem_spec
@@ -114,6 +121,10 @@ theorem bad2 : True := by admit
                 "vcg_benchmark.lean_metrics.run_gted_library",
                 return_value=type("R", (), {"available": False, "metrics": {}, "reason": "test"})(),
             ),
+            patch(
+                "vcg_benchmark.lean_metrics.run_leaninteract_beq_plus",
+                return_value=BEqPlusResult(False, {}, "test"),
+            ),
         ):
             metrics = compute_metrics(lean_task(), AgentOutput(LEAN_REFERENCE))
 
@@ -124,7 +135,6 @@ theorem bad2 : True := by admit
                 "beq",
                 "gted",
                 "leanscorer",
-                "proofscore",
                 "signal_coverage_cell",
                 "metric_details",
             },
@@ -133,8 +143,16 @@ theorem bad2 : True := by admit
         self.assertIsNone(metrics["beq"])
         self.assertFalse(metrics["metric_details"]["beq"]["available"])
         self.assertFalse(metrics["metric_details"]["leanscorer"]["available"])
-        self.assertFalse(metrics["metric_details"]["proofscore"]["available"])
         self.assertEqual(metrics["signal_coverage_cell"], "unavailable")
+
+    def test_empty_and_failed_lean_outputs_do_not_run_semantic_metrics(self) -> None:
+        empty = compute_metrics(lean_task(), AgentOutput(""))
+        failed = compute_metrics(lean_task(), AgentOutput("", error="agent timed out"))
+
+        self.assertFalse(empty["typecheck_ok"])
+        self.assertEqual(empty["metric_details"]["beq"]["reason"], "empty_prediction")
+        self.assertIsNone(failed["typecheck_ok"])
+        self.assertEqual(failed["metric_details"]["gted"]["reason"], "agent_error")
 
     def _fake_metric_command(self, tmp: str, name: str, payload: dict[str, object]) -> str:
         script = Path(tmp) / f"{name}.py"
@@ -185,12 +203,70 @@ theorem bad2 : True := by admit
         self.assertEqual(metrics["metric_details"]["gted"]["reason"], "malformed_json")
         self.assertIsNone(metrics["leanscorer"])
         self.assertEqual(metrics["metric_details"]["leanscorer"]["reason"], "bad")
-        self.assertIsNone(metrics["proofscore"])
-        self.assertEqual(
-            metrics["metric_details"]["proofscore"]["reason"],
-            "missing_proof_dag_metadata",
-        )
         self.assertEqual(metrics["signal_coverage_cell"], "unavailable")
+
+    def test_problem_spec_definition_is_converted_for_beq_plus(self) -> None:
+        context, theorem = _as_theorem(
+            "import Mathlib\n\ndef helper := 1\ndef problem_spec (x : Nat) := x + 1 > x",
+            "candidate",
+        )
+
+        self.assertEqual(context, "import Mathlib\n\ndef helper := 1")
+        self.assertEqual(theorem, "theorem candidate (x : Nat)  : x + 1 > x :=")
+
+    def test_beq_plus_uses_upstream_function(self) -> None:
+        seen: dict[str, object] = {}
+
+        def upstream(reference, prediction, header, server, timeout_per_proof, verbose):
+            seen.update(
+                reference=reference,
+                prediction=prediction,
+                header=header,
+                timeout=timeout_per_proof,
+            )
+            return True
+
+        with (
+            patch("vcg_benchmark.leaninteract_adapter.default_leaninteract_repo", return_value=Path("/repo")),
+            patch("vcg_benchmark.leaninteract_adapter.default_lean_workspace", return_value=Path("/lean")),
+            patch("vcg_benchmark.leaninteract_adapter._load_upstream_beq_plus", return_value=upstream),
+            patch("lean_interact.LeanREPLConfig", return_value=object()),
+            patch("lean_interact.LocalProject", return_value=object()),
+            patch("lean_interact.AutoLeanServer", return_value=object()),
+        ):
+            result = _run_leaninteract_beq_plus_in_process(
+                "def problem_spec (x : Nat) := x = x",
+                "theorem generated (x : Nat) : x = x := by rfl",
+                timeout_sec=12,
+            )
+
+        self.assertTrue(result.available)
+        self.assertEqual(result.metrics["score"], 1.0)
+        self.assertTrue(result.metrics["equivalent"])
+        self.assertIn("theorem reference_spec", str(seen["reference"]))
+        self.assertIn("import Mathlib", str(seen["header"]))
+        self.assertEqual(seen["timeout"], 12)
+
+    def test_beq_plus_library_failure_is_unavailable(self) -> None:
+        with (
+            patch("vcg_benchmark.leaninteract_adapter.default_leaninteract_repo", return_value=Path("/repo")),
+            patch("vcg_benchmark.leaninteract_adapter.default_lean_workspace", return_value=Path("/lean")),
+            patch("vcg_benchmark.leaninteract_adapter._load_upstream_beq_plus", return_value=lambda *args: False),
+            patch("lean_interact.LeanREPLConfig", side_effect=RuntimeError("broken")),
+            patch("lean_interact.LocalProject", return_value=object()),
+        ):
+            result = _run_leaninteract_beq_plus_in_process(LEAN_REFERENCE, LEAN_REFERENCE)
+
+        self.assertFalse(result.available)
+        self.assertIn("RuntimeError:broken", result.reason)
+
+    def test_beq_plus_identical_statements_are_deterministically_equivalent(self) -> None:
+        source = "theorem identity_spec (n : Nat) : n = n := by rfl"
+        result = run_leaninteract_beq_plus(source, source, timeout_sec=1)
+
+        self.assertTrue(result.available)
+        self.assertEqual(result.metrics["score"], 1.0)
+        self.assertEqual(result.metrics["implementation"], "exact_normalized_match")
 
     def test_lean_metric_catalog_contains_symbolic_metrics(self) -> None:
         catalog_names = {definition.name for definition in metric_catalog("lean")}
@@ -198,7 +274,7 @@ theorem bad2 : True := by admit
         self.assertIn("beq", catalog_names)
         self.assertIn("gted", catalog_names)
         self.assertIn("leanscorer", catalog_names)
-        self.assertIn("proofscore", catalog_names)
+        self.assertNotIn("proofscore", catalog_names)
         self.assertIn("signal_coverage_cell", catalog_names)
 
     def test_mathesis_leanscorer_can_use_vertex_claude_provider(self) -> None:
@@ -245,6 +321,27 @@ theorem bad2 : True := by admit
         self.assertEqual(seen["model"], "claude-test-model")
         self.assertEqual(seen["api_result"], {"response": '{"evaluation":[],"feedback":[]}', "usage": {}})
 
+    def test_mathesis_leanscorer_does_not_infer_llm_judge_from_ambient_cloud_env(self) -> None:
+        with (
+            patch("vcg_benchmark.mathesis_adapter.default_mathesis_repo", return_value=Path("/repo")),
+            patch.dict(
+                "os.environ",
+                {
+                    "VCG_LEANSCORER_PROVIDER": "",
+                    "VCG_LEANSCORER_API_KEY": "",
+                    "VCG_LEANSCORER_BASE_URL": "",
+                    "VCG_LEANSCORER_MODEL": "",
+                    "GOOGLE_CLOUD_PROJECT": "ambient-project",
+                    "ANTHROPIC_VERTEX_PROJECT_ID": "ambient-project",
+                },
+                clear=False,
+            ),
+        ):
+            result = run_mathesis_leanscorer("input", "prediction")
+
+        self.assertFalse(result.available)
+        self.assertEqual(result.reason, "missing_leanscorer_api_configuration")
+
     def test_gted_standardization_adapter_uses_official_syntax_standardization(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             repo = Path(tmp)
@@ -273,6 +370,31 @@ theorem bad2 : True := by admit
         self.assertIn("(x : Nat) (y : Nat)", result.normalized or "")
         self.assertEqual(seen["headers"], [""])
 
+    def test_gted_library_enforces_wall_clock_timeout(self) -> None:
+        process = type(
+            "Process",
+            (),
+            {
+                "pid": 123,
+                "returncode": None,
+                "communicate": lambda self, *args, **kwargs: (
+                    (_ for _ in ()).throw(subprocess.TimeoutExpired("gted", 2))
+                    if kwargs.get("timeout") is not None
+                    else ("", "")
+                ),
+            },
+        )()
+        with (
+            patch("vcg_benchmark.gted_adapter.default_gted_repo", return_value=Path("/repo")),
+            patch("vcg_benchmark.gted_adapter.subprocess.Popen", return_value=process),
+            patch("vcg_benchmark.gted_adapter.os.killpg") as killpg,
+        ):
+            result = run_gted_library("reference", "prediction", timeout_sec=2)
+
+        self.assertFalse(result.available)
+        self.assertEqual(result.reason, "timeout_after_2_sec")
+        killpg.assert_called_once()
+
     @unittest.skipUnless(shutil.which("lean"), "lean not installed")
     def test_lean_smoke_analysis(self) -> None:
         with patch("vcg_benchmark.lean.default_lean_workspace", return_value=None):
@@ -293,6 +415,16 @@ theorem bad2 : True := by admit
         workspace = default_lean_workspace()
         if workspace is not None:
             self.assertTrue((workspace / "lakefile.toml").is_file())
+
+    def test_explicit_invalid_lean_workspace_does_not_fall_back(self) -> None:
+        analysis = analyze_lean(
+            "def problem_spec := True",
+            role="prediction",
+            lean_workspace=Path("/definitely/missing/lean-workspace"),
+        )
+
+        self.assertIsNone(analysis.compile_ok)
+        self.assertIn("invalid Lean workspace", analysis.skipped_reason)
 
 
 if __name__ == "__main__":

@@ -125,7 +125,6 @@ def summary_markdown(summary: dict[str, Any]) -> str:
         "beq",
         "gted",
         "leanscorer",
-        "proofscore",
         "signal_coverage_cell",
     ]
     for group in summary.get("groups", []):
@@ -168,7 +167,6 @@ def run_benchmark(
     lean_beq_command: str | None = None,
     lean_gted_command: str | None = None,
     lean_leanscorer_command: str | None = None,
-    lean_proofscore_command: str | None = None,
 ) -> BenchmarkReport:
     """Run the SpecGen benchmark for a black-box subprocess agent."""
     results: list[BenchmarkResult] = []
@@ -190,7 +188,6 @@ def run_benchmark(
             lean_beq_command=lean_beq_command,
             lean_gted_command=lean_gted_command,
             lean_leanscorer_command=lean_leanscorer_command,
-            lean_proofscore_command=lean_proofscore_command,
         )
         results.append(
             BenchmarkResult(

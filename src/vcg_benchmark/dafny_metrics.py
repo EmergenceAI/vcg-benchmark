@@ -34,6 +34,18 @@ def compute_dafny_metrics(
     timeout_sec: float = 30.0,
 ) -> dict[str, Any]:
     """Compute only the Dafny metrics from the paper-grounded list."""
+    skip_reason = "agent_error" if output.error else "empty_prediction" if not output.output.strip() else ""
+    if skip_reason:
+        return {
+            "typecheck_ok": None if output.error else False,
+            "verify_ok": None if output.error else False,
+            "equivalence_score": None,
+            "vdr": None,
+            "metric_details": {
+                "equivalence_score": {"available": False, "reason": skip_reason},
+                "vdr": {"available": False, "reason": skip_reason},
+            },
+        }
     prediction = analyze_dafny(output.output, role="prediction", timeout_sec=timeout_sec)
     # VeriEquiv's reverse harness is only meaningful after ordinary Dafny
     # verification succeeds, so the forward result is passed in explicitly.

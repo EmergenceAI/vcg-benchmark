@@ -10,9 +10,12 @@ from __future__ import annotations
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
+import json
 import os
+import signal
 import shutil
 import stat
+import subprocess
 import sys
 from typing import Any, Iterator
 
@@ -95,7 +98,10 @@ def _configure_gted_runtime(utils: Any) -> None:
         utils.LEAN_PATH = lean
     if workspace is not None:
         utils.MATHLIB_PATH = str(workspace)
-    utils.NUM_SERVERS = int(os.environ.get("VCG_GTED_NUM_SERVERS", "1"))
+    # A comparison always contains two artifacts. Two workers let the official
+    # character-by-character LSP extraction run in parallel without starting
+    # the upstream default of ten heavyweight Mathlib servers.
+    utils.NUM_SERVERS = int(os.environ.get("VCG_GTED_NUM_SERVERS", "2"))
 
 
 def standardize_lean_with_gted(source: str) -> GTEDNormalizationResult:
@@ -131,8 +137,8 @@ def standardize_lean_with_gted(source: str) -> GTEDNormalizationResult:
     return GTEDNormalizationResult(True, result[0])
 
 
-def run_gted_library(reference: str, prediction: str) -> GTEDResult:
-    """Run the official GTED tree-distance path if the library is locally usable."""
+def _run_gted_library_in_process(reference: str, prediction: str) -> GTEDResult:
+    """Run GTED in the current process; called only by the isolated worker."""
     repo = default_gted_repo()
     if repo is None:
         return GTEDResult(False, {}, "missing_gted_repository")
@@ -142,32 +148,23 @@ def run_gted_library(reference: str, prediction: str) -> GTEDResult:
             from src.opter import OPTSimilarer  # type: ignore[import-not-found]
 
             _configure_gted_runtime(utils)
-            normalized_reference = utils.syntax_standardization([""], [reference])[0]
-            normalized_prediction = utils.syntax_standardization([""], [prediction])[0]
+            normalized_reference, normalized_prediction = utils.syntax_standardization(
+                ["", ""], [reference, prediction]
+            )
 
             # GTED compares OPT trees extracted through its Lean/LSP pipeline.
             # Empty names are sufficient here because SpecGen only needs source
             # text similarity, not problem metadata from the GTED dataset.
-            label_tree_result = utils.build_opt(
-                [""],
-                [""],
-                [reference],
-                [normalized_reference],
+            label_tree_result, predict_tree_result = utils.build_opt(
+                ["", ""],
+                ["", ""],
+                [reference, prediction],
+                [normalized_reference, normalized_prediction],
                 extract_path=None,
                 processed_path=None,
                 opt_path=None,
                 png_path=None,
-            )[0]
-            predict_tree_result = utils.build_opt(
-                [""],
-                [""],
-                [prediction],
-                [normalized_prediction],
-                extract_path=None,
-                processed_path=None,
-                opt_path=None,
-                png_path=None,
-            )[0]
+            )
             raw = OPTSimilarer().similarer(data_a=label_tree_result, data_b=predict_tree_result)
     except Exception as exc:
         if isinstance(exc, IndexError) and "list index out of range" in str(exc):
@@ -190,4 +187,40 @@ def run_gted_library(reference: str, prediction: str) -> GTEDResult:
             "normalized_reference": normalized_reference,
             "normalized_prediction": normalized_prediction,
         },
+    )
+
+
+def run_gted_library(reference: str, prediction: str, *, timeout_sec: float = 30.0) -> GTEDResult:
+    """Run GTED in an isolated process with a hard wall-clock timeout."""
+    repo = default_gted_repo()
+    if repo is None:
+        return GTEDResult(False, {}, "missing_gted_repository")
+    payload = json.dumps({"reference": reference, "prediction": prediction})
+    proc = subprocess.Popen(
+        [sys.executable, "-m", "vcg_benchmark.gted_worker"],
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+        start_new_session=True,
+    )
+    try:
+        stdout, stderr = proc.communicate(payload, timeout=timeout_sec)
+    except subprocess.TimeoutExpired:
+        os.killpg(proc.pid, signal.SIGKILL)
+        proc.communicate()
+        return GTEDResult(False, {}, f"timeout_after_{timeout_sec:g}_sec")
+    if proc.returncode != 0:
+        reason = (stderr or stdout or f"exit_code:{proc.returncode}").strip()
+        return GTEDResult(False, {}, f"gted_worker_error:{reason[-500:]}")
+    try:
+        result = json.loads(stdout)
+    except json.JSONDecodeError:
+        return GTEDResult(False, {}, "gted_worker_malformed_json")
+    if not isinstance(result, dict):
+        return GTEDResult(False, {}, "gted_worker_json_not_object")
+    return GTEDResult(
+        bool(result.get("available")),
+        result.get("metrics") if isinstance(result.get("metrics"), dict) else {},
+        str(result.get("reason", "")),
     )
