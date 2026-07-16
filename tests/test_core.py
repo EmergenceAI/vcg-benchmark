@@ -120,7 +120,6 @@ class CoreTests(unittest.TestCase):
                 "typecheck_ok",
                 "verify_ok",
                 "equivalence_score",
-                "vdr",
                 "metric_details",
             },
         )
@@ -131,8 +130,6 @@ class CoreTests(unittest.TestCase):
             metrics["metric_details"]["equivalence_score"]["reason"],
             "dafny_not_found",
         )
-        self.assertIsNone(metrics["vdr"])
-        self.assertEqual(metrics["metric_details"]["vdr"]["reason"], "missing_mutant_artifacts")
 
     def test_empty_and_failed_dafny_outputs_do_not_run_metrics(self) -> None:
         empty = compute_metrics(task(), AgentOutput(""))
@@ -152,10 +149,43 @@ class CoreTests(unittest.TestCase):
         self.assertEqual(metrics["equivalence_score"], 1.0)
         self.assertTrue(metrics["metric_details"]["equivalence_score"]["available"])
 
+    @unittest.skipUnless(shutil.which("dafny"), "dafny not installed")
+    def test_dafny_typecheck_is_independent_from_verification(self) -> None:
+        bad_proof = analyze_dafny(
+            "method M() returns (x: int) ensures x == 2 { x := 1; }",
+            role="prediction",
+        )
+        bad_type = analyze_dafny(
+            "method M() returns (x: int) { x := missing + 1; }",
+            role="prediction",
+        )
+
+        self.assertTrue(bad_proof.compile_ok)
+        self.assertFalse(bad_proof.verify_ok)
+        self.assertFalse(bad_type.compile_ok)
+        self.assertFalse(bad_type.verify_ok)
+
+    @unittest.skipUnless(shutil.which("dafny"), "dafny not installed")
+    def test_dafny_equivalence_rejects_a_weaker_contract(self) -> None:
+        weaker = """method solve(x: int) returns (y: int)
+  ensures y >= x
+{
+  y := x + 1;
+}
+"""
+        metrics = compute_metrics(task(weaker), AgentOutput(weaker))
+
+        self.assertTrue(metrics["verify_ok"])
+        self.assertEqual(metrics["equivalence_score"], 0.0)
+        self.assertEqual(
+            metrics["metric_details"]["equivalence_score"]["reason"],
+            "reverse_verification_failed",
+        )
+
     def test_metric_catalog_and_summary_metadata(self) -> None:
         catalog_names = {definition.name for definition in metric_catalog("dafny")}
         self.assertIn("equivalence_score", catalog_names)
-        self.assertIn("vdr", catalog_names)
+        self.assertNotIn("vdr", catalog_names)
         self.assertNotIn("ensures_body_f1", catalog_names)
 
         result = BenchmarkResult(

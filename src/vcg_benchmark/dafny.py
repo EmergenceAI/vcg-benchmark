@@ -78,6 +78,7 @@ class DafnyAnalysis:
     declarations: tuple[Declaration, ...]
     diagnostics: tuple[Diagnostic, ...]
     format_exit_code: int | None
+    resolve_exit_code: int | None
     verify_exit_code: int | None
     dafny_found: bool
     skipped_reason: str = ""
@@ -92,11 +93,10 @@ class DafnyAnalysis:
 
     @property
     def compile_ok(self) -> bool | None:
-        """Return whether Dafny reached verification without compile-class failures."""
-        if not self.dafny_found:
+        """Return whether `dafny resolve` accepted parsing, names, and types."""
+        if not self.dafny_found or self.resolve_exit_code is None:
             return None
-        compile_categories = {"parse", "type", "resolution"}
-        return not any(d.category in compile_categories and d.severity == "error" for d in self.diagnostics)
+        return self.resolve_exit_code == 0
 
     @property
     def verify_ok(self) -> bool | None:
@@ -136,6 +136,7 @@ class DafnyAnalysis:
             "declarations": [d.to_json() for d in self.declarations],
             "diagnostics": [d.to_json() for d in self.diagnostics],
             "format_exit_code": self.format_exit_code,
+            "resolve_exit_code": self.resolve_exit_code,
             "verify_exit_code": self.verify_exit_code,
             "dafny_found": self.dafny_found,
             "skipped_reason": self.skipped_reason,
@@ -304,7 +305,16 @@ def _as_int(value: object) -> int | None:
         return None
 
 
-def analyze_dafny(text: str, *, role: Role, timeout_sec: float = 30.0) -> DafnyAnalysis:
+def analyze_dafny(
+    text: str,
+    *,
+    role: Role,
+    timeout_sec: float = 30.0,
+    format_timeout_sec: float | None = None,
+    resolve_timeout_sec: float | None = None,
+    verify_timeout_sec: float | None = None,
+    verification_time_limit_sec: float | None = None,
+) -> DafnyAnalysis:
     """Run Dafny format/verify where available and extract static facts."""
     source = strip_markdown_fence(text)
     declarations = extract_declarations(source)
@@ -319,6 +329,7 @@ def analyze_dafny(text: str, *, role: Role, timeout_sec: float = 30.0) -> DafnyA
             declarations=declarations,
             diagnostics=(),
             format_exit_code=None,
+            resolve_exit_code=None,
             verify_exit_code=None,
             dafny_found=False,
             skipped_reason="dafny not found",
@@ -328,7 +339,12 @@ def analyze_dafny(text: str, *, role: Role, timeout_sec: float = 30.0) -> DafnyA
     diagnostics: list[Diagnostic] = []
     formatted: str | None = None
     format_exit: int | None = None
+    resolve_exit: int | None = None
     verify_exit: int | None = None
+    format_timeout = format_timeout_sec or timeout_sec
+    resolve_timeout = resolve_timeout_sec or timeout_sec
+    verify_timeout = verify_timeout_sec or timeout_sec
+    assertion_timeout = verification_time_limit_sec or min(60.0, verify_timeout / 2)
     # Dafny commands operate on files, so each artifact gets an isolated temp
     # directory and a stable filename for clearer diagnostics.
     with tempfile.TemporaryDirectory(prefix="vcg-dafny-") as tmp:
@@ -341,35 +357,69 @@ def analyze_dafny(text: str, *, role: Role, timeout_sec: float = 30.0) -> DafnyA
                 [dafny, "format", "--print", str(path)],
                 text=True,
                 capture_output=True,
-                timeout=timeout_sec,
+                timeout=format_timeout,
                 check=False,
             )
             format_exit = format_proc.returncode
             if format_proc.returncode == 0:
                 formatted = format_proc.stdout
-            elif format_proc.stdout or format_proc.stderr:
-                diagnostics.append(_plain_diagnostic("dafny format", "error", format_proc.stderr or format_proc.stdout))
         except subprocess.TimeoutExpired:
-            diagnostics.append(_plain_diagnostic("dafny format", "error", f"timed out after {timeout_sec} seconds"))
+            pass
 
         try:
-            # Verification is the primary semantic check. JSON output gives
-            # structured line/column data when the installed Dafny supports it.
-            verify_proc = subprocess.run(
-                [dafny, "verify", "--json-output", str(path)],
+            resolve_proc = subprocess.run(
+                [dafny, "resolve", "--allow-warnings", str(path)],
                 text=True,
                 capture_output=True,
-                timeout=timeout_sec,
+                timeout=resolve_timeout,
                 check=False,
             )
-            verify_exit = verify_proc.returncode
-            diagnostics.extend(_json_diagnostics(verify_proc.stdout))
-            if verify_proc.stderr.strip():
-                diagnostics.append(_plain_diagnostic("dafny verify", "warning", verify_proc.stderr))
-            if verify_proc.returncode != 0 and not any(d.severity == "error" for d in diagnostics):
-                diagnostics.append(_plain_diagnostic("dafny verify", "error", verify_proc.stdout or verify_proc.stderr))
+            resolve_exit = resolve_proc.returncode
+            if resolve_proc.returncode != 0:
+                diagnostics.append(
+                    _plain_diagnostic(
+                        "dafny resolve", "error", resolve_proc.stderr or resolve_proc.stdout
+                    )
+                )
         except subprocess.TimeoutExpired:
-            diagnostics.append(_plain_diagnostic("dafny verify", "error", f"timed out after {timeout_sec} seconds"))
+            diagnostics.append(
+                _plain_diagnostic(
+                    "dafny resolve", "error", f"timed out after {resolve_timeout} seconds"
+                )
+            )
+
+        # Verification cannot add information after parsing/resolution fails,
+        # so avoid paying for a redundant verifier invocation in that case.
+        if resolve_exit == 0:
+            try:
+                verify_proc = subprocess.run(
+                    [
+                        dafny,
+                        "verify",
+                        "--json-output",
+                        "--verification-time-limit",
+                        str(max(1, int(assertion_timeout))),
+                        str(path),
+                    ],
+                    text=True,
+                    capture_output=True,
+                    timeout=verify_timeout,
+                    check=False,
+                )
+                verify_exit = verify_proc.returncode
+                diagnostics.extend(_json_diagnostics(verify_proc.stdout))
+                if verify_proc.stderr.strip():
+                    diagnostics.append(_plain_diagnostic("dafny verify", "warning", verify_proc.stderr))
+                if verify_proc.returncode != 0 and not any(d.severity == "error" for d in diagnostics):
+                    diagnostics.append(
+                        _plain_diagnostic("dafny verify", "error", verify_proc.stdout or verify_proc.stderr)
+                    )
+            except subprocess.TimeoutExpired:
+                diagnostics.append(
+                    _plain_diagnostic(
+                        "dafny verify", "error", f"timed out after {verify_timeout} seconds"
+                    )
+                )
 
     return DafnyAnalysis(
         role=role,
@@ -379,6 +429,7 @@ def analyze_dafny(text: str, *, role: Role, timeout_sec: float = 30.0) -> DafnyA
         declarations=declarations,
         diagnostics=tuple(diagnostics),
         format_exit_code=format_exit,
+        resolve_exit_code=resolve_exit,
         verify_exit_code=verify_exit,
         dafny_found=True,
         holes=holes,

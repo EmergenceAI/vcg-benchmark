@@ -7,6 +7,7 @@ summaries can stay stable while adapters evolve.
 
 from __future__ import annotations
 
+import os
 from typing import Any
 
 from .agents import AgentOutput
@@ -18,13 +19,15 @@ DAFNY_METRIC_NAMES = [
     "typecheck_ok",
     "verify_ok",
     "equivalence_score",
-    "vdr",
 ]
 
 
-def _metadata_has_any(metadata: dict[str, Any], names: tuple[str, ...]) -> bool:
-    """Return whether a task advertises any artifact needed by a metric."""
-    return any(name in metadata and metadata[name] for name in names)
+def _metric_timeout(env_name: str, requested: float, practical_minimum: float) -> float:
+    """Return a Dafny metric budget, with an explicit environment override."""
+    configured = os.environ.get(env_name, "").strip()
+    if configured:
+        return float(configured)
+    return max(requested, practical_minimum)
 
 
 def compute_dafny_metrics(
@@ -40,41 +43,40 @@ def compute_dafny_metrics(
             "typecheck_ok": None if output.error else False,
             "verify_ok": None if output.error else False,
             "equivalence_score": None,
-            "vdr": None,
             "metric_details": {
                 "equivalence_score": {"available": False, "reason": skip_reason},
-                "vdr": {"available": False, "reason": skip_reason},
             },
         }
-    prediction = analyze_dafny(output.output, role="prediction", timeout_sec=timeout_sec)
-    # VeriEquiv's reverse harness is only meaningful after ordinary Dafny
-    # verification succeeds, so the forward result is passed in explicitly.
-    equivalence = compute_veriequiv_score(
-        prediction.source_text,
-        forward_verify_ok=prediction.verify_ok,
+    format_timeout = _metric_timeout("VCG_DAFNY_FORMAT_TIMEOUT_SEC", timeout_sec, 30.0)
+    resolve_timeout = _metric_timeout("VCG_DAFNY_RESOLVE_TIMEOUT_SEC", timeout_sec, 60.0)
+    verify_timeout = _metric_timeout("VCG_DAFNY_VERIFY_TIMEOUT_SEC", timeout_sec, 120.0)
+    equivalence_timeout = _metric_timeout("VCG_DAFNY_EQUIV_TIMEOUT_SEC", timeout_sec, 120.0)
+    prediction = analyze_dafny(
+        output.output,
+        role="prediction",
         timeout_sec=timeout_sec,
+        format_timeout_sec=format_timeout,
+        resolve_timeout_sec=resolve_timeout,
+        verify_timeout_sec=verify_timeout,
     )
-    has_mutants = _metadata_has_any(
-        task.metadata,
-        ("mutants", "mutant_paths", "variants", "variant_paths"),
+    # VeriEquiv's reverse harness is only meaningful after ordinary Dafny
+    # verification succeeds. Prefer Dafny's own formatted representation so
+    # the upstream regex parser is not sensitive to valid one-line layouts.
+    equivalence = compute_veriequiv_score(
+        prediction.formatted_text or prediction.source_text,
+        forward_verify_ok=prediction.verify_ok,
+        timeout_sec=equivalence_timeout,
     )
-    vdr_skip = "missing_vdr_library" if has_mutants else "missing_mutant_artifacts"
     return {
         "typecheck_ok": prediction.compile_ok,
         "verify_ok": prediction.verify_ok,
         "equivalence_score": equivalence.score,
-        "vdr": None,
         "metric_details": {
             "equivalence_score": {
                 "available": equivalence.available,
                 "reason": equivalence.reason,
                 "implementation": "PunyGoood/VeriEquivBench metrics/equiv_reward.py",
                 "details": equivalence.details or {},
-            },
-            "vdr": {
-                "available": False,
-                "reason": vdr_skip,
-                "implementation": "paper VDR/variant-discriminative-rate implementation",
             },
         },
     }
