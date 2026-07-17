@@ -97,3 +97,36 @@ and returns Lean source without retries, linting, formatting, or Lean checking.
   --agent-version one-pass-prompt-v1 \
   --agent .venv/bin/python scripts/claude_vertex_lean_agent.py
 ```
+
+## LeanAide Baseline
+
+The LeanAide adapter in `scripts/leanaide_agent.py` connects the benchmark's
+black-box agent protocol to a running LeanAide HTTP server. Install and start
+LeanAide from its own checkout (it pins its own Lean/Mathlib toolchain), then
+run the Lean benchmark with:
+
+```bash
+.venv/bin/vcg-bench run \
+  --backend lean \
+  --max-cases 10 \
+  --out-dir .eval-runs/leanaide-lean-10 \
+  --agent-name leanaide \
+  --agent-version upstream \
+  --agent .venv/bin/python scripts/leanaide_agent.py
+```
+
+The adapter defaults to `http://127.0.0.1:7654` and LeanAide's `translate_def`
+API so the complete behavioral specification body is preserved. Set
+`LEANAIDE_URL` for another server. Advanced experiments may set
+`LEANAIDE_API_TASK` to `translate_thm` or `translate_thm_detailed`.
+
+For the Claude-on-Vertex study configuration, start the local bridge in a
+separate terminal:
+
+```bash
+.venv/bin/python scripts/leanaide_vertex_server.py \
+  --leanaide-repo .external-tools/LeanAide
+```
+
+The bridge disables retrieval examples, requests one deterministic response,
+and exposes the HTTP endpoint consumed by `scripts/leanaide_agent.py`.
