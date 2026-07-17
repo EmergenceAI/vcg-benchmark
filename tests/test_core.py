@@ -248,6 +248,7 @@ class CoreTests(unittest.TestCase):
 
         self.assertEqual(payload["row_count"], 2)
         self.assertEqual(payload["groups"][0]["count"], 2)
+        self.assertEqual(payload["metrics"][0]["series"][0]["agent"], "claude")
         metric_types = {metric["name"]: metric["type"] for metric in payload["metrics"]}
         self.assertEqual(metric_types["typecheck_ok"], "boolean")
         self.assertEqual(metric_types["gted"], "numeric")
@@ -270,6 +271,7 @@ class CoreTests(unittest.TestCase):
             self.assertIn("SpecGen Metrics Dashboard", html)
             self.assertIn("metrics-grid", html)
             self.assertIn("drawViolinSvg", html)
+            self.assertIn("metric.series", html)
             self.assertNotIn("metric-select", html)
 
     def test_diagnostic_classification(self) -> None:

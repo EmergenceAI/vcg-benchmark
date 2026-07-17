@@ -77,6 +77,11 @@ def _backend_for_row(row: dict[str, Any]) -> str:
 def build_dashboard_payload(rows: list[dict[str, Any]]) -> dict[str, Any]:
     """Convert raw rows into a compact dashboard payload."""
     metric_values: dict[str, list[float | str]] = defaultdict(list)
+    metric_series: dict[str, dict[str, list[float | str]]] = defaultdict(
+        lambda: defaultdict(list)
+    )
+    metric_names_seen: set[str] = set()
+    agent_names: set[str] = set()
     groups: dict[str, dict[str, Any]] = {}
     for row in rows:
         agent = row.get("agent") or {}
@@ -101,20 +106,35 @@ def build_dashboard_payload(rows: list[dict[str, Any]]) -> dict[str, Any]:
             },
         )
         group["count"] += 1
+        agent_name = str(agent.get("name", "") or "unnamed-agent")
+        agent_names.add(agent_name)
         for name, raw_value in (row.get("metrics") or {}).items():
             # Nested dictionaries are diagnostic detail payloads; only scalar
             # top-level metrics are plotted.
+            if isinstance(raw_value, dict):
+                continue
+            metric_names_seen.add(name)
             value = _metric_value(raw_value)
             if value is not None:
                 metric_values[name].append(value)
+                metric_series[name][agent_name].append(value)
     metrics = [
         {
             "name": name,
-            "type": _metric_type(values),
+            "type": _metric_type(values) if values else "numeric",
             "count": len(values),
             "values": values,
+            "series": [
+                {
+                    "agent": agent_name,
+                    "count": len(metric_series[name].get(agent_name, [])),
+                    "values": metric_series[name].get(agent_name, []),
+                }
+                for agent_name in sorted(agent_names)
+            ],
         }
-        for name, values in sorted(metric_values.items())
+        for name in sorted(metric_names_seen)
+        for values in [metric_values.get(name, [])]
     ]
     return {
         "row_count": len(rows),
@@ -506,6 +526,8 @@ def _html_grid_template(payload: dict[str, Any], title: str) -> str:
       --line: #d9dee8;
       --accent: #2563eb;
       --accent-soft: #dbeafe;
+      --accent-2: #7c3aed;
+      --accent-soft-2: #ede9fe;
       --median: #b45309;
       --good: #0f766e;
       font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
@@ -521,12 +543,12 @@ def _html_grid_template(payload: dict[str, Any], title: str) -> str:
       z-index: 10;
       background: rgba(255, 255, 255, 0.96);
       border-bottom: 1px solid var(--line);
-      padding: 18px 28px;
+      padding: 12px 22px;
       backdrop-filter: blur(10px);
     }}
     h1 {{
       margin: 0 0 4px;
-      font-size: 24px;
+      font-size: 21px;
       font-weight: 720;
       letter-spacing: 0;
     }}
@@ -535,7 +557,7 @@ def _html_grid_template(payload: dict[str, Any], title: str) -> str:
       font-size: 13px;
     }}
     main {{
-      padding: 20px 28px 36px;
+      padding: 12px 22px 24px;
       display: grid;
       gap: 16px;
     }}
@@ -587,13 +609,13 @@ def _html_grid_template(payload: dict[str, Any], title: str) -> str:
     }}
     .grid {{
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-      gap: 14px;
+      grid-template-columns: repeat(3, minmax(260px, 1fr));
+      gap: 10px;
       align-items: stretch;
     }}
     .card {{
-      min-height: 260px;
-      padding: 12px;
+      min-height: 218px;
+      padding: 10px;
       display: grid;
       grid-template-rows: auto 1fr auto;
       gap: 8px;
@@ -615,7 +637,7 @@ def _html_grid_template(payload: dict[str, Any], title: str) -> str:
     }}
     .card svg {{
       width: 100%;
-      height: 190px;
+      height: 152px;
       display: block;
     }}
     .axis, .grid-line {{
@@ -631,10 +653,15 @@ def _html_grid_template(payload: dict[str, Any], title: str) -> str:
       stroke: var(--accent);
       stroke-width: 1.2;
     }}
+    .violin.agent-1 {{
+      fill: var(--accent-soft-2);
+      stroke: var(--accent-2);
+    }}
     .point {{
       fill: var(--accent);
       opacity: 0.38;
     }}
+    .point.agent-1 {{ fill: var(--accent-2); }}
     .median {{
       stroke: var(--median);
       stroke-width: 2;
@@ -665,6 +692,26 @@ def _html_grid_template(payload: dict[str, Any], title: str) -> str:
     .groups {{
       overflow: hidden;
     }}
+    .legend {{
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px 10px;
+      color: var(--muted);
+      font-size: 10px;
+    }}
+    .legend-item::before {{
+      content: "";
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 2px;
+      margin-right: 4px;
+      background: var(--accent);
+    }}
+    .legend-item.agent-1::before {{ background: var(--accent-2); }}
+    @media (max-width: 1100px) {{
+      .grid {{ grid-template-columns: repeat(2, minmax(260px, 1fr)); }}
+    }}
     @media (max-width: 720px) {{
       header, main {{ padding-left: 14px; padding-right: 14px; }}
       .grid {{ grid-template-columns: 1fr; }}
@@ -676,7 +723,7 @@ def _html_grid_template(payload: dict[str, Any], title: str) -> str:
 <body>
   <header>
     <h1>{escaped_title}</h1>
-    <div class="meta">All plottable metrics shown side-by-side as compact violin cards</div>
+    <div class="meta">Paired agent distributions · one compact card per metric</div>
   </header>
   <main>
     <section class="summary">
@@ -698,6 +745,7 @@ def _html_grid_template(payload: dict[str, Any], title: str) -> str:
       </label>
       <label>Minimum rows
         <select id="min-count">
+          <option value="0">All</option>
           <option value="1">1+</option>
           <option value="3">3+</option>
           <option value="10">10+</option>
@@ -778,15 +826,16 @@ def _html_grid_template(payload: dict[str, Any], title: str) -> str:
       }});
     }}
 
-    function drawViolinSvg(values) {{
-      const width = 300;
-      const height = 190;
-      const margin = {{top: 12, right: 14, bottom: 22, left: 38}};
-      if (!values.length) {{
+    function drawViolinSvg(series) {{
+      const width = 340;
+      const height = 152;
+      const margin = {{top: 8, right: 10, bottom: 26, left: 34}};
+      const allValues = series.flatMap(item => item.values).filter(value => typeof value === 'number');
+      if (!allValues.length) {{
         return `<svg viewBox="0 0 ${{width}} ${{height}}"><text x="150" y="95" text-anchor="middle" class="tick-label">No values</text></svg>`;
       }}
-      let min = Math.min(...values);
-      let max = Math.max(...values);
+      let min = Math.min(...allValues);
+      let max = Math.max(...allValues);
       if (min === max) {{
         min -= 0.5;
         max += 0.5;
@@ -796,21 +845,30 @@ def _html_grid_template(payload: dict[str, Any], title: str) -> str:
       max += padding;
       const plotTop = margin.top;
       const plotBottom = height - margin.bottom;
-      const center = width / 2 + 8;
-      const maxHalfWidth = 62;
       const y = value => plotBottom - ((value - min) / (max - min)) * (plotBottom - plotTop);
       const ticks = Array.from({{length: 52}}, (_, i) => min + (i / 51) * (max - min));
-      const densities = density(values, ticks);
-      const maxDensity = Math.max(...densities.map(item => item[1])) || 1;
-      const right = densities.map(([value, d]) => `${{center + d / maxDensity * maxHalfWidth}},${{y(value)}}`).join(' ');
-      const left = densities.slice().reverse().map(([value, d]) => `${{center - d / maxDensity * maxHalfWidth}},${{y(value)}}`).join(' ');
-      const med = quantile(values, 0.5);
-      const q1 = quantile(values, 0.25);
-      const q3 = quantile(values, 0.75);
       const axisTicks = Array.from({{length: 4}}, (_, i) => min + (i / 3) * (max - min));
-      const points = values.slice(0, 180).map((value, i) => {{
-        const jitter = ((i * 47) % 101) / 100 - 0.5;
-        return `<circle class="point" cx="${{center + jitter * maxHalfWidth * 1.8}}" cy="${{y(value)}}" r="1.55" />`;
+      const slotWidth = (width - margin.left - margin.right) / Math.max(series.length, 1);
+      const violins = series.map((item, seriesIndex) => {{
+        const values = item.values.filter(value => typeof value === 'number');
+        if (!values.length) return '';
+        const center = margin.left + slotWidth * (seriesIndex + 0.5);
+        const maxHalfWidth = Math.min(48, slotWidth * 0.34);
+        const densities = density(values, ticks);
+        const maxDensity = Math.max(...densities.map(point => point[1])) || 1;
+        const right = densities.map(([value, d]) => `${{center + d / maxDensity * maxHalfWidth}},${{y(value)}}`).join(' ');
+        const left = densities.slice().reverse().map(([value, d]) => `${{center - d / maxDensity * maxHalfWidth}},${{y(value)}}`).join(' ');
+        const med = quantile(values, 0.5);
+        const points = values.slice(0, 40).map((value, i) => {{
+          const jitter = ((i * 47) % 101) / 100 - 0.5;
+          return `<circle class="point agent-${{seriesIndex}}" cx="${{center + jitter * maxHalfWidth * 1.6}}" cy="${{y(value)}}" r="1.4" />`;
+        }}).join('');
+        return `
+          <polygon class="violin agent-${{seriesIndex}}" points="${{right}} ${{left}}" />
+          <line class="median" x1="${{center - maxHalfWidth * 0.72}}" y1="${{y(med)}}" x2="${{center + maxHalfWidth * 0.72}}" y2="${{y(med)}}" />
+          ${{points}}
+          <text class="tick-label" x="${{center}}" y="${{height - 8}}" text-anchor="middle">${{escapeHtml(item.agent)}}</text>
+        `;
       }}).join('');
       return `<svg viewBox="0 0 ${{width}} ${{height}}">
         <line class="axis" x1="${{margin.left}}" y1="${{plotBottom}}" x2="${{width - margin.right}}" y2="${{plotBottom}}" />
@@ -819,11 +877,7 @@ def _html_grid_template(payload: dict[str, Any], title: str) -> str:
           <line class="grid-line" x1="${{margin.left}}" y1="${{y(tick)}}" x2="${{width - margin.right}}" y2="${{y(tick)}}" />
           <text class="tick-label" x="${{margin.left - 5}}" y="${{y(tick) + 3}}" text-anchor="end">${{tick.toFixed(2)}}</text>
         `).join('')}}
-        <polygon class="violin" points="${{right}} ${{left}}" />
-        <line class="median" x1="${{center - maxHalfWidth * 0.76}}" y1="${{y(med)}}" x2="${{center + maxHalfWidth * 0.76}}" y2="${{y(med)}}" />
-        <line class="axis" x1="${{center - maxHalfWidth * 0.38}}" y1="${{y(q1)}}" x2="${{center + maxHalfWidth * 0.38}}" y2="${{y(q1)}}" />
-        <line class="axis" x1="${{center - maxHalfWidth * 0.38}}" y1="${{y(q3)}}" x2="${{center + maxHalfWidth * 0.38}}" y2="${{y(q3)}}" />
-        ${{points}}
+        ${{violins}}
       </svg>`;
     }}
 
@@ -836,14 +890,20 @@ def _html_grid_template(payload: dict[str, Any], title: str) -> str:
         return;
       }}
       grid.innerHTML = metrics.map(metric => {{
-        const values = metric.values.filter(value => typeof value === 'number');
+        const numericSeries = metric.series.map(item => ({{
+          ...item,
+          values: item.values.filter(value => typeof value === 'number')
+        }}));
+        const values = numericSeries.flatMap(item => item.values);
         return `<article class="card">
           <div>
             <h2 title="${{escapeHtml(metric.name)}}">${{escapeHtml(metric.name)}}</h2>
-            <div class="sub"><span>${{metric.type}}</span><span>n=${{values.length}}</span><span>mean=${{mean(values)}}</span></div>
+            <div class="sub"><span>${{metric.type}}</span><span>n=${{values.length}}</span></div>
           </div>
-          ${{drawViolinSvg(values)}}
-          <div class="sub"><span>median=${{quantile(values, 0.5)?.toFixed(3) ?? '-'}}</span></div>
+          ${{drawViolinSvg(numericSeries)}}
+          <div class="legend">${{numericSeries.map((item, i) =>
+            `<span class="legend-item agent-${{i}}">${{escapeHtml(item.agent)}} μ=${{mean(item.values)}} · n=${{item.values.length}}</span>`
+          ).join('')}}</div>
         </article>`;
       }}).join('');
     }}
