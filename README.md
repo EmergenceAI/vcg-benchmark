@@ -59,10 +59,37 @@ lean --version
 The `run` command passes one task at a time to the agent over stdin. Result files
 are written as `results.jsonl`, `summary.json`, and `summary.md`.
 
-Lean checking uses the reusable global Mathlib workspace at
-`~/lean-workspaces/mathlib-global` when it exists, via `lake env lean --json`.
-If that workspace is absent, the benchmark falls back to bare `lean --json`.
-Override the workspace explicitly with `--lean-workspace`.
+Lean checking prefers the reusable global Mathlib workspace at
+`~/lean-workspaces/mathlib-v4.20-global` when it exists, via
+`lake env lean --json`. If no workspace is discovered, the benchmark uses bare
+`lean --json`. An explicit `--lean-workspace` is strict: an invalid path or
+missing `lake` makes the metric unavailable instead of silently changing the
+evaluation environment.
+
+BEq+ uses the official LeanInteract implementation. The installed
+`lean-interact` dependency supplies the Lean REPL API, while its BEq+ example
+must be available from the upstream repository:
+
+```bash
+git clone https://github.com/augustepoiroux/LeanInteract.git .external-tools/LeanInteract
+```
+
+Set `VCG_LEANINTERACT_REPO` to use a checkout elsewhere. The adapter converts
+the dataset's proposition-valued `def problem_spec` into a theorem statement,
+then invokes LeanInteract's upstream bidirectional `beq_plus` proof search in
+the selected Mathlib workspace. `--lean-beq-command` remains available as an
+explicit external-command override.
+
+LeanScorer is an LLM judge and is never enabled from ambient cloud variables.
+Set `VCG_LEANSCORER_PROVIDER=vertex_claude` explicitly, or configure all three
+of `VCG_LEANSCORER_API_KEY`, `VCG_LEANSCORER_BASE_URL`, and
+`VCG_LEANSCORER_MODEL` for an OpenAI-compatible endpoint.
+
+Lean metrics use separate practical minimum wall-clock budgets because their
+costs differ substantially: typechecking 60 seconds, BEq+ 180 seconds, GTED
+300 seconds, and LeanScorer 300 seconds total. Override
+them with `VCG_LEAN_TYPECHECK_TIMEOUT_SEC`, `VCG_LEAN_BEQ_TIMEOUT_SEC`,
+`VCG_LEAN_GTED_TIMEOUT_SEC`, and `VCG_LEANSCORER_TOTAL_TIMEOUT_SEC`.
 
 ## Claude Vertex Baseline
 
@@ -80,9 +107,9 @@ not retry, format, lint, or run Dafny before returning.
   --agent .venv/bin/python scripts/claude_vertex_agent.py
 ```
 
-Configuration defaults come from `ANTHROPIC_VERTEX_PROJECT_ID`,
-`ANTHROPIC_VERTEX_REGION`, and `ANTHROPIC_DEFAULT_SONNET_MODEL`, with fallback
-defaults for this local setup.
+Configuration comes from `ANTHROPIC_VERTEX_PROJECT_ID`,
+`ANTHROPIC_VERTEX_REGION`, and `ANTHROPIC_DEFAULT_SONNET_MODEL`, with local
+default values when these are unset.
 
 The Lean one-pass Claude baseline lives at `scripts/claude_vertex_lean_agent.py`.
 It uses the same Vertex setup, sends only the Lean SpecGen task input to Claude,
