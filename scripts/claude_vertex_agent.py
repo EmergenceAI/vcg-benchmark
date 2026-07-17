@@ -16,6 +16,7 @@ import subprocess
 import sys
 import urllib.error
 import urllib.request
+from typing import Any
 
 
 SYSTEM_PROMPT = """You are a Dafny formal specification generator.
@@ -66,6 +67,18 @@ def _clean_model(value: str) -> str:
 def _env(name: str, default: str = "") -> str:
     value = os.environ.get(name, "").strip()
     return value or default
+
+
+def validate_benchmark_task(task: dict[str, Any]) -> None:
+    """Reject malformed or non-Dafny tasks before calling Vertex AI."""
+    backend = str(task.get("backend", "")).strip().lower()
+    language = str(task.get("language", "")).strip().lower()
+    if backend and backend != "dafny":
+        raise ValueError(f"Dafny Claude agent requires backend='dafny', got {backend!r}")
+    if language and language != "dafny":
+        raise ValueError(f"Dafny Claude agent requires Dafny input, got {language!r}")
+    if not str(task.get("input", "")).strip():
+        raise ValueError("benchmark task has empty input")
 
 
 def access_token() -> str:
@@ -150,7 +163,12 @@ def main() -> int:
     """Read one benchmark task from stdin and emit one agent result JSON."""
     try:
         task = json.load(sys.stdin)
+        if not isinstance(task, dict):
+            raise TypeError("benchmark task must be a JSON object")
+        validate_benchmark_task(task)
         output = call_claude(str(task.get("input", "")))
+        if not output:
+            raise RuntimeError("Vertex returned an empty artifact")
         print(
             json.dumps(
                 {
