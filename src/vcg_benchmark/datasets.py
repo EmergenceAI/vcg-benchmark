@@ -18,8 +18,12 @@ def repo_root() -> Path:
     return Path(__file__).resolve().parents[2]
 
 
-def default_dataset_root(backend: str = "dafny") -> Path:
-    """Return the bundled SpecGen dataset directory for a backend."""
+def default_dataset_root(backend: str = "dafny", stage: str = "specgen") -> Path:
+    """Return the bundled dataset directory for a backend and stage."""
+    if stage == "proofgen":
+        if backend != "lean":
+            raise ValueError("proofgen currently supports only the Lean backend")
+        return repo_root() / "datasets" / "proofgen_lean"
     if backend == "lean":
         return repo_root() / "datasets" / "specgen_lean"
     if backend == "dafny":
@@ -27,9 +31,11 @@ def default_dataset_root(backend: str = "dafny") -> Path:
     raise ValueError(f"unsupported backend {backend!r}")
 
 
-def load_rows(dataset_root: Path | None = None, *, backend: str = "dafny") -> list[dict[str, str]]:
+def load_rows(
+    dataset_root: Path | None = None, *, backend: str = "dafny", stage: str = "specgen"
+) -> list[dict[str, str]]:
     """Load `train.csv` rows from a SpecGen dataset root."""
-    root = dataset_root or default_dataset_root(backend)
+    root = dataset_root or default_dataset_root(backend, stage)
     csv_path = root / "train.csv"
     if not csv_path.is_file():
         raise FileNotFoundError(csv_path)
@@ -41,6 +47,7 @@ def load_tasks(
     dataset_root: Path | None = None,
     *,
     backend: str = "dafny",
+    stage: str = "specgen",
     max_cases: int | None = None,
     source_datasets: set[str] | None = None,
 ) -> list[SpecGenTask]:
@@ -50,9 +57,11 @@ def load_tasks(
     when a later filter would otherwise skip them.
     """
     tasks: list[SpecGenTask] = []
-    for index, row in enumerate(load_rows(dataset_root, backend=backend)):
+    for index, row in enumerate(load_rows(dataset_root, backend=backend, stage=stage)):
         task = task_from_row(row, index)
         if task.backend != backend:
+            continue
+        if task.stage != stage:
             continue
         if source_datasets and task.source_dataset not in source_datasets:
             continue

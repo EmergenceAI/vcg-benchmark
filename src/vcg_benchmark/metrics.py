@@ -13,6 +13,7 @@ from typing import Any, Literal
 from .agents import AgentOutput
 from .dafny_metrics import DAFNY_METRIC_NAMES, compute_dafny_metrics
 from .lean_metrics import LEAN_METRIC_NAMES, compute_lean_metrics
+from .lean_proofgen_metrics import LEAN_PROOFGEN_METRIC_NAMES, compute_lean_proofgen_metrics
 from .metric_catalog import metric_catalog, metric_catalog_json
 from .tasks import SpecGenTask
 
@@ -27,8 +28,12 @@ METRIC_NAMES_BY_BACKEND: dict[Backend, list[str]] = {
 METRIC_NAMES = DAFNY_METRIC_NAMES
 
 
-def metric_names(backend: Backend = "dafny") -> list[str]:
+def metric_names(backend: Backend = "dafny", stage: str = "specgen") -> list[str]:
     """Return metric names for a benchmark backend."""
+    if stage == "proofgen":
+        if backend != "lean":
+            raise ValueError("proofgen metrics currently support only Lean")
+        return LEAN_PROOFGEN_METRIC_NAMES
     return METRIC_NAMES_BY_BACKEND[backend]
 
 
@@ -47,6 +52,15 @@ def compute_metrics(
     Optional Lean metric commands are threaded through here so the CLI and
     report runner do not need to know which Lean metrics are external.
     """
+    if task.stage == "proofgen":
+        if task.backend != "lean":
+            raise ValueError("proofgen metrics currently support only Lean")
+        return compute_lean_proofgen_metrics(
+            task,
+            output,
+            timeout_sec=timeout_sec,
+            lean_workspace=lean_workspace,
+        )
     if task.backend == "lean":
         return compute_lean_metrics(
             task,

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""One-pass Claude-on-Vertex baseline agent for Lean SpecGen.
+"""One-pass Claude-on-Vertex baseline agent for Lean SpecGen and ProofGen.
 
 The benchmark sends one task JSON on stdin. This script sends the natural
 language `input` to Claude via Vertex AI and prints JSON with an `output` field.
@@ -57,6 +57,32 @@ USER_TEMPLATE = """Natural-language or informal task:
 {input}
 
 Generate the complete Lean 4 formal specification artifact."""
+
+PROOFGEN_SYSTEM_PROMPT = """You are a Lean 4 proof generator.
+
+Complete the target theorem in the Lean source supplied by the user.
+
+Hard requirements:
+- Output Lean 4 source code only.
+- Do not wrap the answer in Markdown fences.
+- Do not include prose or explanations outside Lean comments.
+- Preserve the supplied theorem statement and repository context exactly.
+- Prefer returning only the proof completion, beginning with `by`.
+- You may introduce helper lemmas when useful. If you do, emit the helper
+  declarations first and then the target's final proof beginning with `by` at
+  column zero.
+- Never use `sorry`, `admit`, `axiom`, `opaque`, `unsafe`, or any mechanism
+  that bypasses proof checking.
+- The result must elaborate and close every goal in Lean 4.
+
+Return only the Lean proof completion or complete Lean source artifact."""
+
+
+PROOFGEN_USER_TEMPLATE = """Lean 4 theorem context:
+
+{input}
+
+Generate a complete proof for the final target theorem."""
 
 
 def _clean_model(value: str) -> str:
@@ -118,7 +144,7 @@ def vertex_config() -> tuple[str, str, str]:
     return project, location, model
 
 
-def call_claude(task_input: str) -> str:
+def call_claude(task_input: str, *, stage: str = "specgen") -> str:
     """Call Claude through Vertex rawPredict and return text content."""
     project, location, model = vertex_config()
     url = (
@@ -130,11 +156,13 @@ def call_claude(task_input: str) -> str:
         "anthropic_version": "vertex-2023-10-16",
         "max_tokens": int(_env("CLAUDE_VERTEX_MAX_TOKENS", "4096")),
         "temperature": float(_env("CLAUDE_VERTEX_TEMPERATURE", "0")),
-        "system": SYSTEM_PROMPT,
+        "system": PROOFGEN_SYSTEM_PROMPT if stage == "proofgen" else SYSTEM_PROMPT,
         "messages": [
             {
                 "role": "user",
-                "content": USER_TEMPLATE.format(input=task_input),
+                "content": (
+                    PROOFGEN_USER_TEMPLATE if stage == "proofgen" else USER_TEMPLATE
+                ).format(input=task_input),
             }
         ],
     }
@@ -169,7 +197,10 @@ def main() -> int:
         if not isinstance(task, dict):
             raise TypeError("benchmark task must be a JSON object")
         validate_benchmark_task(task)
-        output = call_claude(str(task.get("input", "")))
+        stage = str(task.get("stage", "specgen")).strip().lower()
+        if stage not in {"specgen", "proofgen"}:
+            raise ValueError(f"unsupported benchmark stage {stage!r}")
+        output = call_claude(str(task.get("input", "")), stage=stage)
         if not output:
             raise RuntimeError("Vertex returned an empty artifact")
         print(
@@ -179,7 +210,7 @@ def main() -> int:
                     "metadata": {
                         "provider": "vertex-ai",
                         "model": vertex_config()[2],
-                        "mode": "one-pass-no-tools-lean",
+                        "mode": f"one-pass-no-tools-lean-{stage}",
                     },
                 }
             )
