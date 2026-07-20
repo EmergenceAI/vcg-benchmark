@@ -22,6 +22,7 @@ class MetricDefinition:
     backend: Backend
     metric_type: str
     description: str
+    direction: Literal["higher", "lower", ""] = ""
     requires: str = ""
     availability: str = "always"
 
@@ -52,6 +53,7 @@ DAFNY_CATALOG = [
         "dafny",
         "numeric",
         "Single scalar ground-truth-free Dafny equivalence score from the paper implementation. None means unavailable; see metric_details for the reason.",
+        direction="higher",
         requires="VeriEquivBench library plus implementation artifact",
         availability="conditional",
     ),
@@ -73,6 +75,7 @@ LEAN_CATALOG = [
         "lean",
         "numeric",
         "Single scalar BEq+ bidirectional symbolic equivalence score from LeanInteract. Boolean equivalence is mapped to 1.0/0.0; None means unavailable.",
+        direction="higher",
         requires="augustepoiroux/LeanInteract checkout and a Lean Mathlib workspace",
         availability="conditional",
     ),
@@ -82,6 +85,7 @@ LEAN_CATALOG = [
         "lean",
         "numeric",
         "Single scalar Generalized Tree Edit Distance similarity from the official implementation. None means unavailable.",
+        direction="higher",
         requires="XiaoyangLiu-sjtu/GTED",
         availability="conditional",
     ),
@@ -91,6 +95,7 @@ LEAN_CATALOG = [
         "lean",
         "numeric",
         "Single scalar Mathesis LeanScorer semantic consistency score. None means unavailable.",
+        direction="higher",
         requires="Mathesis LeanScorer implementation plus configured LLM API or command",
         availability="conditional",
     ),
@@ -104,6 +109,55 @@ LEAN_CATALOG = [
     ),
 ]
 
+LEAN_PROOFGEN_CATALOG = [
+    MetricDefinition(
+        "proof_valid", "Correctness", "lean", "boolean",
+        "Whether Lean accepts the generated proof in the task context without generated proof escape hatches.",
+        requires="The task's pinned Lean/Lake repository environment",
+        availability="conditional",
+    ),
+    MetricDefinition(
+        "pass_at_1", "Pass@k", "lean", "numeric",
+        "Single-attempt pass@1. Multi-sample pass@k uses the canonical unbiased estimator.",
+        direction="higher", requires="proof_valid", availability="conditional",
+    ),
+    MetricDefinition(
+        "no_proof_placeholders", "Trust", "lean", "boolean",
+        "Whether generated text contains no sorry, admit, axiom, opaque, or bodyless helper theorem.",
+    ),
+    MetricDefinition(
+        "proof_token_count", "Concision", "lean", "numeric",
+        "Lean lexical-unit count of the generated proof, ignoring comments and formatting.",
+        direction="lower",
+    ),
+    MetricDefinition(
+        "proof_line_count", "Concision", "lean", "numeric",
+        "Non-empty, non-comment generated proof lines.", direction="lower",
+    ),
+    MetricDefinition(
+        "helper_lemma_count", "Structure", "lean", "numeric",
+        "Generated top-level lemma and theorem declaration count.",
+    ),
+    MetricDefinition(
+        "have_count", "Structure", "lean", "numeric",
+        "Number of generated local `have` proof steps.",
+    ),
+    MetricDefinition(
+        "reference_proof_token_count", "Reference comparison", "lean", "numeric",
+        "Lean lexical-unit count of the dataset reference proof.", direction="lower",
+    ),
+    MetricDefinition(
+        "proof_token_ratio", "Reference comparison", "lean", "numeric",
+        "Generated proof token count divided by reference proof token count.", direction="lower",
+    ),
+    MetricDefinition(
+        "proof_token_reduction", "Reference comparison", "lean", "numeric",
+        "ProofOptimizer-style relative token reduction, 1 - generated/reference; reported only for valid proofs.",
+        direction="higher", requires="valid generated proof and dataset reference",
+        availability="conditional",
+    ),
+]
+
 
 CATALOG_BY_BACKEND: dict[Backend, list[MetricDefinition]] = {
     "dafny": DAFNY_CATALOG,
@@ -111,11 +165,15 @@ CATALOG_BY_BACKEND: dict[Backend, list[MetricDefinition]] = {
 }
 
 
-def metric_catalog(backend: Backend) -> list[MetricDefinition]:
+def metric_catalog(backend: Backend, stage: str = "specgen") -> list[MetricDefinition]:
     """Return metric definitions for one backend."""
+    if stage == "proofgen":
+        if backend != "lean":
+            raise ValueError("proofgen metrics currently support only Lean")
+        return list(LEAN_PROOFGEN_CATALOG)
     return list(CATALOG_BY_BACKEND[backend])
 
 
-def metric_catalog_json(backend: Backend) -> list[dict[str, str]]:
+def metric_catalog_json(backend: Backend, stage: str = "specgen") -> list[dict[str, str]]:
     """Return JSON-serializable metric definitions for reports."""
-    return [definition.to_json() for definition in metric_catalog(backend)]
+    return [definition.to_json() for definition in metric_catalog(backend, stage)]

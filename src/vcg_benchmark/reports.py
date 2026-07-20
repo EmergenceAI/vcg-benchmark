@@ -32,6 +32,7 @@ class BenchmarkResult:
     reference: str
     metrics: dict[str, Any]
     agent: dict[str, Any]
+    stage: str = "specgen"
     error: str = ""
     latency_sec: float = 0.0
 
@@ -102,7 +103,10 @@ def summarize_results(results: list[BenchmarkResult]) -> dict[str, Any]:
         "row_count": len(results),
         "groups": list(groups.values()),
         "metric_catalog": {
-            backend: metric_catalog_json(backend) for backend in sorted({result.backend for result in results})
+            (backend if stage == "specgen" else f"{backend}:{stage}"): metric_catalog_json(
+                backend, stage
+            )
+            for backend, stage in sorted({(result.backend, result.stage) for result in results})
         },
     }
 
@@ -110,7 +114,7 @@ def summarize_results(results: list[BenchmarkResult]) -> dict[str, Any]:
 def summary_markdown(summary: dict[str, Any]) -> str:
     """Render a compact Markdown summary."""
     lines = [
-        "# SpecGen Benchmark Summary",
+        "# VCG Benchmark Summary",
         "",
         f"Rows: {summary.get('row_count', 0)}",
         "",
@@ -118,6 +122,12 @@ def summary_markdown(summary: dict[str, Any]) -> str:
         "| --- | ---: | ---: | --- |",
     ]
     preferred = [
+        "proof_valid",
+        "pass_at_1",
+        "no_proof_placeholders",
+        "proof_token_count",
+        "proof_token_ratio",
+        "proof_token_reduction",
         "typecheck_ok",
         "verify_ok",
         "equivalence_score",
@@ -159,6 +169,7 @@ def run_benchmark(
     out_dir: Path,
     dataset_root: Path | None = None,
     backend: str = "dafny",
+    stage: str = "specgen",
     max_cases: int | None = None,
     source_datasets: set[str] | None = None,
     timeout_sec: float = 30.0,
@@ -172,6 +183,7 @@ def run_benchmark(
     for task in load_tasks(
         dataset_root,
         backend=backend,
+        stage=stage,
         max_cases=max_cases,
         source_datasets=source_datasets,
     ):
@@ -191,6 +203,7 @@ def run_benchmark(
         results.append(
             BenchmarkResult(
                 task_id=task.task_id,
+                stage=task.stage,
                 backend=task.backend,
                 language=task.language,
                 source_dataset=task.source_dataset,

@@ -13,7 +13,7 @@ import json
 from pathlib import Path
 from typing import Any, Iterable
 
-from .metric_catalog import CATALOG_BY_BACKEND
+from .metric_catalog import CATALOG_BY_BACKEND, LEAN_PROOFGEN_CATALOG
 
 
 METRIC_DIRECTIONS = {
@@ -22,6 +22,13 @@ METRIC_DIRECTIONS = {
     for definition in definitions
     if definition.direction
 }
+METRIC_DIRECTIONS.update(
+    {
+        definition.name: definition.direction
+        for definition in LEAN_PROOFGEN_CATALOG
+        if definition.direction
+    }
+)
 
 
 def _result_path(path: Path) -> Path:

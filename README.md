@@ -8,6 +8,9 @@ Agents are black boxes invoked as subprocesses. Each agent receives one task JSO
 on stdin and returns either raw formal-language text or JSON with an `output`
 field.
 
+Lean ProofGen is also supported. Its metrics and implementation provenance are
+documented in [`PROOFGEN_METRICS.md`](PROOFGEN_METRICS.md).
+
 ## How To Read This Repo
 
 Start with the benchmark flow before diving into individual metrics:
@@ -50,11 +53,22 @@ lean --version
 ```bash
 .venv/bin/vcg-bench list-metrics
 .venv/bin/vcg-bench list-metrics --backend lean
+.venv/bin/vcg-bench list-metrics --backend lean --stage proofgen --details
 .venv/bin/vcg-bench audit-dataset --max-cases 5 --out-dir .eval-runs/audit
 .venv/bin/vcg-bench audit-dataset --backend lean --max-cases 5 --out-dir .eval-runs/lean-audit
 .venv/bin/vcg-bench run --max-cases 5 --out-dir .eval-runs/dev --agent python path/to/agent.py
 .venv/bin/vcg-bench run --backend lean --max-cases 5 --out-dir .eval-runs/lean-dev --agent python path/to/agent.py
+.venv/bin/vcg-bench run --backend lean --stage proofgen --max-cases 5 \
+  --out-dir .eval-runs/lean-proofgen-dev --agent python path/to/proof-agent.py
 ```
+
+ProofGen agents receive the theorem context in `input` and should return either
+a proof completion (`by ...` or `:= by ...`) or a complete Lean source
+artifact. Auxiliary lemma declarations followed by a column-zero final `by`
+completion are inserted before the target theorem. VeriSoftBench tasks require
+the original repository workspace passed via `--lean-workspace`; without it,
+kernel-checked metrics are explicitly unavailable while static quality metrics
+are still reported.
 
 The `run` command passes one task at a time to the agent over stdin. Result files
 are written as `results.jsonl`, `summary.json`, and `summary.md`.

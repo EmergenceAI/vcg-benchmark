@@ -20,6 +20,7 @@ from .reports import BenchmarkResult, run_benchmark, write_reports
 def _common_dataset_args(parser: argparse.ArgumentParser) -> None:
     """Attach options shared by real runs and dataset audits."""
     parser.add_argument("--backend", choices=["dafny", "lean"], default="dafny")
+    parser.add_argument("--stage", choices=["specgen", "proofgen"], default="specgen")
     parser.add_argument(
         "--lean-workspace",
         type=Path,
@@ -56,6 +57,7 @@ def cmd_run(args: argparse.Namespace) -> None:
         out_dir=args.out_dir,
         dataset_root=args.dataset_root,
         backend=args.backend,
+        stage=args.stage,
         max_cases=args.max_cases,
         source_datasets=_source_filter(args.source_dataset),
         timeout_sec=args.timeout_sec,
@@ -77,6 +79,7 @@ def cmd_audit_dataset(args: argparse.Namespace) -> None:
     tasks = load_tasks(
         args.dataset_root,
         backend=args.backend,
+        stage=args.stage,
         max_cases=args.max_cases,
         source_datasets=_source_filter(args.source_dataset),
     )
@@ -94,6 +97,7 @@ def cmd_audit_dataset(args: argparse.Namespace) -> None:
         results.append(
             BenchmarkResult(
                 task_id=task.task_id,
+                stage=task.stage,
                 backend=task.backend,
                 language=task.language,
                 source_dataset=task.source_dataset,
@@ -117,9 +121,10 @@ def cmd_list_metrics(args: argparse.Namespace) -> None:
         # The detailed table is generated from the same catalog shipped in
         # summaries, so CLI docs and machine-readable metadata stay in sync.
         by_category: dict[str, list[object]] = {}
-        for definition in metric_catalog(args.backend):
+        for definition in metric_catalog(args.backend, args.stage):
             by_category.setdefault(definition.category, []).append(definition)
-        print(f"SpecGen metrics ({args.backend})")
+        stage_title = "SpecGen" if args.stage == "specgen" else "ProofGen"
+        print(f"{stage_title} metrics ({args.backend})")
         print("=" * (18 + len(args.backend)))
         for category, definitions in by_category.items():
             name_width = min(max(len(definition.name) for definition in definitions), 38)
@@ -153,7 +158,7 @@ def cmd_list_metrics(args: argparse.Namespace) -> None:
                         f"{availability:<{availability_width}}  {line}"
                     )
         return
-    for name in metric_names(args.backend):
+    for name in metric_names(args.backend, args.stage):
         print(name)
 
 
@@ -186,6 +191,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     metrics = sub.add_parser("list-metrics", help="list emitted metric names")
     metrics.add_argument("--backend", choices=["dafny", "lean"], default="dafny")
+    metrics.add_argument("--stage", choices=["specgen", "proofgen"], default="specgen")
     metrics.add_argument("--details", action="store_true")
     metrics.set_defaults(func=cmd_list_metrics)
 
