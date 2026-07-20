@@ -250,9 +250,12 @@ class CoreTests(unittest.TestCase):
         self.assertEqual(payload["groups"][0]["count"], 2)
         self.assertEqual(payload["metrics"][0]["series"][0]["agent"], "claude")
         metric_types = {metric["name"]: metric["type"] for metric in payload["metrics"]}
+        metric_directions = {metric["name"]: metric["direction"] for metric in payload["metrics"]}
         self.assertEqual(metric_types["typecheck_ok"], "boolean")
         self.assertEqual(metric_types["gted"], "numeric")
         self.assertEqual(metric_types["signal_coverage_cell"], "categorical")
+        self.assertEqual(metric_directions["gted"], "higher")
+        self.assertEqual(metric_directions["typecheck_ok"], "")
 
         with tempfile.TemporaryDirectory() as tmp:
             run_dir = Path(tmp) / "run"
@@ -271,6 +274,10 @@ class CoreTests(unittest.TestCase):
             self.assertIn("SpecGen Metrics Dashboard", html)
             self.assertIn("metrics-grid", html)
             self.assertIn("drawViolinSvg", html)
+            self.assertIn("drawPercentages", html)
+            self.assertIn("percentageValue", html)
+            self.assertIn("directionArrow", html)
+            self.assertIn("Higher is better", html)
             self.assertIn("metric.series", html)
             self.assertNotIn("metric-select", html)
 

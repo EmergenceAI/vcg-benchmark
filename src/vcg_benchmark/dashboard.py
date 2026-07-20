@@ -13,6 +13,16 @@ import json
 from pathlib import Path
 from typing import Any, Iterable
 
+from .metric_catalog import CATALOG_BY_BACKEND
+
+
+METRIC_DIRECTIONS = {
+    definition.name: definition.direction
+    for definitions in CATALOG_BY_BACKEND.values()
+    for definition in definitions
+    if definition.direction
+}
+
 
 def _result_path(path: Path) -> Path:
     """Accept either a run directory or a direct `results.jsonl` path."""
@@ -122,6 +132,7 @@ def build_dashboard_payload(rows: list[dict[str, Any]]) -> dict[str, Any]:
         {
             "name": name,
             "type": _metric_type(values) if values else "numeric",
+            "direction": METRIC_DIRECTIONS.get(name, ""),
             "count": len(values),
             "values": values,
             "series": [
@@ -628,6 +639,11 @@ def _html_grid_template(payload: dict[str, Any], title: str) -> str:
       letter-spacing: 0;
       overflow-wrap: anywhere;
     }}
+    .direction {{
+      color: var(--good);
+      font-size: 16px;
+      font-weight: 800;
+    }}
     .card .sub {{
       color: var(--muted);
       font-size: 11px;
@@ -709,6 +725,32 @@ def _html_grid_template(payload: dict[str, Any], title: str) -> str:
       background: var(--accent);
     }}
     .legend-item.agent-1::before {{ background: var(--accent-2); }}
+    .percentage-grid {{
+      min-height: 152px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+      gap: 8px;
+      align-items: stretch;
+    }}
+    .percentage {{
+      display: grid;
+      place-content: center;
+      gap: 4px;
+      text-align: center;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: var(--accent-soft);
+    }}
+    .percentage.agent-1 {{ background: var(--accent-soft-2); }}
+    .percentage strong {{
+      font-size: 30px;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+    }}
+    .percentage span {{
+      color: var(--muted);
+      font-size: 10px;
+    }}
     @media (max-width: 1100px) {{
       .grid {{ grid-template-columns: repeat(2, minmax(260px, 1fr)); }}
     }}
@@ -811,6 +853,32 @@ def _html_grid_template(payload: dict[str, Any], title: str) -> str:
       return (values.reduce((a, b) => a + b, 0) / values.length).toFixed(3);
     }}
 
+    function percentageValue(values) {{
+      if (!values.length) return '—';
+      const rate = values.reduce((a, b) => a + b, 0) / values.length;
+      return `${{(rate * 100).toFixed(1)}}%`;
+    }}
+
+    function drawPercentages(series) {{
+      return `<div class="percentage-grid">${{series.map((item, i) => `
+        <div class="percentage agent-${{i}}">
+          <strong>${{percentageValue(item.values)}}</strong>
+          <span>${{escapeHtml(item.agent)}} · n=${{item.values.length}}</span>
+        </div>
+      `).join('')}}</div>`;
+    }}
+
+    function directionArrow(metric) {{
+      if (metric.type !== 'numeric') return '';
+      if (metric.direction === 'higher') {{
+        return '<span class="direction" title="Higher is better" aria-label="higher is better">↑</span>';
+      }}
+      if (metric.direction === 'lower') {{
+        return '<span class="direction" title="Lower is better" aria-label="lower is better">↓</span>';
+      }}
+      return '';
+    }}
+
     function density(values, ticks) {{
       if (!values.length) return ticks.map(x => [x, 0]);
       const min = Math.min(...values);
@@ -895,15 +963,21 @@ def _html_grid_template(payload: dict[str, Any], title: str) -> str:
           values: item.values.filter(value => typeof value === 'number')
         }}));
         const values = numericSeries.flatMap(item => item.values);
+        const visualization = metric.type === 'boolean'
+          ? drawPercentages(numericSeries)
+          : drawViolinSvg(numericSeries);
+        const footer = metric.type === 'boolean'
+          ? ''
+          : `<div class="legend">${{numericSeries.map((item, i) =>
+              `<span class="legend-item agent-${{i}}">${{escapeHtml(item.agent)}} μ=${{mean(item.values)}} · n=${{item.values.length}}</span>`
+            ).join('')}}</div>`;
         return `<article class="card">
           <div>
-            <h2 title="${{escapeHtml(metric.name)}}">${{escapeHtml(metric.name)}}</h2>
+            <h2 title="${{escapeHtml(metric.name)}}">${{escapeHtml(metric.name)}} ${{directionArrow(metric)}}</h2>
             <div class="sub"><span>${{metric.type}}</span><span>n=${{values.length}}</span></div>
           </div>
-          ${{drawViolinSvg(numericSeries)}}
-          <div class="legend">${{numericSeries.map((item, i) =>
-            `<span class="legend-item agent-${{i}}">${{escapeHtml(item.agent)}} μ=${{mean(item.values)}} · n=${{item.values.length}}</span>`
-          ).join('')}}</div>
+          ${{visualization}}
+          ${{footer}}
         </article>`;
       }}).join('');
     }}
