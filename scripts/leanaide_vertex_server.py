@@ -13,6 +13,7 @@ import argparse
 import json
 import os
 import re
+import signal
 import subprocess
 import threading
 import time
@@ -21,6 +22,11 @@ import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
+
+
+def _shutdown_signal(_signum: int, _frame: object) -> None:
+    """Turn shell termination into normal cleanup through ``finally``."""
+    raise KeyboardInterrupt
 
 
 def _env(name: str, default: str = "") -> str:
@@ -188,6 +194,8 @@ def main() -> int:
     parser.add_argument("--api-port", type=int, default=7654)
     parser.add_argument("--proxy-port", type=int, default=8765)
     args = parser.parse_args()
+    signal.signal(signal.SIGINT, _shutdown_signal)
+    signal.signal(signal.SIGTERM, _shutdown_signal)
     repo = args.leanaide_repo.resolve()
     model = _vertex_config()[2]
 
@@ -236,9 +244,18 @@ def main() -> int:
     )
     try:
         api.serve_forever()
+    except KeyboardInterrupt:
+        pass
     finally:
+        api.server_close()
         proxy.shutdown()
+        proxy.server_close()
         process.terminate()
+        try:
+            process.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            process.kill()
+            process.wait()
     return 0
 
 
