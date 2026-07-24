@@ -21,6 +21,12 @@ from vcg_benchmark.lean import (
     normalize_text,
 )
 from vcg_benchmark.metrics import compute_metrics, metric_catalog
+from vcg_benchmark.lean_metrics import (
+    SIGNAL_COVERAGE_GTED_THRESHOLD,
+    _gted_equivalent,
+    _signal_coverage_cell,
+    compute_lean_metrics,
+)
 from vcg_benchmark.mathesis_adapter import run_mathesis_leanscorer
 from vcg_benchmark.leaninteract_adapter import (
     BEqPlusResult,
@@ -29,7 +35,11 @@ from vcg_benchmark.leaninteract_adapter import (
     run_leaninteract_beq_plus,
 )
 from vcg_benchmark.tasks import SpecGenTask
-from vcg_benchmark.gted_adapter import run_gted_library, standardize_lean_with_gted
+from vcg_benchmark.gted_adapter import (
+    project_gted_statement,
+    run_gted_library,
+    standardize_lean_with_gted,
+)
 
 
 LEAN_REFERENCE = """def problem_spec
@@ -66,6 +76,15 @@ class LeanTests(unittest.TestCase):
         self.assertEqual(tasks[0].language, "lean4")
         self.assertTrue(tasks[0].input)
         self.assertTrue(tasks[0].reference)
+
+    def test_seeded_random_task_sampling_is_reproducible(self) -> None:
+        first = load_tasks(backend="lean", sample_cases=20, random_seed=20260723)
+        second = load_tasks(backend="lean", sample_cases=20, random_seed=20260723)
+        different = load_tasks(backend="lean", sample_cases=20, random_seed=20260724)
+
+        self.assertEqual([task.task_id for task in first], [task.task_id for task in second])
+        self.assertNotEqual([task.task_id for task in first], [task.task_id for task in different])
+        self.assertEqual(len({task.task_id for task in first}), 20)
 
     def test_normalization_strips_fences_and_comments(self) -> None:
         text = "```lean\ndef problem_spec := True\n```\n-- trailing"
@@ -180,7 +199,147 @@ theorem bad2 : True := by admit
         self.assertEqual(metrics["gted"], 1.0)
         self.assertTrue(metrics["metric_details"]["beq"]["available"])
         self.assertTrue(metrics["metric_details"]["gted"]["available"])
-        self.assertEqual(metrics["signal_coverage_cell"], "TO")
+        self.assertEqual(metrics["signal_coverage_cell"], "unavailable")
+        self.assertEqual(
+            metrics["metric_details"]["signal_coverage_cell"]["reason"],
+            "typecheck_unavailable",
+        )
+
+    def test_signal_coverage_cells_match_paper_failure_strata(self) -> None:
+        self.assertEqual(_signal_coverage_cell(True, True), "TS")
+        self.assertEqual(_signal_coverage_cell(False, True), "TO")
+        self.assertEqual(_signal_coverage_cell(True, False), "SO")
+        self.assertEqual(_signal_coverage_cell(False, False), "BF")
+        self.assertEqual(_signal_coverage_cell(None, True), "unavailable")
+        self.assertEqual(_signal_coverage_cell(True, None), "unavailable")
+
+    def test_signal_coverage_uses_paper_gted_threshold(self) -> None:
+        self.assertEqual(SIGNAL_COVERAGE_GTED_THRESHOLD, 0.5)
+        self.assertFalse(_gted_equivalent(0.499999))
+        self.assertTrue(_gted_equivalent(0.5))
+        self.assertTrue(_gted_equivalent(1.0))
+        self.assertIsNone(_gted_equivalent(None))
+        self.assertIsNone(_gted_equivalent(-0.1))
+        self.assertIsNone(_gted_equivalent(1.1))
+
+    def test_signal_coverage_reuses_gted_result_not_beq(self) -> None:
+        gted_result = types.SimpleNamespace(
+            available=True,
+            metrics={"similarity": 0.6},
+            reason="",
+        )
+        with (
+            patch(
+                "vcg_benchmark.lean_metrics.analyze_lean",
+                return_value=types.SimpleNamespace(compile_ok=True),
+            ),
+            patch(
+                "vcg_benchmark.lean_metrics.run_leaninteract_beq_plus",
+                return_value=BEqPlusResult(
+                    True,
+                    {"score": 0.0, "equivalent": False},
+                    "",
+                ),
+            ),
+            patch(
+                "vcg_benchmark.lean_metrics.run_gted_library",
+                return_value=gted_result,
+            ) as run_gted,
+            patch(
+                "vcg_benchmark.lean_metrics.run_mathesis_leanscorer",
+                return_value=types.SimpleNamespace(
+                    available=False,
+                    metrics={},
+                    reason="test",
+                ),
+            ),
+        ):
+            metrics = compute_lean_metrics(lean_task(), AgentOutput(LEAN_REFERENCE))
+
+        run_gted.assert_called_once()
+        self.assertEqual(metrics["beq"], 0.0)
+        self.assertEqual(metrics["gted"], 0.6)
+        self.assertEqual(metrics["signal_coverage_cell"], "TS")
+        self.assertEqual(
+            metrics["metric_details"]["signal_coverage_cell"]["raw"],
+            {
+                "semantic_judge": "gted",
+                "gted_score": 0.6,
+                "gted_threshold": 0.5,
+                "semantic_equivalent": True,
+                "typecheck_ok": True,
+            },
+        )
+
+    def test_lean_metric_progress_reports_each_metric_start_and_value(self) -> None:
+        events: list[tuple[str, str, object, int, int]] = []
+        with (
+            patch(
+                "vcg_benchmark.lean_metrics.analyze_lean",
+                return_value=types.SimpleNamespace(compile_ok=True),
+            ),
+            patch(
+                "vcg_benchmark.lean_metrics.run_leaninteract_beq_plus",
+                return_value=BEqPlusResult(True, {"score": 1.0, "equivalent": True}, ""),
+            ),
+            patch(
+                "vcg_benchmark.lean_metrics.run_gted_library",
+                return_value=types.SimpleNamespace(
+                    available=True, metrics={"similarity": 0.75}, reason=""
+                ),
+            ),
+            patch(
+                "vcg_benchmark.lean_metrics.run_mathesis_leanscorer",
+                return_value=types.SimpleNamespace(
+                    available=True, metrics={"score": 0.5}, reason=""
+                ),
+            ),
+        ):
+            compute_lean_metrics(
+                lean_task(),
+                AgentOutput(LEAN_REFERENCE),
+                progress=lambda *event: events.append(event),
+            )
+
+        starts = [event[1] for event in events if event[0] == "start"]
+        completions = [event for event in events if event[0] == "complete"]
+        self.assertEqual(starts, ["typecheck_ok", "beq", "gted", "leanscorer", "signal_coverage_cell"])
+        self.assertEqual([event[2] for event in completions], [True, 1.0, 0.75, 0.5, "TS"])
+        self.assertEqual([event[3] for event in completions], [1, 2, 3, 4, 5])
+        self.assertTrue(all(event[4] == 5 for event in events))
+
+    def test_leanscorer_can_be_explicitly_disabled_without_calling_adapter(self) -> None:
+        with (
+            patch(
+                "vcg_benchmark.lean_metrics.analyze_lean",
+                return_value=types.SimpleNamespace(compile_ok=True),
+            ),
+            patch(
+                "vcg_benchmark.lean_metrics.run_leaninteract_beq_plus",
+                return_value=BEqPlusResult(True, {"score": 1.0}, ""),
+            ),
+            patch(
+                "vcg_benchmark.lean_metrics.run_gted_library",
+                return_value=types.SimpleNamespace(
+                    available=True, metrics={"similarity": 0.75}, reason=""
+                ),
+            ),
+            patch(
+                "vcg_benchmark.lean_metrics.run_mathesis_leanscorer"
+            ) as run_leanscorer,
+        ):
+            metrics = compute_lean_metrics(
+                lean_task(),
+                AgentOutput(LEAN_REFERENCE),
+                disable_leanscorer=True,
+            )
+
+        run_leanscorer.assert_not_called()
+        self.assertIsNone(metrics["leanscorer"])
+        self.assertEqual(
+            metrics["metric_details"]["leanscorer"]["reason"],
+            "disabled_by_configuration",
+        )
 
     def test_lean_external_metric_adapter_failure_modes(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -368,7 +527,70 @@ theorem bad2 : True := by admit
 
         self.assertTrue(result.available)
         self.assertIn("(x : Nat) (y : Nat)", result.normalized or "")
-        self.assertEqual(seen["headers"], [""])
+        self.assertEqual(seen["headers"], ["import Mathlib"])
+        self.assertEqual(
+            seen["statements"],
+            ["theorem gted_statement (x y : Nat) : x = y := by sorry"],
+        )
+
+    def test_gted_projects_problem_spec_body_to_theorem_deterministically(self) -> None:
+        projection = project_gted_statement(
+            """import Mathlib
+
+def helper (x : Nat) := x + 1
+
+def problem_spec
+    (impl : Nat → Nat)
+    (x : Nat) : Prop :=
+  let result := impl x
+  result = helper x
+
+def unrelated_afterward : Nat := 42
+""",
+            theorem_name="gted_candidate",
+        )
+
+        self.assertTrue(projection.available)
+        self.assertEqual(projection.source_name, "problem_spec")
+        self.assertEqual(projection.selection, "named_problem_spec")
+        self.assertIn("def helper (x : Nat) := x + 1", projection.header)
+        self.assertNotIn("unrelated_afterward", projection.header)
+        self.assertIn("theorem gted_candidate", projection.theorem)
+        self.assertIn("(impl : Nat → Nat)", projection.theorem)
+        self.assertIn("let result := impl x", projection.theorem)
+        self.assertIn("result = helper x", projection.theorem)
+        self.assertNotIn(": Prop : (", projection.theorem)
+        self.assertNotIn("unrelated_afterward", projection.theorem)
+
+    def test_gted_projects_inferred_prop_definition_and_keeps_grouped_types(self) -> None:
+        projection = project_gted_statement(
+            "def problem_spec (x y : Nat) := x + y = y + x",
+            theorem_name="gted_reference",
+        )
+
+        self.assertTrue(projection.available)
+        self.assertEqual(
+            projection.theorem,
+            "theorem gted_reference (x y : Nat) : (x + y = y + x) := by sorry",
+        )
+
+    def test_gted_rejects_explicit_non_prop_definition(self) -> None:
+        projection = project_gted_statement(
+            "def result (xs : List Nat) : Nat := xs.length",
+            theorem_name="gted_candidate",
+        )
+
+        self.assertFalse(projection.available)
+        self.assertEqual(projection.reason, "definition_result_is_not_prop:Nat")
+
+    def test_gted_rejects_ambiguous_definition_only_artifact(self) -> None:
+        projection = project_gted_statement(
+            "def helper : Nat := 1\n\ndef result : Nat := 2",
+            theorem_name="gted_candidate",
+        )
+
+        self.assertFalse(projection.available)
+        self.assertEqual(projection.reason, "ambiguous_definition_only_artifact")
 
     def test_gted_library_enforces_wall_clock_timeout(self) -> None:
         process = type(

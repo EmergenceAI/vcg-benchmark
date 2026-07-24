@@ -21,7 +21,14 @@ from vcg_benchmark.dafny import (
 )
 from vcg_benchmark.datasets import load_tasks
 from vcg_benchmark.metrics import compute_metrics, metric_catalog
-from vcg_benchmark.reports import BenchmarkResult, summarize_results
+from vcg_benchmark.reports import (
+    AuthenticationError,
+    BenchmarkResult,
+    _aggregate_signal_coverage,
+    is_authentication_error,
+    run_benchmark,
+    summarize_results,
+)
 from vcg_benchmark.tasks import SpecGenTask
 
 
@@ -58,6 +65,44 @@ def task(reference: str = REFERENCE) -> SpecGenTask:
 
 
 class CoreTests(unittest.TestCase):
+    def test_authentication_error_detection_covers_vertex_and_gcloud_failures(self) -> None:
+        self.assertTrue(
+            is_authentication_error(
+                "ERROR: (gcloud.auth.print-access-token) Reauthentication failed"
+            )
+        )
+        self.assertTrue(is_authentication_error("Vertex HTTP 401: UNAUTHENTICATED"))
+        self.assertFalse(is_authentication_error("generated Lean did not typecheck"))
+
+    def test_run_aborts_on_auth_error_before_computing_metrics(self) -> None:
+        class ExpiredAgent:
+            name = "expired-agent"
+            version = "test"
+
+            def run(self, _task: SpecGenTask) -> AgentOutput:
+                return AgentOutput(
+                    output="",
+                    error=(
+                        "gcloud.auth.print-access-token: Reauthentication failed; "
+                        "run gcloud auth login"
+                    ),
+                )
+
+        with (
+            tempfile.TemporaryDirectory() as tmp,
+            patch("vcg_benchmark.reports.load_tasks", return_value=[task()]),
+            patch("vcg_benchmark.reports.compute_metrics") as compute,
+        ):
+            with self.assertRaisesRegex(AuthenticationError, "aborting before metric computation"):
+                run_benchmark(
+                    agent=ExpiredAgent(),  # type: ignore[arg-type]
+                    out_dir=Path(tmp),
+                    abort_on_auth_error=True,
+                    show_progress=False,
+                )
+
+        compute.assert_not_called()
+
     def test_loads_dafny_dataset(self) -> None:
         tasks = load_tasks(max_cases=2)
 
@@ -280,6 +325,21 @@ class CoreTests(unittest.TestCase):
             self.assertIn("Higher is better", html)
             self.assertIn("metric.series", html)
             self.assertNotIn("metric-select", html)
+
+    def test_signal_coverage_summary_uses_paper_tc_and_sf_formulas(self) -> None:
+        aggregate = _aggregate_signal_coverage(
+            ["TS", "TS", "TO", "SO", "BF", "unavailable"]
+        )
+
+        self.assertEqual(
+            aggregate["counts"],
+            {"TS": 2, "TO": 1, "SO": 1, "BF": 1, "unavailable": 1},
+        )
+        self.assertEqual(aggregate["classified"], 5)
+        self.assertEqual(aggregate["total"], 6)
+        self.assertEqual(aggregate["coverage"], 0.8333)
+        self.assertEqual(aggregate["tc"], 0.6)
+        self.assertEqual(aggregate["sf"], 0.4)
 
     def test_diagnostic_classification(self) -> None:
         self.assertEqual(classify_diagnostic("a postcondition could not be proved", "error"), "postcondition")

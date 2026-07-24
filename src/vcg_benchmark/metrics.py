@@ -8,7 +8,7 @@ module preserves the shared public API.
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any, Callable, Literal
 
 from .agents import AgentOutput
 from .dafny_metrics import DAFNY_METRIC_NAMES, compute_dafny_metrics
@@ -46,6 +46,8 @@ def compute_metrics(
     lean_beq_command: str | None = None,
     lean_gted_command: str | None = None,
     lean_leanscorer_command: str | None = None,
+    disable_leanscorer: bool = False,
+    progress: Callable[[str, str, Any, int, int], None] | None = None,
 ) -> dict[str, Any]:
     """Compute metrics for the task backend.
 
@@ -70,6 +72,8 @@ def compute_metrics(
             lean_beq_command=lean_beq_command,
             lean_gted_command=lean_gted_command,
             lean_leanscorer_command=lean_leanscorer_command,
+            disable_leanscorer=disable_leanscorer,
+            progress=progress,
         )
     return compute_dafny_metrics(task, output, timeout_sec=timeout_sec)
 
