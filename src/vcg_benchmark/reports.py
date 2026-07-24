@@ -10,11 +10,34 @@ from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
 import json
 from pathlib import Path
+from time import perf_counter
 from typing import Any
+from tqdm import tqdm
 
 from .agents import SubprocessAgent
 from .datasets import load_tasks
-from .metrics import compute_metrics, metric_catalog_json
+from .metrics import compute_metrics, metric_catalog_json, metric_names
+
+
+class AuthenticationError(RuntimeError):
+    """Raised when an agent can no longer authenticate with its provider."""
+
+
+def is_authentication_error(message: str) -> bool:
+    """Recognize non-recoverable cloud authentication failures."""
+    normalized = message.lower()
+    indicators = (
+        "gcloud.auth.print-access-token",
+        "reauthentication failed",
+        "gcloud auth login",
+        "invalid authentication credentials",
+        "invalid_grant",
+        "access token has expired",
+        "expired access token",
+        "vertex http 401",
+        "http 401: unauthenticated",
+    )
+    return any(indicator in normalized for indicator in indicators)
 
 
 @dataclass(frozen=True)
@@ -62,6 +85,22 @@ def _aggregate(values: list[Any]) -> Any:
     return None
 
 
+def _aggregate_signal_coverage(values: list[Any]) -> dict[str, Any]:
+    """Aggregate Signal-Coverage cells using the paper's TC/SF definitions."""
+    cells = ("TS", "TO", "SO", "BF")
+    counts = {cell: sum(1 for value in values if value == cell) for cell in cells}
+    unavailable = sum(1 for value in values if value not in cells)
+    classified = sum(counts.values())
+    return {
+        "counts": {**counts, "unavailable": unavailable},
+        "classified": classified,
+        "total": len(values),
+        "coverage": round(classified / len(values), 4) if values else 0.0,
+        "tc": round((counts["TS"] + counts["SO"]) / classified, 4) if classified else None,
+        "sf": round(counts["TS"] / classified, 4) if classified else None,
+    }
+
+
 def summarize_results(results: list[BenchmarkResult]) -> dict[str, Any]:
     """Summarize results by agent and source dataset."""
     groups: dict[str, dict[str, Any]] = {}
@@ -94,9 +133,13 @@ def summarize_results(results: list[BenchmarkResult]) -> dict[str, Any]:
             group["metrics"].setdefault(name, []).append(value)
     for group in groups.values():
         group["metrics"] = {
-            name: aggregate
+            name: (
+                _aggregate_signal_coverage(values)
+                if name == "signal_coverage_cell"
+                else _aggregate(values)
+            )
             for name, values in group["metrics"].items()
-            if (aggregate := _aggregate(values)) is not None
+            if name == "signal_coverage_cell" or _aggregate(values) is not None
         }
     return {
         "generated_at": datetime.now(timezone.utc).isoformat(),
@@ -171,26 +214,83 @@ def run_benchmark(
     backend: str = "dafny",
     stage: str = "specgen",
     max_cases: int | None = None,
+    sample_cases: int | None = None,
+    random_seed: int = 0,
     source_datasets: set[str] | None = None,
     timeout_sec: float = 30.0,
     lean_workspace: Path | None = None,
     lean_beq_command: str | None = None,
     lean_gted_command: str | None = None,
     lean_leanscorer_command: str | None = None,
+    disable_leanscorer: bool = False,
+    abort_on_auth_error: bool = False,
+    show_progress: bool = False,
 ) -> BenchmarkReport:
     """Run the SpecGen benchmark for a black-box subprocess agent."""
     results: list[BenchmarkResult] = []
-    for task in load_tasks(
+    tasks = load_tasks(
         dataset_root,
         backend=backend,
         stage=stage,
         max_cases=max_cases,
+        sample_cases=sample_cases,
+        random_seed=random_seed,
         source_datasets=source_datasets,
-    ):
+    )
+    example_bar = tqdm(
+        total=len(tasks),
+        desc=f"Examples ({agent.name})",
+        unit="example",
+        position=0,
+        disable=not show_progress,
+    )
+    for example_index, task in enumerate(tasks, start=1):
         # Keep the agent call and metric computation separate in the result row:
         # an agent may fail while metrics can still record parser/tool signals
         # for the empty or partial prediction.
+        example_bar.set_description(f"Examples ({agent.name}) {example_index}/{len(tasks)}")
+        example_bar.set_postfix_str("stage=agent generation")
+        example_bar.refresh()
+        agent_started_at = perf_counter()
         output = agent.run(task)
+        agent_elapsed = perf_counter() - agent_started_at
+        if abort_on_auth_error and output.error and is_authentication_error(output.error):
+            example_bar.close()
+            raise AuthenticationError(
+                f"{agent.name} authentication failed on task {task.task_id}; "
+                f"aborting before metric computation: {output.error}"
+            )
+        example_bar.set_postfix_str(f"stage=metrics · agent={agent_elapsed:.1f}s")
+        example_bar.refresh()
+        metric_bar = tqdm(
+            total=len(metric_names(backend, stage)),
+            desc=f"Metrics {example_index}/{len(tasks)}",
+            unit="metric",
+            position=1,
+            leave=True,
+            disable=not show_progress,
+        )
+        metric_started_at: dict[str, float] = {}
+        metric_timings: dict[str, float] = {}
+
+        def metric_progress(
+            event: str, name: str, value: Any, completed: int, total: int
+        ) -> None:
+            if event == "start":
+                metric_started_at[name] = perf_counter()
+                metric_bar.set_description(
+                    f"Metrics {example_index}/{len(tasks)} · evaluating {name}"
+                )
+            else:
+                finished_at = perf_counter()
+                started_at = metric_started_at.pop(name, finished_at)
+                elapsed = finished_at - started_at
+                metric_timings[name] = elapsed
+                metric_bar.set_postfix_str(
+                    f"last={name}={value} · {elapsed:.1f}s"
+                )
+                metric_bar.update(max(0, completed - metric_bar.n))
+
         metrics = compute_metrics(
             task,
             output,
@@ -199,7 +299,20 @@ def run_benchmark(
             lean_beq_command=lean_beq_command,
             lean_gted_command=lean_gted_command,
             lean_leanscorer_command=lean_leanscorer_command,
+            disable_leanscorer=disable_leanscorer,
+            progress=metric_progress if show_progress and backend == "lean" else None,
         )
+        if backend != "lean":
+            metric_bar.update(metric_bar.total)
+        metric_bar.set_description(f"Metrics {example_index}/{len(tasks)} · complete")
+        metric_bar.close()
+        if show_progress and metric_timings:
+            tqdm.write(
+                f"Timing {example_index}/{len(tasks)}: agent={agent_elapsed:.1f}s; "
+                + ", ".join(
+                    f"{name}={seconds:.1f}s" for name, seconds in metric_timings.items()
+                )
+            )
         results.append(
             BenchmarkResult(
                 task_id=task.task_id,
@@ -218,4 +331,7 @@ def run_benchmark(
                 latency_sec=output.latency_sec,
             )
         )
+        example_bar.set_postfix_str(f"last={task.task_id}")
+        example_bar.update(1)
+    example_bar.close()
     return write_reports(results, out_dir)

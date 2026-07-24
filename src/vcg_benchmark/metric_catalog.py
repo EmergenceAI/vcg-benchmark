@@ -104,7 +104,8 @@ LEAN_CATALOG = [
         "Signal-Coverage Matrix",
         "lean",
         "categorical",
-        "Crosses typecheck success with semantic-equivalence success: TS, TO, SO, BF, or unavailable.",
+        "Crosses Lean elaboration with GTED semantic equivalence at the paper-calibrated 0.5 threshold: TS, TO, SO, BF, or unavailable.",
+        requires="Lean typechecking plus the already-computed GTED score",
         availability="conditional",
     ),
 ]

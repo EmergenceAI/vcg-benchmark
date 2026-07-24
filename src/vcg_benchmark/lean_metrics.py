@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from pathlib import Path
 import os
-from typing import Any
+from typing import Any, Callable
 
 from .agents import AgentOutput
 from .external_metrics import configured_command, run_external_metric
@@ -26,6 +26,8 @@ LEAN_METRIC_NAMES = [
     "leanscorer",
     "signal_coverage_cell",
 ]
+
+SIGNAL_COVERAGE_GTED_THRESHOLD = 0.5
 
 
 def _metric_timeout(env_name: str, requested: float, practical_minimum: float) -> float:
@@ -59,17 +61,25 @@ def _detail(available: bool, reason: str, metrics: dict[str, Any]) -> dict[str, 
 
 def _signal_coverage_cell(typechecks: bool | None, semantic_equivalent: bool | None) -> str:
     """Map typecheck/semantic success into the paper's coverage cell labels."""
-    if semantic_equivalent is None:
+    if typechecks is None or semantic_equivalent is None:
         return "unavailable"
-    type_ok = typechecks is True
-    semantic_ok = semantic_equivalent is True
-    if type_ok and semantic_ok:
+    if typechecks and semantic_equivalent:
         return "TS"
-    if not type_ok and semantic_ok:
+    if not typechecks and semantic_equivalent:
         return "TO"
-    if type_ok and not semantic_ok:
+    if typechecks and not semantic_equivalent:
         return "SO"
     return "BF"
+
+
+def _gted_equivalent(score: float | int | bool | None) -> bool | None:
+    """Apply the Signal-Coverage paper's calibrated GTED threshold."""
+    if isinstance(score, bool) or not isinstance(score, (int, float)):
+        return None
+    numeric = float(score)
+    if not 0.0 <= numeric <= 1.0:
+        return None
+    return numeric >= SIGNAL_COVERAGE_GTED_THRESHOLD
 
 
 def compute_lean_metrics(
@@ -81,13 +91,36 @@ def compute_lean_metrics(
     lean_beq_command: str | None = None,
     lean_gted_command: str | None = None,
     lean_leanscorer_command: str | None = None,
+    disable_leanscorer: bool = False,
+    progress: Callable[[str, str, Any, int, int], None] | None = None,
 ) -> dict[str, Any]:
     """Compute only the Lean metrics from the paper-grounded list."""
+    completed_metrics = 0
+    total_metrics = len(LEAN_METRIC_NAMES)
+
+    def metric_started(name: str) -> None:
+        if progress:
+            progress("start", name, None, completed_metrics, total_metrics)
+
+    def metric_completed(name: str, value: Any) -> None:
+        nonlocal completed_metrics
+        completed_metrics += 1
+        if progress:
+            progress("complete", name, value, completed_metrics, total_metrics)
+
     skip_reason = "agent_error" if output.error else "empty_prediction" if not output.output.strip() else ""
     if skip_reason:
         typecheck = None if output.error else False
         details = {name: _detail(False, skip_reason, {}) for name in ("beq", "gted", "leanscorer")}
-        return {
+        details["signal_coverage_cell"] = _detail(
+            False,
+            skip_reason,
+            {
+                "semantic_judge": "gted",
+                "gted_threshold": SIGNAL_COVERAGE_GTED_THRESHOLD,
+            },
+        )
+        skipped_metrics = {
             "typecheck_ok": typecheck,
             "beq": None,
             "gted": None,
@@ -95,16 +128,23 @@ def compute_lean_metrics(
             "signal_coverage_cell": "unavailable",
             "metric_details": details,
         }
+        for name in LEAN_METRIC_NAMES:
+            metric_started(name)
+            metric_completed(name, skipped_metrics[name])
+        return skipped_metrics
     typecheck_timeout = _metric_timeout("VCG_LEAN_TYPECHECK_TIMEOUT_SEC", timeout_sec, 60.0)
     beq_timeout = _metric_timeout("VCG_LEAN_BEQ_TIMEOUT_SEC", timeout_sec, 180.0)
     gted_timeout = _metric_timeout("VCG_LEAN_GTED_TIMEOUT_SEC", timeout_sec, 300.0)
     leanscorer_timeout = _metric_timeout("VCG_LEANSCORER_TOTAL_TIMEOUT_SEC", timeout_sec, 300.0)
+    metric_started("typecheck_ok")
     prediction = analyze_lean(
         output.output,
         role="prediction",
         timeout_sec=typecheck_timeout,
         lean_workspace=lean_workspace,
     )
+    metric_completed("typecheck_ok", prediction.compile_ok)
+    metric_started("beq")
     beq_command = configured_command(lean_beq_command, "VCG_LEAN_BEQ_COMMAND")
     if beq_command:
         beq = run_external_metric(
@@ -133,8 +173,10 @@ def compute_lean_metrics(
     if beq_available and beq_score is None:
         beq_available = False
         beq_reason = "missing_numeric_score"
+    metric_completed("beq", beq_score)
     # GTED can either be supplied as a command or loaded from a local checkout
     # of the official implementation.
+    metric_started("gted")
     if lean_gted_command or configured_command(None, "VCG_LEAN_GTED_COMMAND"):
         gted_external = run_external_metric(
             command=configured_command(lean_gted_command, "VCG_LEAN_GTED_COMMAND"),
@@ -163,10 +205,17 @@ def compute_lean_metrics(
     if gted_available and gted_score is None:
         gted_available = False
         gted_reason = "missing_numeric_score"
+    metric_completed("gted", gted_score)
+    metric_started("leanscorer")
     leanscorer_command = configured_command(lean_leanscorer_command, "VCG_LEANSCORER_COMMAND")
-    # LeanScorer follows the same pattern: command override first, then the
-    # local Mathesis adapter if its repository and API settings are present.
-    if leanscorer_command:
+    # LeanScorer follows the same pattern: an explicit disable first, then a
+    # command override, then the local Mathesis adapter. The disable is useful
+    # for runs that must guarantee no metric-triggered LLM requests.
+    if disable_leanscorer:
+        leanscorer_available = False
+        leanscorer_metrics = {}
+        leanscorer_reason = "disabled_by_configuration"
+    elif leanscorer_command:
         leanscorer = run_external_metric(
             command=leanscorer_command,
             metric_name="leanscorer",
@@ -190,18 +239,38 @@ def compute_lean_metrics(
     if leanscorer_available and leanscorer_score is None:
         leanscorer_available = False
         leanscorer_reason = "missing_numeric_score"
-    beq_equivalent = beq_metrics.get("beq_equivalent", beq_metrics.get("equivalent"))
-    if not isinstance(beq_equivalent, bool):
-        beq_equivalent = bool(beq_score) if beq_score in {0, 0.0, 1, 1.0} else None
+    metric_completed("leanscorer", leanscorer_score)
+    metric_started("signal_coverage_cell")
+    gted_equivalent = _gted_equivalent(gted_score)
+    signal_cell = _signal_coverage_cell(prediction.compile_ok, gted_equivalent)
+    signal_available = signal_cell != "unavailable"
+    if prediction.compile_ok is None:
+        signal_reason = "typecheck_unavailable"
+    elif gted_equivalent is None:
+        signal_reason = f"gted_unavailable:{gted_reason}" if gted_reason else "gted_unavailable"
+    else:
+        signal_reason = ""
+    metric_completed("signal_coverage_cell", signal_cell)
     return {
         "typecheck_ok": prediction.compile_ok,
         "beq": beq_score,
         "gted": gted_score,
         "leanscorer": leanscorer_score,
-        "signal_coverage_cell": _signal_coverage_cell(prediction.compile_ok, beq_equivalent),
+        "signal_coverage_cell": signal_cell,
         "metric_details": {
             "beq": _detail(beq_available, beq_reason, beq_metrics),
             "gted": _detail(gted_available, gted_reason, gted_metrics),
             "leanscorer": _detail(leanscorer_available, leanscorer_reason, leanscorer_metrics),
+            "signal_coverage_cell": _detail(
+                signal_available,
+                signal_reason,
+                {
+                    "semantic_judge": "gted",
+                    "gted_score": gted_score,
+                    "gted_threshold": SIGNAL_COVERAGE_GTED_THRESHOLD,
+                    "semantic_equivalent": gted_equivalent,
+                    "typecheck_ok": prediction.compile_ok,
+                },
+            ),
         },
     }
