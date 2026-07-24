@@ -28,7 +28,25 @@ def _common_dataset_args(parser: argparse.ArgumentParser) -> None:
         help="Lake workspace used for Lean checks; defaults to ~/lean-workspaces/mathlib-global when present.",
     )
     parser.add_argument("--dataset-root", type=Path, default=None)
-    parser.add_argument("--max-cases", type=int, default=None)
+    case_limit = parser.add_mutually_exclusive_group()
+    case_limit.add_argument("--max-cases", type=int, default=None)
+    case_limit.add_argument(
+        "--sample-cases",
+        type=int,
+        default=None,
+        help="select this many matching tasks uniformly without replacement",
+    )
+    parser.add_argument(
+        "--random-seed",
+        type=int,
+        default=0,
+        help="seed used by --sample-cases; reuse it to compare agents on identical rows",
+    )
+    parser.add_argument(
+        "--no-progress",
+        action="store_true",
+        help="disable nested example/metric tqdm progress bars",
+    )
     parser.add_argument("--source-dataset", action="append", default=None)
     parser.add_argument("--timeout-sec", type=float, default=30.0)
     parser.add_argument("--out-dir", type=Path, required=True)
@@ -59,12 +77,17 @@ def cmd_run(args: argparse.Namespace) -> None:
         backend=args.backend,
         stage=args.stage,
         max_cases=args.max_cases,
+        sample_cases=args.sample_cases,
+        random_seed=args.random_seed,
         source_datasets=_source_filter(args.source_dataset),
         timeout_sec=args.timeout_sec,
         lean_workspace=args.lean_workspace,
         lean_beq_command=args.lean_beq_command,
         lean_gted_command=args.lean_gted_command,
         lean_leanscorer_command=args.lean_leanscorer_command,
+        disable_leanscorer=args.disable_leanscorer,
+        abort_on_auth_error=args.abort_on_auth_error,
+        show_progress=not args.no_progress,
     )
     print(f"Ran {len(report.results)} task(s); output={report.run_dir}")
 
@@ -81,6 +104,8 @@ def cmd_audit_dataset(args: argparse.Namespace) -> None:
         backend=args.backend,
         stage=args.stage,
         max_cases=args.max_cases,
+        sample_cases=args.sample_cases,
+        random_seed=args.random_seed,
         source_datasets=_source_filter(args.source_dataset),
     )
     for task in tasks:
@@ -182,6 +207,16 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("--agent-name", default="subprocess-agent")
     run.add_argument("--agent-version", default="dev")
     run.add_argument("--agent-timeout-sec", type=float, default=600.0)
+    run.add_argument(
+        "--disable-leanscorer",
+        action="store_true",
+        help="record LeanScorer as unavailable without invoking its LLM-backed adapter",
+    )
+    run.add_argument(
+        "--abort-on-auth-error",
+        action="store_true",
+        help="abort immediately when agent generation reports an authentication failure",
+    )
     run.add_argument("--agent", nargs=argparse.REMAINDER, required=True)
     run.set_defaults(func=cmd_run)
 
