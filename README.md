@@ -87,6 +87,27 @@ Common options include `--backend`, `--stage`, `--dataset-root`,
   --agent .venv/bin/python path/to/agent.py
 ```
 
+Use `--sample-cases N --random-seed SEED` for a reproducible uniform sample
+without replacement. Reusing the seed across agent runs selects the same rows.
+Interactive CLI runs show an outer example progress bar and an inner metric
+progress bar by default; pass `--no-progress` to disable them.
+
+Run the complete LeanAide-versus-prompted-Claude comparison, including the
+LeanAide server, local Lean metrics, a comparison table, and dashboard, with:
+
+```bash
+scripts/run_lean_specgen_comparison.sh
+```
+
+Optional positional arguments are sample count, random seed, and run name.
+This study script disables the LLM-backed LeanScorer metric and passes
+`--abort-on-auth-error`, so an expired Vertex/gcloud login stops the run before
+metric computation rather than filling the remaining rows with `n/a`.
+
+For other `vcg-bench run` workflows, `--disable-leanscorer` guarantees that the
+LeanScorer adapter is not called, while `--abort-on-auth-error` enables the same
+fail-fast authentication behavior.
+
 ### Lean ProofGen
 
 ```bash
@@ -149,7 +170,9 @@ List the exact emitted metrics and requirements:
 - `gted`: Generalized Tree Edit Distance similarity.
 - `leanscorer`: Mathesis LeanScorer semantic-consistency score.
 - `signal_coverage_cell`: `TS`, `TO`, `SO`, `BF`, or `unavailable`, crossing
-  typechecking and semantic equivalence.
+  typechecking with the already-computed GTED score at the paper-calibrated
+  semantic-equivalence threshold of `0.5`. Summaries include cell counts,
+  classified coverage, `TC = (TS + SO) / n`, and `SF = TS / n`.
 
 ### Lean ProofGen
 
@@ -279,7 +302,9 @@ the metric layer. Configure `ANTHROPIC_VERTEX_PROJECT_ID`,
 `scripts/leanaide_agent.py` bridges the protocol to a LeanAide HTTP server. It
 defaults to `http://127.0.0.1:7654` and `translate_def`. Set `LEANAIDE_URL` for
 another server and `LEANAIDE_API_TASK` to `translate_thm` or
-`translate_thm_detailed`.
+`translate_thm_detailed`. The adapter uses an endpoint-specific SpecGen prompt;
+set `LEANAIDE_PROMPT_STYLE=legacy_v1` only to reproduce the former shared
+definition/theorem prompt in controlled comparisons.
 
 For the Claude-on-Vertex LeanAide setup, run:
 
