@@ -157,6 +157,9 @@ echo "Evaluating LeanAide..."
   --timeout-sec 30 \
   --disable-leanscorer \
   --abort-on-auth-error \
+  --typecheck-workers "${VCG_TYPECHECK_WORKERS:-4}" \
+  --beq-workers "${VCG_BEQ_WORKERS:-1}" \
+  --gted-batch-size "${VCG_GTED_BATCH_SIZE:-32}" \
   --agent .venv/bin/python scripts/leanaide_agent.py
 
 require_predictions "LeanAide" "$leanaide_run/results.jsonl"
@@ -175,6 +178,9 @@ echo "Evaluating prompted Claude Vertex..."
   --timeout-sec 30 \
   --disable-leanscorer \
   --abort-on-auth-error \
+  --typecheck-workers "${VCG_TYPECHECK_WORKERS:-4}" \
+  --beq-workers "${VCG_BEQ_WORKERS:-1}" \
+  --gted-batch-size "${VCG_GTED_BATCH_SIZE:-32}" \
   --agent .venv/bin/python scripts/claude_vertex_lean_agent.py
 
 require_predictions "Claude Vertex" "$claude_run/results.jsonl"

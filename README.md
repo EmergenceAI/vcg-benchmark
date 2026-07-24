@@ -91,6 +91,12 @@ Use the same `--sample-cases` and `--random-seed` across agents for paired
 comparisons. Progress bars are on by default; use `--no-progress` to disable
 them. Use `--disable-leanscorer` to skip the LLM-backed LeanScorer adapter and
 `--abort-on-auth-error` to stop immediately on Vertex/gcloud auth failures.
+Lean SpecGen uses the checkpointed batch engine by default: generation remains
+sequential, then typechecking runs with bounded parallelism while BEq+ and GTED
+reuse persistent Lean servers. Checkpoints under `<out-dir>/.checkpoints`
+resume missing work after manifest validation. Use `--legacy-sequential` for
+the original row-by-row evaluator; tune batching with `--typecheck-workers`,
+`--beq-workers`, and `--gted-batch-size`.
 
 Run the bundled LeanAide-versus-prompted-Claude comparison with:
 

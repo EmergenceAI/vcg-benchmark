@@ -87,6 +87,10 @@ def cmd_run(args: argparse.Namespace) -> None:
         lean_leanscorer_command=args.lean_leanscorer_command,
         disable_leanscorer=args.disable_leanscorer,
         abort_on_auth_error=args.abort_on_auth_error,
+        legacy_sequential=args.legacy_sequential,
+        typecheck_workers=args.typecheck_workers,
+        beq_workers=args.beq_workers,
+        gted_batch_size=args.gted_batch_size,
         show_progress=not args.no_progress,
     )
     print(f"Ran {len(report.results)} task(s); output={report.run_dir}")
@@ -216,6 +220,29 @@ def build_parser() -> argparse.ArgumentParser:
         "--abort-on-auth-error",
         action="store_true",
         help="abort immediately when agent generation reports an authentication failure",
+    )
+    run.add_argument(
+        "--legacy-sequential",
+        action="store_true",
+        help="use the original row-by-row Lean SpecGen metric engine",
+    )
+    run.add_argument(
+        "--typecheck-workers",
+        type=int,
+        default=4,
+        help="parallel Lean typecheck workers for batched Lean SpecGen",
+    )
+    run.add_argument(
+        "--beq-workers",
+        type=int,
+        default=1,
+        help="persistent LeanInteract servers for batched BEq+",
+    )
+    run.add_argument(
+        "--gted-batch-size",
+        type=int,
+        default=32,
+        help="pairs sent to each persistent GTED batch request",
     )
     run.add_argument("--agent", nargs=argparse.REMAINDER, required=True)
     run.set_defaults(func=cmd_run)

@@ -170,6 +170,81 @@ def _run_leaninteract_beq_plus_in_process(
     )
 
 
+class PersistentBEqPlusScorer:
+    """Reuse one LeanInteract server across many BEq+ comparisons."""
+
+    def __init__(
+        self,
+        *,
+        timeout_sec: float = 180.0,
+        lean_workspace: Path | None = None,
+    ) -> None:
+        self.timeout_sec = timeout_sec
+        self.lean_workspace = lean_workspace or default_lean_workspace()
+        self._server: Any = None
+        self._beq_plus: Any = None
+
+    def __enter__(self) -> "PersistentBEqPlusScorer":
+        repo = default_leaninteract_repo()
+        if repo is None:
+            raise RuntimeError("missing_leaninteract_repository")
+        if self.lean_workspace is None:
+            raise RuntimeError("missing_lean_mathlib_workspace")
+        from lean_interact import AutoLeanServer, LeanREPLConfig, LocalProject
+
+        self._beq_plus = _load_upstream_beq_plus(repo)
+        config = LeanREPLConfig(
+            project=LocalProject(directory=self.lean_workspace, auto_build=False),
+            verbose=False,
+        )
+        self._server = AutoLeanServer(config=config)
+        return self
+
+    def __exit__(self, *_exc: object) -> None:
+        if self._server is not None:
+            kill = getattr(self._server, "kill", None)
+            if callable(kill):
+                kill()
+        self._server = None
+
+    def score(self, reference: str, prediction: str) -> BEqPlusResult:
+        """Score one pair while retaining the server for subsequent pairs."""
+        if normalize_text(reference) == normalize_text(prediction):
+            return BEqPlusResult(
+                True,
+                {"score": 1.0, "equivalent": True, "implementation": "exact_normalized_match"},
+            )
+        if self._server is None or self._beq_plus is None:
+            return BEqPlusResult(False, {}, "persistent_beq_scorer_not_started")
+        try:
+            ref_context, ref_theorem = _as_theorem(reference, "reference_spec")
+            pred_context, pred_theorem = _as_theorem(prediction, "prediction_spec")
+            proof_timeout = (
+                max(1, int(self.timeout_sec))
+                if self.timeout_sec < 60
+                else max(5, min(60, int((self.timeout_sec - 30) / 10)))
+            )
+            equivalent = self._beq_plus(
+                ref_theorem,
+                pred_theorem,
+                _merged_header(ref_context, pred_context),
+                self._server,
+                timeout_per_proof=proof_timeout,
+                verbose=False,
+            )
+        except Exception as exc:
+            return BEqPlusResult(
+                False,
+                {},
+                f"beq_plus_library_error:{type(exc).__name__}:{exc}"[:1000],
+            )
+        score = 1.0 if equivalent else 0.0
+        return BEqPlusResult(
+            True,
+            {"score": score, "equivalent": bool(equivalent), "implementation": "LeanInteract"},
+        )
+
+
 def run_leaninteract_beq_plus(
     reference: str,
     prediction: str,
