@@ -7,6 +7,7 @@ path and working-directory shims needed to keep that contained.
 
 from __future__ import annotations
 
+from collections import OrderedDict
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
@@ -429,6 +430,181 @@ def _run_gted_library_in_process(reference: str, prediction: str) -> GTEDResult:
             },
         },
     )
+
+
+class GTEDBatchScorer:
+    """Own one upstream hover-extractor pool for a sequence of GTED batches."""
+
+    def __init__(self) -> None:
+        self._repo: Path | None = None
+        self._old_cwd: Path | None = None
+        self._old_path: list[str] | None = None
+        self._pool: Any = None
+        self._modules: dict[str, Any] = {}
+        self._tree_cache: OrderedDict[
+            tuple[str, str], tuple[str, Any, GTEDStatementProjection]
+        ] = OrderedDict()
+        self._reference_cache_size = max(
+            1, int(os.environ.get("VCG_GTED_REFERENCE_CACHE_SIZE", "256"))
+        )
+
+    def __enter__(self) -> "GTEDBatchScorer":
+        repo = default_gted_repo()
+        if repo is None:
+            raise RuntimeError("missing_gted_repository")
+        self._repo = repo
+        self._old_cwd = Path.cwd()
+        self._old_path = list(sys.path)
+        sys.path.insert(0, str(repo))
+        os.chdir(repo)
+        import utils  # type: ignore[import-not-found]
+        from src.hover import ExtractorPool, HoverProcessor, HoverRewriter  # type: ignore[import-not-found]
+        from src.opter import OPTBuilder, OPTSimilarer  # type: ignore[import-not-found]
+        from src.parser import Reorganizer  # type: ignore[import-not-found]
+
+        _configure_gted_runtime(utils)
+        self._modules = {
+            "processor": HoverProcessor(),
+            "rewriter": HoverRewriter(),
+            "reorganizer": Reorganizer(),
+            "builder": OPTBuilder(),
+            "similarer": OPTSimilarer(),
+        }
+        self._pool = ExtractorPool(
+            num_workers=utils.NUM_SERVERS,
+            lean_bin=utils.LEAN_PATH,
+            mathlib_path=utils.MATHLIB_PATH,
+            desc="GTED batch",
+        )
+        self._pool.__enter__()
+        return self
+
+    def __exit__(self, *_exc: object) -> None:
+        try:
+            if self._pool is not None:
+                self._pool.__exit__(None, None, None)
+        finally:
+            self._pool = None
+            if self._old_cwd is not None:
+                os.chdir(self._old_cwd)
+            if self._old_path is not None:
+                sys.path[:] = self._old_path
+
+    def _build_missing(
+        self, artifacts: list[tuple[str, str, GTEDStatementProjection]]
+    ) -> None:
+        missing = [
+            item for item in artifacts if (item[0], item[1]) not in self._tree_cache
+        ]
+        if not missing:
+            return
+        snippets = [f"{projection.header}\n{projection.theorem}" for _, _, projection in missing]
+        extracted = self._pool.process_all(snippets, [None] * len(snippets))
+        normalized: list[str] = []
+        for result in extracted:
+            rewritten = self._modules["rewriter"].rewrite(result)
+            normalized.append(self._modules["reorganizer"].reorganize_statement(rewritten))
+        opt_snippets = [
+            f"{projection.header}\n{standardized}"
+            for (_, _, projection), standardized in zip(missing, normalized)
+        ]
+        opt_extracted = self._pool.process_all(opt_snippets, [None] * len(opt_snippets))
+        for (source, name, projection), standardized, result in zip(
+            missing, normalized, opt_extracted
+        ):
+            processed = self._modules["processor"].process(result, None)
+            tree = self._modules["builder"].build(
+                processed, None, "", projection.theorem, standardized
+            )
+            self._tree_cache[(source, name)] = (standardized, tree, projection)
+
+    def score_many(self, pairs: list[tuple[str, str]]) -> list[GTEDResult]:
+        """Score a batch, caching reference trees and reusing Lean servers."""
+        prepared: list[
+            tuple[str, str, GTEDStatementProjection, GTEDStatementProjection] | GTEDResult
+        ] = []
+        artifacts: list[tuple[str, str, GTEDStatementProjection]] = []
+        for reference, prediction in pairs:
+            ref_projection = project_gted_statement(reference, theorem_name="gted_reference")
+            if not ref_projection.available:
+                prepared.append(
+                    GTEDResult(
+                        False, {}, f"gted_reference_projection_error:{ref_projection.reason}"
+                    )
+                )
+                continue
+            pred_projection = project_gted_statement(prediction, theorem_name="gted_prediction")
+            if not pred_projection.available:
+                prepared.append(
+                    GTEDResult(
+                        False, {}, f"gted_prediction_projection_error:{pred_projection.reason}"
+                    )
+                )
+                continue
+            prepared.append((reference, prediction, ref_projection, pred_projection))
+            artifacts.extend(
+                [
+                    (reference, "gted_reference", ref_projection),
+                    (prediction, "gted_prediction", pred_projection),
+                ]
+            )
+        try:
+            self._build_missing(artifacts)
+        except Exception as exc:
+            reason = (
+                "gted_no_hover_data:Lean LSP returned no hover ranges for GTED OPT extraction"
+                if isinstance(exc, IndexError) and "list index out of range" in str(exc)
+                else f"gted_library_error:{type(exc).__name__}:{exc}"
+            )
+            return [
+                item if isinstance(item, GTEDResult) else GTEDResult(False, {}, reason)
+                for item in prepared
+            ]
+        results: list[GTEDResult] = []
+        for item in prepared:
+            if isinstance(item, GTEDResult):
+                results.append(item)
+                continue
+            reference, prediction, ref_projection, pred_projection = item
+            normalized_reference, ref_tree, _ = self._tree_cache[
+                (reference, "gted_reference")
+            ]
+            normalized_prediction, pred_tree, _ = self._tree_cache[
+                (prediction, "gted_prediction")
+            ]
+            raw = self._modules["similarer"].similarer(data_a=ref_tree, data_b=pred_tree)
+            similarity = raw.get("similarity", raw.get("score", raw.get("ted_similarity")))
+            results.append(
+                GTEDResult(
+                    True,
+                    {
+                        "similarity": similarity,
+                        "distance": raw.get("distance", raw.get("ted", raw.get("edit_distance"))),
+                        "raw": raw,
+                        "normalized_reference": normalized_reference,
+                        "normalized_prediction": normalized_prediction,
+                        "reference_projection": {
+                            "source_kind": ref_projection.source_kind,
+                            "source_name": ref_projection.source_name,
+                            "selection": ref_projection.selection,
+                        },
+                        "prediction_projection": {
+                            "source_kind": pred_projection.source_kind,
+                            "source_name": pred_projection.source_name,
+                            "selection": pred_projection.selection,
+                        },
+                    },
+                )
+            )
+            self._tree_cache.pop((prediction, "gted_prediction"), None)
+            reference_key = (reference, "gted_reference")
+            self._tree_cache.move_to_end(reference_key)
+            reference_keys = [
+                key for key in self._tree_cache if key[1] == "gted_reference"
+            ]
+            while len(reference_keys) > self._reference_cache_size:
+                self._tree_cache.pop(reference_keys.pop(0), None)
+        return results
 
 
 def run_gted_library(reference: str, prediction: str, *, timeout_sec: float = 30.0) -> GTEDResult:
