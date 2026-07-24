@@ -19,6 +19,7 @@ from typing import Any
 DEFAULT_URL = "http://127.0.0.1:7654"
 DEFAULT_TASK = "translate_def"
 DEFAULT_THEOREM_NAME = "problem_spec"
+DEFAULT_PROMPT_STYLE = "endpoint_specific_v2"
 
 
 def _env(name: str, default: str) -> str:
@@ -38,15 +39,8 @@ def validate_benchmark_task(task: dict[str, Any]) -> None:
         raise ValueError("benchmark task has empty input")
 
 
-def to_leanaide_statement(task: dict[str, Any]) -> str:
-    """Reframe a SpecGen row as the natural-language statement LeanAide expects.
-
-    Dataset inputs often look like source-language function declarations. Sending
-    those verbatim encourages LeanAide to translate the implementation's type (or
-    implementation) instead of its behavioral specification. This instruction
-    keeps the implementation opaque and asks for the relation the benchmark
-    actually evaluates, without revealing the reference formalization.
-    """
+def _legacy_leanaide_statement(task: dict[str, Any]) -> str:
+    """Return the original endpoint-agnostic prompt for controlled comparisons."""
     source = str(task.get("input", "")).strip()
     return (
         "Formalize the following behavioral program specification in Lean 4. "
@@ -62,10 +56,59 @@ def to_leanaide_statement(task: dict[str, Any]) -> str:
     )
 
 
+def to_leanaide_statement(task: dict[str, Any], api_task: str) -> str:
+    """Reframe a SpecGen row for the selected LeanAide translation endpoint.
+
+    Dataset inputs often look like source-language function declarations. Sending
+    those verbatim encourages LeanAide to translate the implementation's type (or
+    implementation) instead of its behavioral specification. This instruction
+    keeps the implementation opaque and asks for the relation the benchmark
+    actually evaluates, without revealing the reference formalization.
+    """
+    prompt_style = _env("LEANAIDE_PROMPT_STYLE", DEFAULT_PROMPT_STYLE)
+    if prompt_style == "legacy_v1":
+        return _legacy_leanaide_statement(task)
+    if prompt_style != DEFAULT_PROMPT_STYLE:
+        raise ValueError(f"unsupported LeanAide prompt style: {prompt_style}")
+
+    source = str(task.get("input", "")).strip()
+    common = (
+        "Formalize the following behavioral program specification using Mathlib-valid "
+        "Lean 4 syntax. "
+        "Treat the described function as an opaque function argument named `impl`; "
+        "do not implement it. State a proposition "
+        "relating `impl`, its inputs, and its returned result, including the behavior "
+        "described in the documentation. Translate source-language `float` values to "
+        "`Rat`, integers to `Int` unless the documentation requires naturals, booleans "
+        "to `Bool`, tuples to products, and optional values to `Option`. Prefer total "
+        "list operations; when indexed access is necessary, use the optional lookup "
+        "`xs[i]?` or `List.get?`, not `List.get!` or an unproved `xs[i]`. Write "
+        "absolute values as `abs (x)` rather than vertical-bar notation. "
+    )
+    if api_task == "translate_def":
+        endpoint_instruction = (
+            "Return exactly one definition named `problem_spec`, with explicit binders "
+            "for `impl` and the described inputs and with result type `Prop`. Its body "
+            "must express the behavioral specification. Do not return a theorem, a "
+            "proof, an implementation of `impl`, imports, commentary, or a Markdown "
+            "code fence."
+        )
+    elif api_task in {"translate_thm", "translate_thm_detailed"}:
+        endpoint_instruction = (
+            "Return a proposition suitable as the type of a theorem named "
+            "`problem_spec`, with explicit binders for `impl` and the described inputs. "
+            "Do not prove it, implement `impl`, include imports or commentary, or wrap "
+            "the Lean code in a Markdown code fence."
+        )
+    else:
+        raise ValueError(f"unsupported LeanAide API task: {api_task}")
+    return f"{common}{endpoint_instruction}\n\nProgram description:\n{source}"
+
+
 def build_request(task: dict[str, Any]) -> dict[str, Any]:
     """Convert one benchmark task into the selected LeanAide API request."""
     api_task = _env("LEANAIDE_API_TASK", DEFAULT_TASK)
-    text = to_leanaide_statement(task)
+    text = to_leanaide_statement(task, api_task)
     if api_task == "translate_thm_detailed":
         request: dict[str, Any] = {
             "task": api_task,
@@ -168,6 +211,7 @@ def main() -> int:
             "statement_only": True,
             "proof_generation_requested": False,
             "input_adapter": "opaque_impl_behavioral_spec_v1",
+            "prompt_style": _env("LEANAIDE_PROMPT_STYLE", DEFAULT_PROMPT_STYLE),
             "unparsed_passthrough": response_payload.get("result") != "success",
         }
         for key in ("theorem_name", "proved", "definitions_used", "definitions_in_proof"):

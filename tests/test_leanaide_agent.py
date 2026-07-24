@@ -27,7 +27,27 @@ class LeanAideAgentTests(TestCase):
         self.assertIn("opaque function argument named `impl`", payload["definition_text"])
         self.assertIn("Every even natural is divisible by two.", payload["definition_text"])
         self.assertIn("source-language `float` values to `Rat`", payload["definition_text"])
+        self.assertIn("exactly one definition named `problem_spec`", payload["definition_text"])
+        self.assertIn("result type `Prop`", payload["definition_text"])
+        self.assertIn("not `List.get!`", payload["definition_text"])
+        self.assertNotIn("by sorry", payload["definition_text"])
         self.assertFalse(payload["fallback"])
+
+    def test_theorem_prompt_is_endpoint_specific(self) -> None:
+        with patch.dict(
+            os.environ, {"LEANAIDE_API_TASK": "translate_thm_detailed"}, clear=True
+        ):
+            payload = leanaide_agent.build_request({"input": "Return whether n is even."})
+
+        self.assertIn("suitable as the type of a theorem", payload["theorem_text"])
+        self.assertNotIn("exactly one definition", payload["theorem_text"])
+        self.assertEqual(payload["theorem_name"], "problem_spec")
+
+    def test_legacy_prompt_style_is_available_for_comparison(self) -> None:
+        with patch.dict(os.environ, {"LEANAIDE_PROMPT_STYLE": "legacy_v1"}, clear=True):
+            payload = leanaide_agent.build_request({"input": "Return whether n is even."})
+
+        self.assertIn("may use `by sorry` as its body", payload["definition_text"])
 
     def test_rejects_non_lean_and_empty_tasks(self) -> None:
         with self.assertRaisesRegex(ValueError, "backend='lean'"):
@@ -104,3 +124,4 @@ class LeanAideAgentTests(TestCase):
         self.assertTrue(result["metadata"]["statement_only"])
         self.assertFalse(result["metadata"]["proof_generation_requested"])
         self.assertEqual(result["metadata"]["input_adapter"], "opaque_impl_behavioral_spec_v1")
+        self.assertEqual(result["metadata"]["prompt_style"], "endpoint_specific_v2")
