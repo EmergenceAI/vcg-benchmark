@@ -14,7 +14,7 @@ instead of aborting the whole run.
 | Stage | Backend | Bundled rows | Main signals |
 | --- | --- | ---: | --- |
 | SpecGen | Dafny | 2,050 | typecheck, verification, VeriEquiv |
-| SpecGen | Lean 4 | 6,073 | typecheck, BEq+, GTED, LeanScorer |
+| SpecGen | Lean 4 | 6,073 | typecheck, fast structural metrics, VERINA tests, BEq+, GTED, LeanScorer |
 | ProofGen | Lean 4 | 504 | proof validity, safety, concision, structure |
 
 Datasets live under `datasets/` and share the schema:
@@ -26,6 +26,8 @@ task_family_id, license, metadata_json
 
 ProofGen metric provenance and limitations are in
 [PROOFGEN_METRICS.md](PROOFGEN_METRICS.md).
+Lean SpecGen metric definitions and VERINA evaluator semantics are in
+[LEAN_SPECGEN_METRICS.md](LEAN_SPECGEN_METRICS.md).
 
 ## Setup
 
@@ -94,9 +96,27 @@ them. Use `--disable-leanscorer` to skip the LLM-backed LeanScorer adapter and
 Lean SpecGen uses the checkpointed batch engine by default: generation remains
 sequential, then typechecking runs with bounded parallelism while BEq+ and GTED
 reuse persistent Lean servers. Checkpoints under `<out-dir>/.checkpoints`
-resume missing work after manifest validation. Use `--legacy-sequential` for
+resume missing work after manifest validation. Successful model answers are
+fsync'd immediately to `<out-dir>/generations.jsonl`; inspect that cache without
+changing it using `vcg-bench inspect-generation-cache --run-dir <out-dir>`.
+Only successful generations are written to that durable cache. Generation
+failures remain in `generation-attempts.jsonl` for diagnosis and are retried on
+the next invocation automatically.
+Metrics-only runs include tasks with missing generations as explicit failed
+predictions (using their recorded attempt error), so comparison reports and
+dashboards retain the full task denominator instead of aborting.
+Use `--generation-only` and then `--metrics-only` to run the two resumable
+stages independently. Use `--legacy-sequential` for
 the original row-by-row evaluator; tune batching with `--typecheck-workers`,
-`--beq-workers`, and `--gted-batch-size`.
+`--beq-workers`, `--gted-workers`, and `--gted-batch-size`. Unavailable
+checkpoint records are retried on resume unless unavailability is intentional
+(for example disabled LeanScorer or absent VERINA metadata).
+
+Pass `--refresh` to `vcg-bench run` to discard the selected run's cached
+generations and metric checkpoints and regenerate them. The default remains
+resumable; refresh is scoped to the supplied `--out-dir`.
+For `scripts/run_lean_specgen_comparison.sh`, set
+`LEAN_REFRESH_GENERATION_CACHE=1` to refresh both agent generation caches.
 
 Run the bundled LeanAide-versus-prompted-Claude comparison with:
 
@@ -104,9 +124,61 @@ Run the bundled LeanAide-versus-prompted-Claude comparison with:
 scripts/run_lean_specgen_comparison.sh
 ```
 
-Optional positional arguments are sample count, random seed, and run name. The
-script starts the LeanAide server, evaluates both agents on the same Lean
-SpecGen sample, writes `comparison.tsv`, and builds a dashboard.
+To pay LeanAide's Mathlib startup cost once and reuse the warmed process across
+multiple comparison runs, start it separately:
+
+```bash
+.venv/bin/python scripts/leanaide_server_ctl.py start
+```
+
+`start` waits until the service is ready. Subsequent comparison runs detect and
+reuse it instead of starting and stopping their own server. Inspect or stop the
+persistent process with:
+
+```bash
+.venv/bin/python scripts/leanaide_server_ctl.py status
+.venv/bin/python scripts/leanaide_server_ctl.py logs
+.venv/bin/python scripts/leanaide_server_ctl.py stop
+```
+
+Use `start --no-wait` to return immediately while Mathlib warms in the
+background; `status` reports `starting` until the service is ready. Server
+output and lifecycle state live under `.eval-runs/leanaide-server/`.
+
+Optional positional arguments are sample count, random seed, run name, and
+source dataset. For example, pass `sunblaze-ucb/verina` as the fourth argument
+to populate VERINA behavioral metrics. The script reuses a ready LeanAide
+server, or starts a run-owned one when no server is available,
+evaluates both agents on the same Lean SpecGen sample with LeanScorer disabled,
+writes `comparison.tsv`, and builds a dashboard with chart and comparison-table
+tabs. LeanAide is launched through `lake env lean --run
+leanaide_process.lean`, which reuses Lake's compiled dependency cache without
+requiring a large native-link step.
+
+The full cross-dataset profile is `lean-specgen-common-v1`. It emits only
+`typecheck_ok`, `normalized_exact_match`, `signature_f1`, `logical_atom_f1`,
+`beq`, `gted`, and `signal_coverage_cell`; timing stays diagnostic metadata,
+and non-vacuity, LeanScorer, and VERINA-only metrics are excluded. Run the
+all-row, preflighted workflow with:
+
+```bash
+scripts/run_lean_specgen_full_common.sh
+```
+
+Generation summaries include token totals and an estimated Vertex cost. The
+comparison script defaults to 3 USD per million input tokens and 15 USD per
+million output tokens; override `VCG_VERTEX_INPUT_USD_PER_MILLION` and
+`VCG_VERTEX_OUTPUT_USD_PER_MILLION` for your current contract.
+
+The full workflow runs the fast structural reference-projection preflight by
+default. Compiling every reference is optional because it is substantially
+slower; enable it with `LEAN_PREFLIGHT_COMPILE=1` and tune parallelism with
+`LEAN_PREFLIGHT_WORKERS`.
+
+By default, a genuine agent failure with no generated candidate is cached and
+blocks the run. To retain such rows, continue the remaining generations, and
+report their metrics as unavailable, explicitly set
+`LEAN_ALLOW_PERMANENT_GENERATION_FAILURES=1`.
 
 ### Lean ProofGen
 
@@ -157,8 +229,12 @@ List the exact emitted metrics and requirements:
 Top-level metric families:
 
 - Dafny SpecGen: `typecheck_ok`, `verify_ok`, `equivalence_score`.
-- Lean SpecGen: `typecheck_ok`, `beq`, `gted`, `leanscorer`,
+- Lean SpecGen full/source-specific profile: typechecking; normalized exact
+  match; signature and logical atom F1; VERINA positive/negative behavioral scores,
+  soundness/completeness statuses and pass@1; `beq`, `gted`, `leanscorer`, and
   `signal_coverage_cell`.
+- Lean SpecGen common profile: the seven cross-dataset metrics listed above,
+  with no non-vacuity, LeanScorer, or VERINA behavioral columns.
 - Lean ProofGen: `proof_valid`, `pass_at_1`, placeholder safety, proof size,
   helper structure, reference comparison, and proof-token reduction.
 
@@ -183,6 +259,11 @@ typechecking, 180 seconds for BEq+, and 300 seconds for GTED and LeanScorer.
 Override them with `VCG_LEAN_TYPECHECK_TIMEOUT_SEC`,
 `VCG_LEAN_BEQ_TIMEOUT_SEC`, `VCG_LEAN_GTED_TIMEOUT_SEC`, and
 `VCG_LEANSCORER_TOTAL_TIMEOUT_SEC`.
+
+The bundled Lean SpecGen comparison script intentionally uses much larger
+budgets (30 minutes for typechecking, 60 minutes for BEq+/VERINA, and two hours
+per GTED batch) and keeps LeanScorer disabled. Agent generation remains
+sequential; only local metric evaluation is parallelized.
 
 Refresh LeanScorer in existing result files with
 `scripts/recompute_leanscorer.py` without rerunning agents.
@@ -231,12 +312,21 @@ src/vcg_benchmark/
   cli.py                     command-line interface
   datasets.py, tasks.py      dataset loading and task normalization
   reports.py                 execution and JSON/Markdown reports
-  metrics.py                 backend/stage dispatch
+  metrics/
+    __init__.py              stable backend/stage dispatch API
+    catalog.py               public metric definitions and metadata
+    dafny/
+      specgen.py             Dafny SpecGen metric computation
+      adapters/
+        veriequiv.py         VeriEquiv external integration
+    lean/
+      specgen.py             Lean SpecGen metric computation
+      fast.py                deterministic structural/quality metrics
+      verina.py              VERINA behavioral evaluation
+      proofgen.py            Lean ProofGen metrics and proof assembly
+      batch.py               checkpoint-friendly Lean SpecGen evaluation
+      adapters/              BEq+, GTED, and LeanScorer integrations/workers
   dafny.py, lean.py          language checking and diagnostics
-  dafny_metrics.py           Dafny SpecGen metrics
-  lean_metrics.py            Lean SpecGen metrics
-  lean_proofgen_metrics.py   Lean ProofGen metrics and proof assembly
-  *_adapter.py, *_worker.py  optional research implementation bridges
   dashboard.py               static multi-run visualization
 scripts/                     baseline agents and maintenance utilities
 datasets/                    bundled splits and manifests
@@ -251,5 +341,6 @@ tests/                       unit, adapter, and integration tests
 git diff --check
 ```
 
-When adding a metric, update its computation module, public name list, catalog,
-tests, and dashboard direction metadata together.
+When adding a metric, place it in the appropriate backend/stage package and
+update its public name list, catalog, tests, and dashboard direction metadata
+together.
