@@ -14,7 +14,7 @@ import sys
 import types
 from typing import Any
 
-from .lean import default_lean_workspace, normalize_text, strip_markdown_fence
+from ....lean import default_lean_workspace, normalize_text, strip_markdown_fence
 
 
 @dataclass(frozen=True)
@@ -30,7 +30,7 @@ def default_leaninteract_repo() -> Path | None:
     if configured:
         path = Path(configured).expanduser()
         return path if path.is_dir() else None
-    path = Path(__file__).resolve().parents[2] / ".external-tools" / "LeanInteract"
+    path = Path(__file__).resolve().parents[5] / ".external-tools" / "LeanInteract"
     return path if path.is_dir() else None
 
 
@@ -90,7 +90,15 @@ def _as_theorem(source: str, name: str) -> tuple[str, str]:
 
     context, declaration = _split_context(source)
     if re.match(r"^\s*(?:theorem|lemma|example)\s+", declaration):
-        return context, declaration
+        implementation = _split_top_level_implementation(declaration)
+        statement = implementation[0] if implementation else declaration
+        statement = re.sub(
+            r"^\s*(?:theorem|lemma|example)\s+[^\s(:{\[]+",
+            f"theorem {name}",
+            statement,
+            count=1,
+        )
+        return context, statement.rstrip()
     match = re.match(r"^\s*def\s+([^\s(:{\[]+)", declaration)
     if match is None:
         raise ValueError("unsupported_declaration_kind")
@@ -100,7 +108,63 @@ def _as_theorem(source: str, name: str) -> tuple[str, str]:
     signature = declaration[:implementation]
     body = declaration[implementation + 2 :].strip()
     signature = re.sub(r"^\s*def\s+[^\s(:{\[]+", f"theorem {name}", signature, count=1)
+    result_colon = _last_top_level_colon(signature)
+    if result_colon is not None:
+        result_type = signature[result_colon + 1 :].strip()
+        if result_type != "Prop":
+            raise ValueError(f"definition_result_is_not_prop:{result_type[:120]}")
+        signature = signature[:result_colon].rstrip()
     return context, f"{signature} : {body} :="
+
+
+def _split_top_level_implementation(declaration: str) -> tuple[str, str] | None:
+    """Split the outer `:=`, ignoring binders, comments, strings, and nested terms."""
+    stack: list[str] = []
+    pairs = {")": "(", "]": "[", "}": "{"}
+    index = 0
+    in_string = False
+    while index < len(declaration) - 1:
+        char, pair = declaration[index], declaration[index : index + 2]
+        if in_string:
+            if char == "\\":
+                index += 2
+                continue
+            if char == '"':
+                in_string = False
+            index += 1
+            continue
+        if pair == "/-":
+            end = declaration.find("-/", index + 2)
+            index = len(declaration) if end < 0 else end + 2
+            continue
+        if pair == "--":
+            end = declaration.find("\n", index + 2)
+            index = len(declaration) if end < 0 else end + 1
+            continue
+        if char == '"':
+            in_string = True
+        elif char in "([{":
+            stack.append(char)
+        elif char in pairs and stack and stack[-1] == pairs[char]:
+            stack.pop()
+        elif pair == ":=" and not stack:
+            return declaration[:index].rstrip(), declaration[index + 2 :].strip()
+        index += 1
+    return None
+
+
+def _last_top_level_colon(source: str) -> int | None:
+    stack: list[str] = []
+    pairs = {")": "(", "]": "[", "}": "{"}
+    found: int | None = None
+    for index, char in enumerate(source):
+        if char in "([{":
+            stack.append(char)
+        elif char in pairs and stack and stack[-1] == pairs[char]:
+            stack.pop()
+        elif char == ":" and not stack:
+            found = index
+    return found
 
 
 def _merged_header(reference_context: str, prediction_context: str) -> str:
@@ -146,7 +210,7 @@ def _run_leaninteract_beq_plus_in_process(
             proof_timeout = (
                 max(1, int(timeout_sec))
                 if timeout_sec < 60
-                else max(5, min(60, int((timeout_sec - 30) / 10)))
+                else max(60, int((timeout_sec - 30) / 10))
             )
             equivalent = upstream_beq_plus(
                 ref_theorem,
@@ -222,7 +286,7 @@ class PersistentBEqPlusScorer:
             proof_timeout = (
                 max(1, int(self.timeout_sec))
                 if self.timeout_sec < 60
-                else max(5, min(60, int((self.timeout_sec - 30) / 10)))
+                else max(60, int((self.timeout_sec - 30) / 10))
             )
             equivalent = self._beq_plus(
                 ref_theorem,
@@ -275,7 +339,11 @@ def run_leaninteract_beq_plus(
         }
     )
     proc = subprocess.Popen(
-        [sys.executable, "-m", "vcg_benchmark.leaninteract_worker"],
+        [
+            sys.executable,
+            "-m",
+            "vcg_benchmark.metrics.lean.adapters.leaninteract_worker",
+        ],
         stdin=subprocess.PIPE,
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,

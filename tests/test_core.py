@@ -135,6 +135,19 @@ class CoreTests(unittest.TestCase):
 
         self.assertIn("method solve", output.output)
 
+    def test_subprocess_agent_preserves_structured_provider_response(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            script = Path(tmp) / "agent.py"
+            script.write_text(
+                "import json\n"
+                "print(json.dumps({'output':'ok','raw_output':'wire text',"
+                "'provider_response':{'choices':[{'index':0}]}}))\n",
+                encoding="utf-8",
+            )
+            output = SubprocessAgent([sys.executable, str(script)]).run(task())
+        self.assertEqual(output.raw_output, "wire text")
+        self.assertEqual(output.provider_response, {"choices": [{"index": 0}]})
+
     def test_normalization_strips_fences_and_comments(self) -> None:
         self.assertEqual(normalize_text("```dafny\nmethod M() {}\n```\n// x"), "method M() {}")
 
@@ -155,7 +168,7 @@ class CoreTests(unittest.TestCase):
     def test_dafny_metrics_are_paper_grounded_only(self) -> None:
         with (
             patch("vcg_benchmark.dafny.shutil.which", return_value=None),
-            patch("vcg_benchmark.veriequiv_adapter.shutil.which", return_value=None),
+            patch("vcg_benchmark.metrics.dafny.adapters.veriequiv.shutil.which", return_value=None),
         ):
             metrics = compute_metrics(task(), AgentOutput(REFERENCE))
 
@@ -293,6 +306,12 @@ class CoreTests(unittest.TestCase):
 
         self.assertEqual(payload["row_count"], 2)
         self.assertEqual(payload["groups"][0]["count"], 2)
+        self.assertIn("gted", payload["table_columns"])
+        self.assertEqual(payload["table_rows"][0]["metrics"]["typecheck_ok"], 0.5)
+        self.assertEqual(
+            payload["table_rows"][0]["metrics"]["signal_coverage_cell"],
+            {"TS": 1, "SO": 1},
+        )
         self.assertEqual(payload["metrics"][0]["series"][0]["agent"], "claude")
         metric_types = {metric["name"]: metric["type"] for metric in payload["metrics"]}
         metric_directions = {metric["name"]: metric["direction"] for metric in payload["metrics"]}
@@ -318,6 +337,10 @@ class CoreTests(unittest.TestCase):
             html = html_path.read_text(encoding="utf-8")
             self.assertIn("SpecGen Metrics Dashboard", html)
             self.assertIn("metrics-grid", html)
+            self.assertIn("Comparison table", html)
+            self.assertIn("table-panel", html)
+            self.assertIn("comparison-body", html)
+            self.assertIn("payload.table_columns", html)
             self.assertIn("drawViolinSvg", html)
             self.assertIn("drawPercentages", html)
             self.assertIn("percentageValue", html)

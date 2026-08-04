@@ -6,7 +6,7 @@ from contextlib import redirect_stdout
 import json
 import sys
 
-from .gted_adapter import _run_gted_library_in_process
+from .gted import _run_gted_library_in_process
 
 
 def main() -> int:

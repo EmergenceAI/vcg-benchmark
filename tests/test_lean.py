@@ -21,21 +21,22 @@ from vcg_benchmark.lean import (
     normalize_text,
 )
 from vcg_benchmark.metrics import compute_metrics, metric_catalog
-from vcg_benchmark.lean_metrics import (
+from vcg_benchmark.metrics.lean.specgen import (
+    LEAN_METRIC_NAMES,
     SIGNAL_COVERAGE_GTED_THRESHOLD,
     _gted_equivalent,
     _signal_coverage_cell,
     compute_lean_metrics,
 )
-from vcg_benchmark.mathesis_adapter import run_mathesis_leanscorer
-from vcg_benchmark.leaninteract_adapter import (
+from vcg_benchmark.metrics.lean.adapters.mathesis import run_mathesis_leanscorer
+from vcg_benchmark.metrics.lean.adapters.leaninteract import (
     BEqPlusResult,
     _as_theorem,
     _run_leaninteract_beq_plus_in_process,
     run_leaninteract_beq_plus,
 )
 from vcg_benchmark.tasks import SpecGenTask
-from vcg_benchmark.gted_adapter import (
+from vcg_benchmark.metrics.lean.adapters.gted import (
     project_gted_statement,
     run_gted_library,
     standardize_lean_with_gted,
@@ -137,11 +138,11 @@ theorem bad2 : True := by admit
         with (
             patch("vcg_benchmark.lean.shutil.which", return_value=None),
             patch(
-                "vcg_benchmark.lean_metrics.run_gted_library",
+                "vcg_benchmark.metrics.lean.specgen.run_gted_library",
                 return_value=type("R", (), {"available": False, "metrics": {}, "reason": "test"})(),
             ),
             patch(
-                "vcg_benchmark.lean_metrics.run_leaninteract_beq_plus",
+                "vcg_benchmark.metrics.lean.specgen.run_leaninteract_beq_plus",
                 return_value=BEqPlusResult(False, {}, "test"),
             ),
         ):
@@ -149,14 +150,7 @@ theorem bad2 : True := by admit
 
         self.assertEqual(
             set(metrics),
-            {
-                "typecheck_ok",
-                "beq",
-                "gted",
-                "leanscorer",
-                "signal_coverage_cell",
-                "metric_details",
-            },
+            {*LEAN_METRIC_NAMES, "metric_details"},
         )
         self.assertIsNone(metrics["typecheck_ok"])
         self.assertIsNone(metrics["beq"])
@@ -230,11 +224,11 @@ theorem bad2 : True := by admit
         )
         with (
             patch(
-                "vcg_benchmark.lean_metrics.analyze_lean",
+                "vcg_benchmark.metrics.lean.specgen.analyze_lean",
                 return_value=types.SimpleNamespace(compile_ok=True),
             ),
             patch(
-                "vcg_benchmark.lean_metrics.run_leaninteract_beq_plus",
+                "vcg_benchmark.metrics.lean.specgen.run_leaninteract_beq_plus",
                 return_value=BEqPlusResult(
                     True,
                     {"score": 0.0, "equivalent": False},
@@ -242,11 +236,11 @@ theorem bad2 : True := by admit
                 ),
             ),
             patch(
-                "vcg_benchmark.lean_metrics.run_gted_library",
+                "vcg_benchmark.metrics.lean.specgen.run_gted_library",
                 return_value=gted_result,
             ) as run_gted,
             patch(
-                "vcg_benchmark.lean_metrics.run_mathesis_leanscorer",
+                "vcg_benchmark.metrics.lean.specgen.run_mathesis_leanscorer",
                 return_value=types.SimpleNamespace(
                     available=False,
                     metrics={},
@@ -275,21 +269,21 @@ theorem bad2 : True := by admit
         events: list[tuple[str, str, object, int, int]] = []
         with (
             patch(
-                "vcg_benchmark.lean_metrics.analyze_lean",
+                "vcg_benchmark.metrics.lean.specgen.analyze_lean",
                 return_value=types.SimpleNamespace(compile_ok=True),
             ),
             patch(
-                "vcg_benchmark.lean_metrics.run_leaninteract_beq_plus",
+                "vcg_benchmark.metrics.lean.specgen.run_leaninteract_beq_plus",
                 return_value=BEqPlusResult(True, {"score": 1.0, "equivalent": True}, ""),
             ),
             patch(
-                "vcg_benchmark.lean_metrics.run_gted_library",
+                "vcg_benchmark.metrics.lean.specgen.run_gted_library",
                 return_value=types.SimpleNamespace(
                     available=True, metrics={"similarity": 0.75}, reason=""
                 ),
             ),
             patch(
-                "vcg_benchmark.lean_metrics.run_mathesis_leanscorer",
+                "vcg_benchmark.metrics.lean.specgen.run_mathesis_leanscorer",
                 return_value=types.SimpleNamespace(
                     available=True, metrics={"score": 0.5}, reason=""
                 ),
@@ -303,29 +297,35 @@ theorem bad2 : True := by admit
 
         starts = [event[1] for event in events if event[0] == "start"]
         completions = [event for event in events if event[0] == "complete"]
-        self.assertEqual(starts, ["typecheck_ok", "beq", "gted", "leanscorer", "signal_coverage_cell"])
-        self.assertEqual([event[2] for event in completions], [True, 1.0, 0.75, 0.5, "TS"])
-        self.assertEqual([event[3] for event in completions], [1, 2, 3, 4, 5])
-        self.assertTrue(all(event[4] == 5 for event in events))
+        self.assertEqual(starts, LEAN_METRIC_NAMES)
+        self.assertEqual([event[1] for event in completions], LEAN_METRIC_NAMES)
+        self.assertEqual([event[3] for event in completions], list(range(1, len(LEAN_METRIC_NAMES) + 1)))
+        self.assertTrue(all(event[4] == len(LEAN_METRIC_NAMES) for event in events))
+        values = {event[1]: event[2] for event in completions}
+        self.assertEqual(values["typecheck_ok"], True)
+        self.assertEqual(values["beq"], 1.0)
+        self.assertEqual(values["gted"], 0.75)
+        self.assertEqual(values["leanscorer"], 0.5)
+        self.assertEqual(values["signal_coverage_cell"], "TS")
 
     def test_leanscorer_can_be_explicitly_disabled_without_calling_adapter(self) -> None:
         with (
             patch(
-                "vcg_benchmark.lean_metrics.analyze_lean",
+                "vcg_benchmark.metrics.lean.specgen.analyze_lean",
                 return_value=types.SimpleNamespace(compile_ok=True),
             ),
             patch(
-                "vcg_benchmark.lean_metrics.run_leaninteract_beq_plus",
+                "vcg_benchmark.metrics.lean.specgen.run_leaninteract_beq_plus",
                 return_value=BEqPlusResult(True, {"score": 1.0}, ""),
             ),
             patch(
-                "vcg_benchmark.lean_metrics.run_gted_library",
+                "vcg_benchmark.metrics.lean.specgen.run_gted_library",
                 return_value=types.SimpleNamespace(
                     available=True, metrics={"similarity": 0.75}, reason=""
                 ),
             ),
             patch(
-                "vcg_benchmark.lean_metrics.run_mathesis_leanscorer"
+                "vcg_benchmark.metrics.lean.specgen.run_mathesis_leanscorer"
             ) as run_leanscorer,
         ):
             metrics = compute_lean_metrics(
@@ -373,6 +373,22 @@ theorem bad2 : True := by admit
         self.assertEqual(context, "import Mathlib\n\ndef helper := 1")
         self.assertEqual(theorem, "theorem candidate (x : Nat)  : x + 1 > x :=")
 
+    def test_explicit_prop_definition_is_converted_for_beq_plus(self) -> None:
+        context, theorem = _as_theorem(
+            "-- helper\ndef helper (x : Nat) := x + 1\n\n"
+            "def problem_spec\n  (x : Nat)\n  : Prop :=\n  helper x > x",
+            "candidate",
+        )
+        self.assertIn("def helper", context)
+        self.assertEqual(
+            theorem,
+            "theorem candidate\n  (x : Nat) : helper x > x :=",
+        )
+
+    def test_non_propositional_definition_is_rejected_for_beq_plus(self) -> None:
+        with self.assertRaisesRegex(ValueError, "definition_result_is_not_prop:Nat"):
+            _as_theorem("def problem_spec (x : Nat) : Nat := x + 1", "candidate")
+
     def test_beq_plus_uses_upstream_function(self) -> None:
         seen: dict[str, object] = {}
 
@@ -386,9 +402,9 @@ theorem bad2 : True := by admit
             return True
 
         with (
-            patch("vcg_benchmark.leaninteract_adapter.default_leaninteract_repo", return_value=Path("/repo")),
-            patch("vcg_benchmark.leaninteract_adapter.default_lean_workspace", return_value=Path("/lean")),
-            patch("vcg_benchmark.leaninteract_adapter._load_upstream_beq_plus", return_value=upstream),
+            patch("vcg_benchmark.metrics.lean.adapters.leaninteract.default_leaninteract_repo", return_value=Path("/repo")),
+            patch("vcg_benchmark.metrics.lean.adapters.leaninteract.default_lean_workspace", return_value=Path("/lean")),
+            patch("vcg_benchmark.metrics.lean.adapters.leaninteract._load_upstream_beq_plus", return_value=upstream),
             patch("lean_interact.LeanREPLConfig", return_value=object()),
             patch("lean_interact.LocalProject", return_value=object()),
             patch("lean_interact.AutoLeanServer", return_value=object()),
@@ -408,9 +424,9 @@ theorem bad2 : True := by admit
 
     def test_beq_plus_library_failure_is_unavailable(self) -> None:
         with (
-            patch("vcg_benchmark.leaninteract_adapter.default_leaninteract_repo", return_value=Path("/repo")),
-            patch("vcg_benchmark.leaninteract_adapter.default_lean_workspace", return_value=Path("/lean")),
-            patch("vcg_benchmark.leaninteract_adapter._load_upstream_beq_plus", return_value=lambda *args: False),
+            patch("vcg_benchmark.metrics.lean.adapters.leaninteract.default_leaninteract_repo", return_value=Path("/repo")),
+            patch("vcg_benchmark.metrics.lean.adapters.leaninteract.default_lean_workspace", return_value=Path("/lean")),
+            patch("vcg_benchmark.metrics.lean.adapters.leaninteract._load_upstream_beq_plus", return_value=lambda *args: False),
             patch("lean_interact.LeanREPLConfig", side_effect=RuntimeError("broken")),
             patch("lean_interact.LocalProject", return_value=object()),
         ):
@@ -454,7 +470,7 @@ theorem bad2 : True := by admit
             sys.modules["leanscorer"] = leanscorer
             try:
                 with (
-                    patch("vcg_benchmark.mathesis_adapter.default_mathesis_repo", return_value=repo),
+                    patch("vcg_benchmark.metrics.lean.adapters.mathesis.default_mathesis_repo", return_value=repo),
                     patch.dict(
                         "os.environ",
                         {
@@ -464,7 +480,7 @@ theorem bad2 : True := by admit
                         clear=False,
                     ),
                     patch(
-                        "vcg_benchmark.mathesis_adapter._call_vertex_claude",
+                        "vcg_benchmark.metrics.lean.adapters.mathesis._call_vertex_claude",
                         return_value={"response": '{"evaluation":[],"feedback":[]}', "usage": {}},
                     ),
                 ):
@@ -482,7 +498,7 @@ theorem bad2 : True := by admit
 
     def test_mathesis_leanscorer_does_not_infer_llm_judge_from_ambient_cloud_env(self) -> None:
         with (
-            patch("vcg_benchmark.mathesis_adapter.default_mathesis_repo", return_value=Path("/repo")),
+            patch("vcg_benchmark.metrics.lean.adapters.mathesis.default_mathesis_repo", return_value=Path("/repo")),
             patch.dict(
                 "os.environ",
                 {
@@ -517,7 +533,7 @@ theorem bad2 : True := by admit
             old_utils = sys.modules.get("utils")
             sys.modules["utils"] = utils
             try:
-                with patch("vcg_benchmark.gted_adapter.default_gted_repo", return_value=repo):
+                with patch("vcg_benchmark.metrics.lean.adapters.gted.default_gted_repo", return_value=repo):
                     result = standardize_lean_with_gted("theorem th_name (x y : Nat) : x = y := by sorry")
             finally:
                 if old_utils is None:
@@ -607,9 +623,9 @@ def unrelated_afterward : Nat := 42
             },
         )()
         with (
-            patch("vcg_benchmark.gted_adapter.default_gted_repo", return_value=Path("/repo")),
-            patch("vcg_benchmark.gted_adapter.subprocess.Popen", return_value=process),
-            patch("vcg_benchmark.gted_adapter.os.killpg") as killpg,
+            patch("vcg_benchmark.metrics.lean.adapters.gted.default_gted_repo", return_value=Path("/repo")),
+            patch("vcg_benchmark.metrics.lean.adapters.gted.subprocess.Popen", return_value=process),
+            patch("vcg_benchmark.metrics.lean.adapters.gted.os.killpg") as killpg,
         ):
             result = run_gted_library("reference", "prediction", timeout_sec=2)
 

@@ -7,7 +7,7 @@ import unittest
 from vcg_benchmark.agents import AgentOutput
 from vcg_benchmark.datasets import load_tasks
 from vcg_benchmark.lean import LeanAnalysis
-from vcg_benchmark.lean_proofgen_metrics import (
+from vcg_benchmark.metrics.lean.proofgen import (
     assemble_proof_source,
     compute_lean_proofgen_metrics,
     estimate_pass_at_k,
@@ -58,7 +58,7 @@ class LeanProofGenMetricTests(unittest.TestCase):
     def test_clever_reference_runs_through_metric_wrapper(self) -> None:
         task = load_tasks(backend="lean", stage="proofgen", max_cases=1)[0]
         with patch(
-            "vcg_benchmark.lean_proofgen_metrics.analyze_lean",
+            "vcg_benchmark.metrics.lean.proofgen.analyze_lean",
             return_value=analysis(True),
         ) as checker:
             metrics = compute_metrics(task, AgentOutput(task.reference))
@@ -100,7 +100,7 @@ class LeanProofGenMetricTests(unittest.TestCase):
 
     def test_valid_reference_comparison_metrics(self) -> None:
         with patch(
-            "vcg_benchmark.lean_proofgen_metrics.analyze_lean",
+            "vcg_benchmark.metrics.lean.proofgen.analyze_lean",
             return_value=analysis(True),
         ):
             metrics = compute_metrics(proof_task("by\n  simpa using rfl"), AgentOutput("by rfl"))
@@ -111,7 +111,7 @@ class LeanProofGenMetricTests(unittest.TestCase):
 
     def test_compiling_sorry_is_not_a_valid_proof(self) -> None:
         with patch(
-            "vcg_benchmark.lean_proofgen_metrics.analyze_lean",
+            "vcg_benchmark.metrics.lean.proofgen.analyze_lean",
             return_value=analysis(True),
         ):
             metrics = compute_lean_proofgen_metrics(proof_task(), AgentOutput("by sorry"))
@@ -122,7 +122,7 @@ class LeanProofGenMetricTests(unittest.TestCase):
 
     def test_missing_repository_environment_is_unavailable_but_static_metrics_remain(self) -> None:
         with patch(
-            "vcg_benchmark.lean_proofgen_metrics.analyze_lean",
+            "vcg_benchmark.metrics.lean.proofgen.analyze_lean",
             return_value=analysis(None),
         ):
             metrics = compute_lean_proofgen_metrics(proof_task(), AgentOutput("by rfl"))

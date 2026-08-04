@@ -36,7 +36,7 @@ def default_mathesis_repo() -> Path | None:
     if env_path:
         path = Path(env_path).expanduser()
         return path if path.exists() else None
-    path = Path.cwd() / ".external-tools" / "Mathesis"
+    path = Path(__file__).resolve().parents[5] / ".external-tools" / "Mathesis"
     return path if (path / "leanscorer.py").is_file() else None
 
 

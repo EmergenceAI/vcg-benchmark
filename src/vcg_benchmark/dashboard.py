@@ -13,7 +13,7 @@ import json
 from pathlib import Path
 from typing import Any, Iterable
 
-from .metric_catalog import CATALOG_BY_BACKEND, LEAN_PROOFGEN_CATALOG
+from .metrics.catalog import CATALOG_BY_BACKEND, LEAN_PROOFGEN_CATALOG
 
 
 METRIC_DIRECTIONS = {
@@ -120,9 +120,41 @@ def build_dashboard_payload(rows: list[dict[str, Any]]) -> dict[str, Any]:
                 "version": agent.get("version", ""),
                 "source_dataset": row.get("source_dataset", ""),
                 "count": 0,
+                "model": agent.get("model", ""),
+                "metric_profile": agent.get("metric_profile", ""),
+                "generation_success": 0,
+                "generation_failures": 0,
+                "generation_retries": 0,
+                "input_tokens": 0,
+                "output_tokens": 0,
+                "provider_responses": 0,
+                "beq_available": 0,
+                "gted_available": 0,
+                "invalid_references": 0,
+                "_metric_values": defaultdict(list),
             },
         )
         group["count"] += 1
+        status = str(agent.get("generation_status", "success" if not row.get("error") else ""))
+        group["generation_success"] += status == "success"
+        group["generation_failures"] += status == "permanent_failure"
+        group["generation_retries"] += int(agent.get("generation_retry_count", 0) or 0)
+        group["provider_responses"] += row.get("provider_response") is not None
+        usage = agent.get("usage")
+        if isinstance(usage, dict):
+            group["input_tokens"] += int(usage.get("input_tokens", usage.get("prompt_tokens", 0)) or 0)
+            group["output_tokens"] += int(usage.get("output_tokens", usage.get("completion_tokens", 0)) or 0)
+        details = (row.get("metrics") or {}).get("metric_details")
+        if isinstance(details, dict):
+            invalid_reference = False
+            for metric_name in ("beq", "gted"):
+                detail = details.get(metric_name)
+                if isinstance(detail, dict):
+                    group[f"{metric_name}_available"] += bool(detail.get("available"))
+                    invalid_reference = invalid_reference or str(detail.get("reason", "")).startswith(
+                        "invalid_reference:"
+                    )
+            group["invalid_references"] += invalid_reference
         agent_name = str(agent.get("name", "") or "unnamed-agent")
         agent_names.add(agent_name)
         for name, raw_value in (row.get("metrics") or {}).items():
@@ -135,6 +167,7 @@ def build_dashboard_payload(rows: list[dict[str, Any]]) -> dict[str, Any]:
             if value is not None:
                 metric_values[name].append(value)
                 metric_series[name][agent_name].append(value)
+                group["_metric_values"][name].append(value)
     metrics = [
         {
             "name": name,
@@ -154,10 +187,34 @@ def build_dashboard_payload(rows: list[dict[str, Any]]) -> dict[str, Any]:
         for name in sorted(metric_names_seen)
         for values in [metric_values.get(name, [])]
     ]
+    table_columns = sorted(metric_names_seen)
+    table_rows = []
+    public_groups = []
+    for group in sorted(groups.values(), key=lambda item: item["key"]):
+        metric_summary: dict[str, Any] = {}
+        for name in table_columns:
+            values = group["_metric_values"].get(name, [])
+            if not values:
+                metric_summary[name] = None
+            elif all(isinstance(value, (int, float)) for value in values):
+                metric_summary[name] = round(
+                    sum(float(value) for value in values) / len(values), 4
+                )
+            else:
+                counts: dict[str, int] = {}
+                for value in values:
+                    key = str(value)
+                    counts[key] = counts.get(key, 0) + 1
+                metric_summary[name] = counts
+        public_group = {key: value for key, value in group.items() if key != "_metric_values"}
+        public_groups.append(public_group)
+        table_rows.append({**public_group, "metrics": metric_summary})
     return {
         "row_count": len(rows),
-        "groups": sorted(groups.values(), key=lambda item: item["key"]),
+        "groups": public_groups,
         "metrics": metrics,
+        "table_columns": table_columns,
+        "table_rows": table_rows,
     }
 
 
@@ -713,7 +770,42 @@ def _html_grid_template(payload: dict[str, Any], title: str) -> str:
       text-transform: uppercase;
     }}
     .groups {{
-      overflow: hidden;
+      overflow: auto;
+    }}
+    .tabs {{
+      display: flex;
+      gap: 6px;
+      border-bottom: 1px solid var(--line);
+    }}
+    .tab-button {{
+      border: 1px solid var(--line);
+      border-bottom: 0;
+      border-radius: 7px 7px 0 0;
+      padding: 9px 15px;
+      background: #eef1f5;
+      color: var(--muted);
+      font-weight: 700;
+      cursor: pointer;
+    }}
+    .tab-button.active {{
+      background: var(--panel);
+      color: var(--ink);
+    }}
+    .tab-panel[hidden] {{
+      display: none;
+    }}
+    .comparison-table {{
+      min-width: max-content;
+    }}
+    .comparison-table th {{
+      position: sticky;
+      top: 0;
+      background: var(--panel);
+      white-space: nowrap;
+    }}
+    .comparison-table td {{
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
     }}
     .legend {{
       display: flex;
@@ -781,6 +873,11 @@ def _html_grid_template(payload: dict[str, Any], title: str) -> str:
       <div><strong id="group-count">0</strong><span>agent/source groups</span></div>
       <div><strong id="shown-count">0</strong><span>rendered cards</span></div>
     </section>
+    <nav class="tabs" aria-label="Dashboard views">
+      <button class="tab-button active" type="button" data-tab="charts-panel">Charts</button>
+      <button class="tab-button" type="button" data-tab="table-panel">Comparison table</button>
+    </nav>
+    <div id="charts-panel" class="tab-panel">
     <section class="toolbar">
       <label>Metric type
         <select id="type-select">
@@ -809,6 +906,15 @@ def _html_grid_template(payload: dict[str, Any], title: str) -> str:
         <tbody id="groups-body"></tbody>
       </table>
     </section>
+    </div>
+    <div id="table-panel" class="tab-panel" hidden>
+      <section class="groups">
+        <table class="comparison-table">
+          <thead id="comparison-head"></thead>
+          <tbody id="comparison-body"></tbody>
+        </table>
+      </section>
+    </div>
   </main>
   <script id="dashboard-data" type="application/json">{data}</script>
   <script>
@@ -834,6 +940,52 @@ def _html_grid_template(payload: dict[str, Any], title: str) -> str:
     function escapeHtml(value) {{
       return String(value).replace(/[&<>"']/g, ch => ({{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}}[ch]));
     }}
+
+    function formatTableValue(value) {{
+      if (value === null || value === undefined) return 'n/a';
+      if (typeof value === 'number') return Number.isInteger(value) ? String(value) : value.toFixed(4);
+      if (typeof value === 'object') {{
+        return Object.entries(value).map(([name, count]) => `${{name}}=${{count}}`).join(', ');
+      }}
+      return String(value);
+    }}
+
+    const fixedColumns = [
+      ['backend', 'Backend'],
+      ['agent', 'Agent'],
+      ['version', 'Version'],
+      ['source_dataset', 'Source dataset'],
+      ['count', 'Rows'],
+      ['model', 'Model'],
+      ['metric_profile', 'Profile'],
+      ['generation_success', 'Generated'],
+      ['generation_failures', 'Gen failures'],
+      ['generation_retries', 'Retries'],
+      ['input_tokens', 'Input tokens'],
+      ['output_tokens', 'Output tokens'],
+      ['beq_available', 'BEq available'],
+      ['gted_available', 'GTED available'],
+      ['invalid_references', 'Invalid refs'],
+    ];
+    document.getElementById('comparison-head').innerHTML = `<tr>${{
+      fixedColumns.map(([, label]) => `<th>${{escapeHtml(label)}}</th>`).join('')
+    }}${{
+      payload.table_columns.map(name => `<th>${{escapeHtml(name)}}</th>`).join('')
+    }}</tr>`;
+    document.getElementById('comparison-body').innerHTML = payload.table_rows.map(row => `<tr>${{
+      fixedColumns.map(([name]) => `<td>${{escapeHtml(formatTableValue(row[name]))}}</td>`).join('')
+    }}${{
+      payload.table_columns.map(name => `<td>${{escapeHtml(formatTableValue(row.metrics[name]))}}</td>`).join('')
+    }}</tr>`).join('');
+
+    document.querySelectorAll('.tab-button').forEach(button => {{
+      button.addEventListener('click', () => {{
+        document.querySelectorAll('.tab-button').forEach(item => item.classList.remove('active'));
+        document.querySelectorAll('.tab-panel').forEach(panel => panel.hidden = true);
+        button.classList.add('active');
+        document.getElementById(button.dataset.tab).hidden = false;
+      }});
+    }});
 
     function plottableMetrics() {{
       const type = typeSelect.value;

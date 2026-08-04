@@ -11,16 +11,27 @@ from pathlib import Path
 import os
 from typing import Any, Callable
 
-from .agents import AgentOutput
-from .external_metrics import configured_command, run_external_metric
-from .gted_adapter import run_gted_library
-from .lean import analyze_lean
-from .leaninteract_adapter import run_leaninteract_beq_plus
-from .mathesis_adapter import run_mathesis_leanscorer
-from .tasks import SpecGenTask
+from ...agents import AgentOutput
+from ...lean import analyze_lean
+from ...tasks import SpecGenTask
+from ..external import configured_command, run_external_metric
+from .adapters.gted import run_gted_library
+from .adapters.leaninteract import run_leaninteract_beq_plus
+from .adapters.mathesis import run_mathesis_leanscorer
+from .fast import compute_fast_metrics
 
 LEAN_METRIC_NAMES = [
     "typecheck_ok",
+    "normalized_exact_match",
+    "signature_f1",
+    "logical_atom_f1",
+    "positive_test_recall",
+    "negative_test_rejection",
+    "behavioral_balanced_accuracy",
+    "soundness_status",
+    "completeness_status",
+    "verina_pass_at_1",
+    "evaluation_time_sec",
     "beq",
     "gted",
     "leanscorer",
@@ -28,6 +39,18 @@ LEAN_METRIC_NAMES = [
 ]
 
 SIGNAL_COVERAGE_GTED_THRESHOLD = 0.5
+FAST_METRIC_NAMES = [
+    "normalized_exact_match",
+    "signature_f1",
+    "logical_atom_f1",
+    "positive_test_recall",
+    "negative_test_rejection",
+    "behavioral_balanced_accuracy",
+    "soundness_status",
+    "completeness_status",
+    "verina_pass_at_1",
+    "evaluation_time_sec",
+]
 
 
 def _metric_timeout(env_name: str, requested: float, practical_minimum: float) -> float:
@@ -111,7 +134,12 @@ def compute_lean_metrics(
     skip_reason = "agent_error" if output.error else "empty_prediction" if not output.output.strip() else ""
     if skip_reason:
         typecheck = None if output.error else False
-        details = {name: _detail(False, skip_reason, {}) for name in ("beq", "gted", "leanscorer")}
+        unavailable_names = (
+            "positive_test_recall", "negative_test_rejection",
+            "behavioral_balanced_accuracy", "soundness_status",
+            "completeness_status", "verina_pass_at_1", "beq", "gted", "leanscorer",
+        )
+        details = {name: _detail(False, skip_reason, {}) for name in unavailable_names}
         details["signal_coverage_cell"] = _detail(
             False,
             skip_reason,
@@ -122,6 +150,16 @@ def compute_lean_metrics(
         )
         skipped_metrics = {
             "typecheck_ok": typecheck,
+            "normalized_exact_match": False,
+            "signature_f1": 0.0,
+            "logical_atom_f1": 0.0,
+            "positive_test_recall": None,
+            "negative_test_rejection": None,
+            "behavioral_balanced_accuracy": None,
+            "soundness_status": "unavailable",
+            "completeness_status": "unavailable",
+            "verina_pass_at_1": None,
+            "evaluation_time_sec": 0.0,
             "beq": None,
             "gted": None,
             "leanscorer": None,
@@ -144,6 +182,16 @@ def compute_lean_metrics(
         lean_workspace=lean_workspace,
     )
     metric_completed("typecheck_ok", prediction.compile_ok)
+    fast_metrics = compute_fast_metrics(
+        task,
+        output.output,
+        lean_workspace=lean_workspace,
+        timeout_sec=timeout_sec,
+    )
+    fast_details = fast_metrics.pop("metric_details")
+    for name in FAST_METRIC_NAMES:
+        metric_started(name)
+        metric_completed(name, fast_metrics[name])
     metric_started("beq")
     beq_command = configured_command(lean_beq_command, "VCG_LEAN_BEQ_COMMAND")
     if beq_command:
@@ -253,11 +301,13 @@ def compute_lean_metrics(
     metric_completed("signal_coverage_cell", signal_cell)
     return {
         "typecheck_ok": prediction.compile_ok,
+        **fast_metrics,
         "beq": beq_score,
         "gted": gted_score,
         "leanscorer": leanscorer_score,
         "signal_coverage_cell": signal_cell,
         "metric_details": {
+            **fast_details,
             "beq": _detail(beq_available, beq_reason, beq_metrics),
             "gted": _detail(gted_available, gted_reason, gted_metrics),
             "leanscorer": _detail(leanscorer_available, leanscorer_reason, leanscorer_metrics),
