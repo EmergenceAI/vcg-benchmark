@@ -144,8 +144,10 @@ def vertex_config() -> tuple[str, str, str]:
     return project, location, model
 
 
-def call_claude(task_input: str, *, stage: str = "specgen") -> str:
-    """Call Claude through Vertex rawPredict and return text content."""
+def call_claude_response(
+    task_input: str, *, stage: str = "specgen", max_tokens: int | None = None
+) -> dict[str, Any]:
+    """Call Claude through Vertex rawPredict and return text plus usage metadata."""
     project, location, model = vertex_config()
     url = (
         f"https://{location}-aiplatform.googleapis.com/v1/"
@@ -154,7 +156,7 @@ def call_claude(task_input: str, *, stage: str = "specgen") -> str:
     )
     payload = {
         "anthropic_version": "vertex-2023-10-16",
-        "max_tokens": int(_env("CLAUDE_VERTEX_MAX_TOKENS", "4096")),
+        "max_tokens": max_tokens or int(_env("CLAUDE_VERTEX_MAX_TOKENS", "4096")),
         "temperature": float(_env("CLAUDE_VERTEX_TEMPERATURE", "0")),
         "system": PROOFGEN_SYSTEM_PROMPT if stage == "proofgen" else SYSTEM_PROMPT,
         "messages": [
@@ -183,11 +185,23 @@ def call_claude(task_input: str, *, stage: str = "specgen") -> str:
             result = json.loads(response.read().decode("utf-8"))
     except urllib.error.HTTPError as exc:
         body = exc.read().decode("utf-8", errors="replace")
-        raise RuntimeError(f"Vertex HTTP {exc.code}: {body}") from exc
+        retry_after = exc.headers.get("Retry-After", "") if exc.headers else ""
+        suffix = f" retry_after_sec={retry_after}" if retry_after else ""
+        raise RuntimeError(f"Vertex HTTP {exc.code}:{suffix} {body}") from exc
 
     chunks = result.get("content", [])
     texts = [chunk.get("text", "") for chunk in chunks if isinstance(chunk, dict)]
-    return "\n".join(texts).strip()
+    return {
+        "text": "\n".join(texts).strip(),
+        "usage": result.get("usage", {}),
+        "stop_reason": result.get("stop_reason"),
+        "raw_provider_response": result,
+    }
+
+
+def call_claude(task_input: str, *, stage: str = "specgen") -> str:
+    """Compatibility wrapper returning only generated text."""
+    return str(call_claude_response(task_input, stage=stage)["text"])
 
 
 def main() -> int:
@@ -200,17 +214,34 @@ def main() -> int:
         stage = str(task.get("stage", "specgen")).strip().lower()
         if stage not in {"specgen", "proofgen"}:
             raise ValueError(f"unsupported benchmark stage {stage!r}")
-        output = call_claude(str(task.get("input", "")), stage=stage)
+        metadata = task.get("metadata")
+        requested_budget = (
+            metadata.get("_generation_max_tokens")
+            if isinstance(metadata, dict)
+            else None
+        )
+        response = call_claude_response(
+            str(task.get("input", "")),
+            stage=stage,
+            max_tokens=int(requested_budget) if requested_budget else None,
+        )
+        output = str(response["text"])
         if not output:
             raise RuntimeError("Vertex returned an empty artifact")
         print(
             json.dumps(
                 {
                     "output": output,
+                    "raw_output": json.dumps(response["raw_provider_response"]),
                     "metadata": {
                         "provider": "vertex-ai",
                         "model": vertex_config()[2],
                         "mode": f"one-pass-no-tools-lean-{stage}",
+                        "usage": response["usage"],
+                        "stop_reason": response["stop_reason"],
+                        "max_tokens": int(requested_budget) if requested_budget else int(
+                            _env("CLAUDE_VERTEX_MAX_TOKENS", "4096")
+                        ),
                     },
                 }
             )

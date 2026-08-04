@@ -36,7 +36,7 @@ def default_veriequiv_repo() -> Path | None:
     if env_path:
         path = Path(env_path).expanduser()
         return path if path.exists() else None
-    path = Path.cwd() / ".external-tools" / "VeriEquivBench"
+    path = Path(__file__).resolve().parents[5] / ".external-tools" / "VeriEquivBench"
     return path if (path / "metrics" / "equiv_reward.py").is_file() else None
 
 

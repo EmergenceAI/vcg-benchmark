@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Any
 
 from vcg_benchmark.datasets import load_tasks
-from vcg_benchmark.mathesis_adapter import run_mathesis_leanscorer
+from vcg_benchmark.metrics.lean.adapters.mathesis import run_mathesis_leanscorer
 from vcg_benchmark.reports import BenchmarkResult, write_reports
 
 

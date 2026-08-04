@@ -1,8 +1,8 @@
-"""Backend-aware SpecGen metric dispatch.
+"""Backend- and stage-aware metric dispatch.
 
 The rest of the harness calls `compute_metrics` once per result row. Backend
-specific logic stays in `dafny_metrics.py` and `lean_metrics.py`, while this
-module preserves the shared public API.
+and stage-specific implementations live in subpackages while this module
+preserves the shared public API.
 """
 
 from __future__ import annotations
@@ -10,12 +10,12 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any, Callable, Literal
 
-from .agents import AgentOutput
-from .dafny_metrics import DAFNY_METRIC_NAMES, compute_dafny_metrics
-from .lean_metrics import LEAN_METRIC_NAMES, compute_lean_metrics
-from .lean_proofgen_metrics import LEAN_PROOFGEN_METRIC_NAMES, compute_lean_proofgen_metrics
-from .metric_catalog import metric_catalog, metric_catalog_json
-from .tasks import SpecGenTask
+from ..agents import AgentOutput
+from ..tasks import SpecGenTask
+from .catalog import metric_catalog, metric_catalog_json
+from .dafny.specgen import DAFNY_METRIC_NAMES, compute_dafny_metrics
+from .lean.proofgen import LEAN_PROOFGEN_METRIC_NAMES, compute_lean_proofgen_metrics
+from .lean.specgen import LEAN_METRIC_NAMES, compute_lean_metrics
 
 Backend = Literal["dafny", "lean"]
 

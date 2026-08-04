@@ -13,9 +13,9 @@ import re
 import time
 from typing import Any
 
-from .agents import AgentOutput
-from .lean import analyze_lean, annotations, strip_markdown_fence
-from .tasks import SpecGenTask
+from ...agents import AgentOutput
+from ...lean import analyze_lean, annotations, strip_markdown_fence
+from ...tasks import SpecGenTask
 
 LEAN_PROOFGEN_METRIC_NAMES = [
     "proof_valid",

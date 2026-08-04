@@ -7,7 +7,7 @@ import json
 from pathlib import Path
 import sys
 
-from .leaninteract_adapter import _run_leaninteract_beq_plus_in_process
+from .leaninteract import _run_leaninteract_beq_plus_in_process
 
 
 def main() -> int:

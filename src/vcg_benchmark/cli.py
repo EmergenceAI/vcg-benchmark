@@ -7,6 +7,7 @@ audit mode, and then hand the actual work to `reports.py` and `metrics.py`.
 from __future__ import annotations
 
 import argparse
+import json
 from pathlib import Path
 import textwrap
 
@@ -15,6 +16,11 @@ from .dashboard import write_dashboard
 from .datasets import load_tasks
 from .metrics import compute_metrics, metric_catalog, metric_names
 from .reports import BenchmarkResult, run_benchmark, write_reports
+from .metrics.lean.profiles import (
+    DEFAULT_LEAN_SPECGEN_PROFILE,
+    LEAN_SPECGEN_COMMON_PROFILE,
+    LEAN_SPECGEN_FULL_PROFILE,
+)
 
 
 def _common_dataset_args(parser: argparse.ArgumentParser) -> None:
@@ -90,10 +96,30 @@ def cmd_run(args: argparse.Namespace) -> None:
         legacy_sequential=args.legacy_sequential,
         typecheck_workers=args.typecheck_workers,
         beq_workers=args.beq_workers,
+        gted_workers=args.gted_workers,
         gted_batch_size=args.gted_batch_size,
         show_progress=not args.no_progress,
+        metric_profile=(
+            LEAN_SPECGEN_COMMON_PROFILE
+            if args.common_metrics_only
+            else args.metric_profile
+        ),
+        generation_only=args.generation_only,
+        metrics_only=args.metrics_only,
+        allow_permanent_generation_failures=args.allow_permanent_generation_failures,
+        refresh_generation_cache=args.refresh_generation_cache,
     )
-    print(f"Ran {len(report.results)} task(s); output={report.run_dir}")
+    if args.generation_only:
+        summary = report.summary
+        print(
+            "Generation-only run: "
+            f"successful={summary.get('successful', 0)}/"
+            f"{summary.get('expected_row_count', 0)}, "
+            f"permanent_failures={summary.get('permanent_failures', 0)}; "
+            f"output={report.run_dir}"
+        )
+    else:
+        print(f"Ran {len(report.results)} task(s); output={report.run_dir}")
 
 
 def cmd_audit_dataset(args: argparse.Namespace) -> None:
@@ -201,6 +227,43 @@ def cmd_dashboard(args: argparse.Namespace) -> None:
     print(f"Wrote dashboard: {html_path}")
 
 
+def cmd_inspect_generation_cache(args: argparse.Namespace) -> None:
+    """Report cache status without invoking an agent or changing the store."""
+    manifest_path = args.run_dir / "generation-manifest.json"
+    generations_path = args.run_dir / "generations.jsonl"
+    attempts_path = args.run_dir / "generation-attempts.jsonl"
+    expected_ids: set[str] = set()
+    if manifest_path.is_file():
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        expected_ids = set(manifest.get("dataset", {}).get("task_ids", []))
+    successful: set[str] = set()
+    if generations_path.is_file():
+        for line in generations_path.read_text(encoding="utf-8").splitlines():
+            try:
+                row = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            if row.get("status") == "success":
+                successful.add(str(row.get("task_id", "")))
+    final_attempts: dict[str, str] = {}
+    if attempts_path.is_file():
+        for line in attempts_path.read_text(encoding="utf-8").splitlines():
+            try:
+                row = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            final_attempts[str(row.get("task_id", ""))] = str(row.get("status", ""))
+    payload = {
+        "expected": len(expected_ids),
+        "successful": len(successful),
+        "retryable": sum(status in {"retryable", "truncated"} for status in final_attempts.values()),
+        "permanent_failure": sum(status == "permanent_failure" for status in final_attempts.values()),
+        "authentication_failure": sum(status == "authentication_failure" for status in final_attempts.values()),
+        "missing": len(expected_ids - successful) if expected_ids else None,
+    }
+    print(json.dumps(payload, indent=2, sort_keys=True))
+
+
 def build_parser() -> argparse.ArgumentParser:
     """Build the CLI parser."""
     parser = argparse.ArgumentParser(prog="vcg-bench")
@@ -222,6 +285,39 @@ def build_parser() -> argparse.ArgumentParser:
         help="abort immediately when agent generation reports an authentication failure",
     )
     run.add_argument(
+        "--allow-permanent-generation-failures",
+        action="store_true",
+        help="explicitly continue metrics/reporting with cached permanent agent failures",
+    )
+    run.add_argument(
+        "--refresh",
+        dest="refresh_generation_cache",
+        action="store_true",
+        help="discard cached generations/checkpoints in --out-dir and regenerate",
+    )
+    run.add_argument(
+        "--common-metrics-only",
+        action="store_true",
+        help=argparse.SUPPRESS,
+    )
+    run.add_argument(
+        "--metric-profile",
+        choices=[LEAN_SPECGEN_COMMON_PROFILE, LEAN_SPECGEN_FULL_PROFILE],
+        default=DEFAULT_LEAN_SPECGEN_PROFILE,
+        help="named Lean SpecGen metric profile",
+    )
+    stages = run.add_mutually_exclusive_group()
+    stages.add_argument(
+        "--generation-only",
+        action="store_true",
+        help="cache agent outputs and stop before metric evaluation",
+    )
+    stages.add_argument(
+        "--metrics-only",
+        action="store_true",
+        help="require cached outputs and run metrics without invoking the agent",
+    )
+    run.add_argument(
         "--legacy-sequential",
         action="store_true",
         help="use the original row-by-row Lean SpecGen metric engine",
@@ -237,6 +333,12 @@ def build_parser() -> argparse.ArgumentParser:
         type=int,
         default=1,
         help="persistent LeanInteract servers for batched BEq+",
+    )
+    run.add_argument(
+        "--gted-workers",
+        type=int,
+        default=1,
+        help="parallel persistent GTED batch workers for Lean SpecGen",
     )
     run.add_argument(
         "--gted-batch-size",
@@ -262,6 +364,12 @@ def build_parser() -> argparse.ArgumentParser:
     dashboard.add_argument("--out-dir", type=Path, required=True)
     dashboard.add_argument("--title", default="SpecGen Metrics Dashboard")
     dashboard.set_defaults(func=cmd_dashboard)
+
+    inspect_cache = sub.add_parser(
+        "inspect-generation-cache", help="inspect a durable generation cache"
+    )
+    inspect_cache.add_argument("--run-dir", type=Path, required=True)
+    inspect_cache.set_defaults(func=cmd_inspect_generation_cache)
     return parser
 
 

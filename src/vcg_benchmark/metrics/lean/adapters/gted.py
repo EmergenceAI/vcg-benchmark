@@ -258,7 +258,7 @@ def default_gted_repo() -> Path | None:
     if env_path:
         path = Path(env_path).expanduser()
         return path if path.exists() else None
-    project_root = Path(__file__).resolve().parents[2]
+    project_root = Path(__file__).resolve().parents[5]
     path = project_root / ".external-tools" / "GTED"
     return path if (path / "main.py").is_file() else None
 
@@ -318,6 +318,42 @@ def _configure_gted_runtime(utils: Any) -> None:
     utils.NUM_SERVERS = int(os.environ.get("VCG_GTED_NUM_SERVERS", "2"))
 
 
+def _configure_gted_hover_timeouts(hover_module: Any) -> None:
+    """Raise hard-coded upstream LSP waits without modifying the GTED checkout."""
+    extractor = hover_module.HoverExtractor
+    if getattr(extractor, "_vcg_long_timeouts", False):
+        return
+    timeout_sec = float(os.environ.get("VCG_GTED_INTERNAL_TIMEOUT_SEC", "600"))
+    original_init = extractor.__init__
+    original_request = extractor._lsp_request_and_wait
+
+    class LongWaitEvent:
+        def __init__(self, event: Any) -> None:
+            self._event = event
+
+        def set(self) -> None:
+            self._event.set()
+
+        def clear(self) -> None:
+            self._event.clear()
+
+        def wait(self, timeout: float | None = None) -> bool:
+            return self._event.wait(timeout=max(timeout or 0.0, timeout_sec))
+
+    def init_with_long_waits(self: Any, *args: Any, **kwargs: Any) -> None:
+        original_init(self, *args, **kwargs)
+        self.diagnostics_event = LongWaitEvent(self.diagnostics_event)
+
+    def request_with_long_wait(
+        self: Any, request: dict[str, Any], timeout: float = 3.0
+    ) -> Any:
+        return original_request(self, request, timeout=max(timeout, timeout_sec))
+
+    extractor.__init__ = init_with_long_waits
+    extractor._lsp_request_and_wait = request_with_long_wait
+    extractor._vcg_long_timeouts = True
+
+
 def standardize_lean_with_gted(source: str) -> GTEDNormalizationResult:
     """Run GTED's official normalization stage on one Lean statement.
 
@@ -334,8 +370,14 @@ def standardize_lean_with_gted(source: str) -> GTEDNormalizationResult:
     try:
         with _import_context(repo):
             import utils  # type: ignore[import-not-found]
+            try:
+                import src.hover as hover_module  # type: ignore[import-not-found]
+            except ImportError:
+                hover_module = None
 
             _configure_gted_runtime(utils)
+            if hover_module is not None:
+                _configure_gted_hover_timeouts(hover_module)
             result = utils.syntax_standardization([projection.header], [projection.theorem])
     except Exception as exc:
         if isinstance(exc, IndexError) and "list index out of range" in str(exc):
@@ -372,9 +414,15 @@ def _run_gted_library_in_process(reference: str, prediction: str) -> GTEDResult:
     try:
         with _import_context(repo):
             import utils  # type: ignore[import-not-found]
+            try:
+                import src.hover as hover_module  # type: ignore[import-not-found]
+            except ImportError:
+                hover_module = None
             from src.opter import OPTSimilarer  # type: ignore[import-not-found]
 
             _configure_gted_runtime(utils)
+            if hover_module is not None:
+                _configure_gted_hover_timeouts(hover_module)
             normalized_reference, normalized_prediction = utils.syntax_standardization(
                 [reference_projection.header, prediction_projection.header],
                 [reference_projection.theorem, prediction_projection.theorem],
@@ -458,11 +506,13 @@ class GTEDBatchScorer:
         sys.path.insert(0, str(repo))
         os.chdir(repo)
         import utils  # type: ignore[import-not-found]
+        import src.hover as hover_module  # type: ignore[import-not-found]
         from src.hover import ExtractorPool, HoverProcessor, HoverRewriter  # type: ignore[import-not-found]
         from src.opter import OPTBuilder, OPTSimilarer  # type: ignore[import-not-found]
         from src.parser import Reorganizer  # type: ignore[import-not-found]
 
         _configure_gted_runtime(utils)
+        _configure_gted_hover_timeouts(hover_module)
         self._modules = {
             "processor": HoverProcessor(),
             "rewriter": HoverRewriter(),
@@ -614,7 +664,7 @@ def run_gted_library(reference: str, prediction: str, *, timeout_sec: float = 30
         return GTEDResult(False, {}, "missing_gted_repository")
     payload = json.dumps({"reference": reference, "prediction": prediction})
     proc = subprocess.Popen(
-        [sys.executable, "-m", "vcg_benchmark.gted_worker"],
+        [sys.executable, "-m", "vcg_benchmark.metrics.lean.adapters.gted_worker"],
         stdin=subprocess.PIPE,
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,

@@ -7,7 +7,7 @@ import tempfile
 from unittest import TestCase
 from unittest.mock import patch
 
-from vcg_benchmark.mathesis_adapter import LeanScorerResult
+from vcg_benchmark.metrics.lean.adapters.mathesis import LeanScorerResult
 
 
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "recompute_leanscorer.py"

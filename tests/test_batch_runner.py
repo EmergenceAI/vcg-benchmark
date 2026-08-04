@@ -7,18 +7,21 @@ import unittest
 from unittest.mock import patch
 
 from vcg_benchmark.agents import AgentOutput
-from vcg_benchmark.batch_metrics import (
+from vcg_benchmark.metrics.lean.batch import (
     BatchMetricItem,
     PersistentGTEDService,
     assemble_lean_metrics,
     evaluate_beq_batch,
+    evaluate_fast_batch,
+    evaluate_gted_batch,
 )
 from vcg_benchmark.batch_runner import (
-    IncompatibleCheckpointError,
+    _generation_identity,
+    _load_jsonl,
     run_batched_lean_specgen,
 )
-from vcg_benchmark.gted_adapter import GTEDResult
-from vcg_benchmark.leaninteract_adapter import BEqPlusResult
+from vcg_benchmark.metrics.lean.adapters.gted import GTEDResult
+from vcg_benchmark.metrics.lean.adapters.leaninteract import BEqPlusResult
 from vcg_benchmark.reports import AuthenticationError
 from vcg_benchmark.tasks import SpecGenTask
 
@@ -85,12 +88,100 @@ def run_args(tmp: str, tasks: list[SpecGenTask], agent: FakeAgent) -> dict[str, 
         "abort_on_auth_error": True,
         "typecheck_workers": 2,
         "beq_workers": 1,
+        "gted_workers": 1,
         "gted_batch_size": 4,
         "show_progress": False,
     }
 
 
 class BatchRunnerTests(unittest.TestCase):
+    def test_common_profile_error_schema_has_only_common_metrics(self) -> None:
+        item = BatchMetricItem(lean_task(1), AgentOutput("", error="agent failed"))
+        fast = evaluate_fast_batch(
+            [item],
+            workers=1,
+            timeout_sec=1,
+            lean_workspace=None,
+            include_verina=False,
+        )[item.task.task_id]
+        metrics = assemble_lean_metrics(
+            item,
+            {"value": None, "detail": None},
+            {"value": None, "detail": {"available": False, "reason": "agent_error", "raw": {}}},
+            {"value": None, "detail": {"available": False, "reason": "agent_error", "raw": {}}},
+            {"value": None, "detail": {"available": False, "reason": "excluded", "raw": {}}},
+            fast=fast,
+            common_metrics_only=True,
+        )
+        self.assertEqual(
+            set(metrics) - {"metric_details"},
+            {
+                "typecheck_ok",
+                "normalized_exact_match",
+                "signature_f1",
+                "logical_atom_f1",
+                "beq",
+                "gted",
+                "signal_coverage_cell",
+            },
+        )
+    def test_jsonl_loader_tolerates_incomplete_final_line(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "rows.jsonl"
+            path.write_text('{"task_id":"ok","value":1}\n{"task_id":', encoding="utf-8")
+            self.assertEqual(set(_load_jsonl(path)), {"ok"})
+
+    def test_generation_identity_changes_with_model_not_metric_workers(self) -> None:
+        agent = FakeAgent([])
+        with patch.dict(
+            "os.environ",
+            {"ANTHROPIC_DEFAULT_SONNET_MODEL": "model-a", "CLAUDE_VERTEX_MODEL": ""},
+            clear=False,
+        ):
+            first = _generation_identity(agent)
+        with patch.dict(
+            "os.environ",
+            {"ANTHROPIC_DEFAULT_SONNET_MODEL": "model-b", "CLAUDE_VERTEX_MODEL": ""},
+            clear=False,
+        ):
+            second = _generation_identity(agent)
+        self.assertNotEqual(first, second)
+
+    def test_transient_generation_retries_then_persists_success(self) -> None:
+        task = lean_task(1)
+        agent = FakeAgent(
+            [AgentOutput("", error="Vertex HTTP 503"), AgentOutput("def p : Prop := True")]
+        )
+        with tempfile.TemporaryDirectory() as tmp, patch(
+            "vcg_benchmark.batch_runner._retry_delays", return_value=[0.0]
+        ), patch("vcg_benchmark.batch_runner.time.sleep"):
+            args = run_args(tmp, [task], agent)
+            args["generation_only"] = True
+            run_batched_lean_specgen(**args)
+            rows = _load_jsonl(Path(tmp) / "generations.jsonl")
+            self.assertEqual(rows[task.task_id]["status"], "success")
+            self.assertEqual(agent.calls, 2)
+
+    def test_permanent_failure_is_not_cached_and_is_retried_next_run(self) -> None:
+        task = lean_task(1)
+        with tempfile.TemporaryDirectory() as tmp:
+            failed = FakeAgent([AgentOutput("", error="invalid response")])
+            args = run_args(tmp, [task], failed)
+            args["generation_only"] = True
+            args["allow_permanent_generation_failures"] = True
+            run_batched_lean_specgen(**args)
+            self.assertFalse((Path(tmp) / "generations.jsonl").exists())
+
+            recovered = FakeAgent([AgentOutput("def p : Prop := True")])
+            retry_args = run_args(tmp, [task], recovered)
+            retry_args["generation_only"] = True
+            run_batched_lean_specgen(**retry_args)
+            self.assertEqual(recovered.calls, 1)
+            self.assertEqual(
+                _load_jsonl(Path(tmp) / "generations.jsonl")[task.task_id]["status"],
+                "success",
+            )
+
     def test_checkpoint_resume_skips_completed_generation_and_metrics(self) -> None:
         tasks = [lean_task(1), lean_task(2)]
         agent = FakeAgent([AgentOutput("p1"), AgentOutput("p2")])
@@ -134,19 +225,45 @@ class BatchRunnerTests(unittest.TestCase):
             self.assertEqual(gted.call_count, 1)
             self.assertEqual(leanscorer.call_count, 1)
 
-    def test_incompatible_manifest_fails_without_overwriting(self) -> None:
+    def test_refresh_discards_generation_and_metric_checkpoints(self) -> None:
+        tasks = [lean_task(1)]
+        with tempfile.TemporaryDirectory() as tmp, (
+            patch(
+                "vcg_benchmark.batch_runner.evaluate_typecheck_batch",
+                side_effect=lambda items, **_: metric_records(items, True, detail=False),
+            )
+        ), patch(
+            "vcg_benchmark.batch_runner.evaluate_beq_batch",
+            side_effect=lambda items, **_: metric_records(items, 0.0),
+        ), patch(
+            "vcg_benchmark.batch_runner.evaluate_gted_batch",
+            side_effect=lambda items, **_: metric_records(items, 0.75),
+        ):
+            first = FakeAgent([AgentOutput("p1")])
+            run_batched_lean_specgen(**run_args(tmp, tasks, first))
+            refreshed = FakeAgent([AgentOutput("p2")])
+            args = run_args(tmp, tasks, refreshed)
+            args["refresh_generation_cache"] = True
+            run_batched_lean_specgen(**args)
+            self.assertEqual(first.calls, 1)
+            self.assertEqual(refreshed.calls, 1)
+            self.assertEqual(_load_jsonl(Path(tmp) / "generations.jsonl")["lean-1"]["output"], "p2")
+
+    def test_changed_generation_identity_supersedes_manifest_without_reusing_cache(self) -> None:
         tasks = [lean_task(1)]
         agent = FakeAgent([AgentOutput("p1")])
         with tempfile.TemporaryDirectory() as tmp:
-            checkpoint = Path(tmp) / ".checkpoints"
-            checkpoint.mkdir()
-            manifest = checkpoint / "manifest.json"
+            manifest = Path(tmp) / "generation-manifest.json"
             manifest.write_text('{"schema_version": 999}\n', encoding="utf-8")
-            original = manifest.read_text(encoding="utf-8")
-            with self.assertRaises(IncompatibleCheckpointError):
-                run_batched_lean_specgen(**run_args(tmp, tasks, agent))
-            self.assertEqual(manifest.read_text(encoding="utf-8"), original)
-            self.assertEqual(agent.calls, 0)
+            args = run_args(tmp, tasks, agent)
+            args["generation_only"] = True
+            run_batched_lean_specgen(**args)
+            self.assertNotEqual(
+                json.loads(manifest.read_text(encoding="utf-8")),
+                {"schema_version": 999},
+            )
+            self.assertTrue((Path(tmp) / "generation-manifest-history.jsonl").is_file())
+            self.assertEqual(agent.calls, 1)
 
     def test_authentication_abort_preserves_prior_generation_checkpoint(self) -> None:
         tasks = [lean_task(1), lean_task(2)]
@@ -162,11 +279,11 @@ class BatchRunnerTests(unittest.TestCase):
             rows = [
                 json.loads(line)
                 for line in (
-                    Path(tmp) / ".checkpoints" / "generation.jsonl"
+                    Path(tmp) / "generations.jsonl"
                 ).read_text(encoding="utf-8").splitlines()
             ]
             self.assertEqual([row["task_id"] for row in rows], ["lean-1"])
-            self.assertFalse((Path(tmp) / ".checkpoints" / "typecheck.jsonl").exists())
+            self.assertFalse(any((Path(tmp) / ".checkpoints").glob("*/typecheck-*.jsonl")))
 
     def test_resume_after_metric_phase_does_not_repeat_completed_phase(self) -> None:
         tasks = [lean_task(1)]
@@ -184,7 +301,10 @@ class BatchRunnerTests(unittest.TestCase):
             ):
                 with self.assertRaisesRegex(RuntimeError, "interrupted"):
                     run_batched_lean_specgen(**run_args(tmp, tasks, agent))
-            self.assertTrue((Path(tmp) / ".checkpoints" / "typecheck.jsonl").is_file())
+            self.assertEqual(
+                len(list((Path(tmp) / ".checkpoints").glob("*/typecheck-*.jsonl"))),
+                1,
+            )
 
             with (
                 patch(
@@ -241,10 +361,10 @@ class BatchRunnerTests(unittest.TestCase):
 
         with (
             patch(
-                "vcg_benchmark.batch_metrics.default_leaninteract_repo",
+                "vcg_benchmark.metrics.lean.batch.default_leaninteract_repo",
                 return_value=Path("/repo"),
             ),
-            patch("vcg_benchmark.batch_metrics.PersistentBEqPlusScorer", FakeScorer),
+            patch("vcg_benchmark.metrics.lean.batch.PersistentBEqPlusScorer", FakeScorer),
         ):
             results = evaluate_beq_batch(
                 items,
@@ -305,6 +425,52 @@ class BatchRunnerTests(unittest.TestCase):
         self.assertTrue(by_id["lean-0"].available)
         self.assertEqual(by_id["lean-1"].reason, "timeout_after_5_sec")
         self.assertTrue(by_id["lean-2"].available)
+
+    def test_gted_batch_uses_multiple_persistent_workers(self) -> None:
+        items = [
+            BatchMetricItem(lean_task(index), AgentOutput(f"prediction-{index}"))
+            for index in range(4)
+        ]
+
+        class FakeService:
+            entered = 0
+
+            def __init__(self, **_: object) -> None:
+                pass
+
+            def __enter__(self):
+                type(self).entered += 1
+                return self
+
+            def __exit__(self, *_: object) -> None:
+                pass
+
+            def score_with_isolation(self, chunk):
+                return [
+                    (item, GTEDResult(True, {"similarity": 0.75}, ""))
+                    for item in chunk
+                ]
+
+        with (
+            patch(
+                "vcg_benchmark.metrics.lean.batch.default_gted_repo",
+                return_value=Path("/repo"),
+            ),
+            patch(
+                "vcg_benchmark.metrics.lean.batch.PersistentGTEDService",
+                FakeService,
+            ),
+        ):
+            results = evaluate_gted_batch(
+                items,
+                batch_size=1,
+                workers=2,
+                timeout_sec=100,
+            )
+
+        self.assertEqual(FakeService.entered, 2)
+        self.assertEqual(len(results), 4)
+        self.assertTrue(all(record["value"] == 0.75 for record in results.values()))
 
 
 if __name__ == "__main__":

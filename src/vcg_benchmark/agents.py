@@ -22,6 +22,7 @@ class AgentOutput:
 
     output: str
     raw_output: str = ""
+    provider_response: dict[str, Any] | list[Any] | None = None
     metadata: dict[str, Any] = field(default_factory=dict)
     error: str = ""
     latency_sec: float = 0.0
@@ -86,6 +87,7 @@ class SubprocessAgent:
         return AgentOutput(
             output=str(payload.get("output", "")),
             raw_output=str(payload.get("raw_output", raw)),
+            provider_response=payload.get("provider_response"),
             metadata=metadata,
             error=str(payload.get("error", "")),
             latency_sec=latency,
