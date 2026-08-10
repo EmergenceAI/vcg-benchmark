@@ -31,6 +31,39 @@ METRIC_DIRECTIONS.update(
 )
 
 
+_KNOWN_AGENT_PRESENTATION = {
+    "claude-vertex": (
+        "Claude",
+        "Single-pass prompted Claude baseline over Vertex AI. It has no retrieval or verifier-guided refinement; the harness retries only transient transport/provider failures.",
+    ),
+    "leanaide": (
+        "LeanAide",
+        "LeanAide translation pipeline using its translate_def endpoint, endpoint-specific normalization, and candidate selection. Its specialized Lean translation machinery can help syntax and signature fidelity, while extra pipeline constraints can narrow outputs.",
+    ),
+    "verina-upstream-vertex": (
+        "VERINA",
+        "Upstream VERINA DSPy SpecGen with the benchmark authors' published demonstrations, structured pre/postcondition fields, cleaners, and Lean renderer. Few-shot task structure may improve behavioral alignment; generation remains verifier-independent.",
+    ),
+    "clever-upstream-on-verina": (
+        "CLEVER",
+        "Upstream CLEVER SpecGeneratorTool with its published system and few-shot prompts, connected to VERINA through a signature adapter. Its specification-focused examples may improve logical structure, while cross-dataset adaptation can introduce mismatch.",
+    ),
+}
+
+
+def _agent_presentation(name: str) -> tuple[str, str]:
+    """Return a compact plot label and evidence-safe architectural description."""
+    normalized = name.strip().lower()
+    if normalized in _KNOWN_AGENT_PRESENTATION:
+        return _KNOWN_AGENT_PRESENTATION[normalized]
+    words = [word for word in name.replace("_", "-").split("-") if word]
+    abbreviation = "".join(word[0].upper() for word in words[:5]) or "Agent"
+    return (
+        abbreviation,
+        "Benchmark agent. No architecture-specific description is registered in this dashboard build.",
+    )
+
+
 def _result_path(path: Path) -> Path:
     """Accept either a run directory or a direct `results.jsonl` path."""
     if path.is_dir():
@@ -99,6 +132,7 @@ def build_dashboard_payload(rows: list[dict[str, Any]]) -> dict[str, Any]:
     )
     metric_names_seen: set[str] = set()
     agent_names: set[str] = set()
+    agent_runtime: dict[str, dict[str, Any]] = {}
     groups: dict[str, dict[str, Any]] = {}
     for row in rows:
         agent = row.get("agent") or {}
@@ -157,6 +191,14 @@ def build_dashboard_payload(rows: list[dict[str, Any]]) -> dict[str, Any]:
             group["invalid_references"] += invalid_reference
         agent_name = str(agent.get("name", "") or "unnamed-agent")
         agent_names.add(agent_name)
+        runtime = agent_runtime.setdefault(
+            agent_name,
+            {
+                "model": str(agent.get("model", "") or ""),
+                "generation_retries": 0,
+            },
+        )
+        runtime["generation_retries"] += int(agent.get("generation_retry_count", 0) or 0)
         for name, raw_value in (row.get("metrics") or {}).items():
             # Nested dictionaries are diagnostic detail payloads; only scalar
             # top-level metrics are plotted.
@@ -209,8 +251,27 @@ def build_dashboard_payload(rows: list[dict[str, Any]]) -> dict[str, Any]:
         public_group = {key: value for key, value in group.items() if key != "_metric_values"}
         public_groups.append(public_group)
         table_rows.append({**public_group, "metrics": metric_summary})
+    agents = []
+    abbreviations: dict[str, int] = {}
+    for name in sorted(agent_names):
+        abbreviation, description = _agent_presentation(name)
+        abbreviations[abbreviation] = abbreviations.get(abbreviation, 0) + 1
+        suffix = abbreviations[abbreviation]
+        if suffix > 1:
+            abbreviation = f"{abbreviation}{suffix}"
+        runtime = agent_runtime[name]
+        agents.append(
+            {
+                "name": name,
+                "abbreviation": abbreviation,
+                "description": description,
+                "model": runtime["model"],
+                "generation_retries": runtime["generation_retries"],
+            }
+        )
     return {
         "row_count": len(rows),
+        "agents": agents,
         "groups": public_groups,
         "metrics": metrics,
         "table_columns": table_columns,
@@ -641,7 +702,7 @@ def _html_grid_template(payload: dict[str, Any], title: str) -> str:
       grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
       gap: 10px;
     }}
-    .summary div, .toolbar, .card, .groups {{
+    .summary div, .toolbar, .card, .groups, .agent-key {{
       background: var(--panel);
       border: 1px solid var(--line);
       border-radius: 8px;
@@ -657,6 +718,43 @@ def _html_grid_template(payload: dict[str, Any], title: str) -> str:
     .summary span {{
       color: var(--muted);
       font-size: 12px;
+    }}
+    .agent-key {{
+      padding: 12px 14px;
+    }}
+    .agent-key h2 {{
+      margin: 0 0 10px;
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+    }}
+    .agent-key-grid {{
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 10px 16px;
+    }}
+    .agent-key-item {{
+      display: grid;
+      grid-template-columns: 13px 1fr;
+      gap: 8px;
+      align-items: start;
+    }}
+    .agent-swatch {{
+      width: 11px;
+      height: 11px;
+      border-radius: 3px;
+      margin-top: 3px;
+    }}
+    .agent-key-title {{
+      font-size: 12px;
+      font-weight: 750;
+    }}
+    .agent-key-description {{
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 1.4;
+      margin-top: 2px;
     }}
     .toolbar {{
       display: flex;
@@ -729,19 +827,11 @@ def _html_grid_template(payload: dict[str, Any], title: str) -> str:
       font-size: 9px;
     }}
     .violin {{
-      fill: var(--accent-soft);
-      stroke: var(--accent);
       stroke-width: 1.2;
     }}
-    .violin.agent-1 {{
-      fill: var(--accent-soft-2);
-      stroke: var(--accent-2);
-    }}
     .point {{
-      fill: var(--accent);
       opacity: 0.38;
     }}
-    .point.agent-1 {{ fill: var(--accent-2); }}
     .median {{
       stroke: var(--median);
       stroke-width: 2;
@@ -814,16 +904,14 @@ def _html_grid_template(payload: dict[str, Any], title: str) -> str:
       color: var(--muted);
       font-size: 10px;
     }}
-    .legend-item::before {{
+    .legend-swatch {{
       content: "";
       display: inline-block;
       width: 8px;
       height: 8px;
       border-radius: 2px;
       margin-right: 4px;
-      background: var(--accent);
     }}
-    .legend-item.agent-1::before {{ background: var(--accent-2); }}
     .percentage-grid {{
       min-height: 152px;
       display: grid;
@@ -838,9 +926,7 @@ def _html_grid_template(payload: dict[str, Any], title: str) -> str:
       text-align: center;
       border: 1px solid var(--line);
       border-radius: 7px;
-      background: var(--accent-soft);
     }}
-    .percentage.agent-1 {{ background: var(--accent-soft-2); }}
     .percentage strong {{
       font-size: 30px;
       line-height: 1;
@@ -872,6 +958,10 @@ def _html_grid_template(payload: dict[str, Any], title: str) -> str:
       <div><strong id="metric-count">0</strong><span>visible metrics</span></div>
       <div><strong id="group-count">0</strong><span>agent/source groups</span></div>
       <div><strong id="shown-count">0</strong><span>rendered cards</span></div>
+    </section>
+    <section class="agent-key" aria-label="Agent legend">
+      <h2>Agents</h2>
+      <div id="agent-key-grid" class="agent-key-grid"></div>
     </section>
     <nav class="tabs" aria-label="Dashboard views">
       <button class="tab-button active" type="button" data-tab="charts-panel">Charts</button>
@@ -923,9 +1013,42 @@ def _html_grid_template(payload: dict[str, Any], title: str) -> str:
     const searchInput = document.getElementById('metric-search');
     const minCount = document.getElementById('min-count');
     const grid = document.getElementById('metrics-grid');
+    const agentByName = new Map(payload.agents.map((agent, index) => [agent.name, {{...agent, index}}]));
+    const colorWheel = [
+      {{stroke: '#2563eb', fill: '#dbeafe'}},
+      {{stroke: '#dc2626', fill: '#fee2e2'}},
+      {{stroke: '#059669', fill: '#d1fae5'}},
+      {{stroke: '#7c3aed', fill: '#ede9fe'}},
+      {{stroke: '#d97706', fill: '#fef3c7'}},
+      {{stroke: '#0891b2', fill: '#cffafe'}},
+      {{stroke: '#db2777', fill: '#fce7f3'}},
+      {{stroke: '#65a30d', fill: '#ecfccb'}},
+    ];
+
+    function agentInfo(name) {{
+      return agentByName.get(name) || {{name, abbreviation: name, description: '', index: 0}};
+    }}
+
+    function agentColor(name) {{
+      return colorWheel[agentInfo(name).index % colorWheel.length];
+    }}
 
     document.getElementById('row-count').textContent = payload.row_count;
     document.getElementById('group-count').textContent = payload.groups.length;
+    document.getElementById('agent-key-grid').innerHTML = payload.agents.map(agent => {{
+      const color = agentColor(agent.name);
+      const operational = [
+        agent.model ? `Model: ${{agent.model}}` : '',
+        `Observed generation retries: ${{agent.generation_retries}}`,
+      ].filter(Boolean).join(' · ');
+      return `<div class="agent-key-item">
+        <span class="agent-swatch" style="background:${{color.stroke}}"></span>
+        <div>
+          <div class="agent-key-title">${{escapeHtml(agent.abbreviation)}} — ${{escapeHtml(agent.name)}}</div>
+          <div class="agent-key-description">${{escapeHtml(agent.description)}} ${{escapeHtml(operational)}}</div>
+        </div>
+      </div>`;
+    }}).join('');
 
     document.getElementById('groups-body').innerHTML = payload.groups.map(group => `
       <tr>
@@ -1019,12 +1142,14 @@ def _html_grid_template(payload: dict[str, Any], title: str) -> str:
     }}
 
     function drawPercentages(series) {{
-      return `<div class="percentage-grid">${{series.map((item, i) => `
-        <div class="percentage agent-${{i}}">
+      return `<div class="percentage-grid">${{series.map(item => {{
+        const color = agentColor(item.agent);
+        return `
+        <div class="percentage" style="background:${{color.fill}};border-color:${{color.stroke}}">
           <strong>${{percentageValue(item.values)}}</strong>
-          <span>${{escapeHtml(item.agent)}} · n=${{item.values.length}}</span>
-        </div>
-      `).join('')}}</div>`;
+          <span>${{escapeHtml(agentInfo(item.agent).abbreviation)}} · n=${{item.values.length}}</span>
+        </div>`;
+      }}).join('')}}</div>`;
     }}
 
     function directionArrow(metric) {{
@@ -1086,15 +1211,16 @@ def _html_grid_template(payload: dict[str, Any], title: str) -> str:
         const right = densities.map(([value, d]) => `${{center + d / maxDensity * maxHalfWidth}},${{y(value)}}`).join(' ');
         const left = densities.slice().reverse().map(([value, d]) => `${{center - d / maxDensity * maxHalfWidth}},${{y(value)}}`).join(' ');
         const med = quantile(values, 0.5);
+        const color = agentColor(item.agent);
         const points = values.slice(0, 40).map((value, i) => {{
           const jitter = ((i * 47) % 101) / 100 - 0.5;
-          return `<circle class="point agent-${{seriesIndex}}" cx="${{center + jitter * maxHalfWidth * 1.6}}" cy="${{y(value)}}" r="1.4" />`;
+          return `<circle class="point" style="fill:${{color.stroke}}" cx="${{center + jitter * maxHalfWidth * 1.6}}" cy="${{y(value)}}" r="1.4" />`;
         }}).join('');
         return `
-          <polygon class="violin agent-${{seriesIndex}}" points="${{right}} ${{left}}" />
+          <polygon class="violin" style="fill:${{color.fill}};stroke:${{color.stroke}}" points="${{right}} ${{left}}" />
           <line class="median" x1="${{center - maxHalfWidth * 0.72}}" y1="${{y(med)}}" x2="${{center + maxHalfWidth * 0.72}}" y2="${{y(med)}}" />
           ${{points}}
-          <text class="tick-label" x="${{center}}" y="${{height - 8}}" text-anchor="middle">${{escapeHtml(item.agent)}}</text>
+          <text class="tick-label" x="${{center}}" y="${{height - 8}}" text-anchor="middle">${{escapeHtml(agentInfo(item.agent).abbreviation)}}</text>
         `;
       }}).join('');
       return `<svg viewBox="0 0 ${{width}} ${{height}}">
@@ -1127,9 +1253,10 @@ def _html_grid_template(payload: dict[str, Any], title: str) -> str:
           : drawViolinSvg(numericSeries);
         const footer = metric.type === 'boolean'
           ? ''
-          : `<div class="legend">${{numericSeries.map((item, i) =>
-              `<span class="legend-item agent-${{i}}">${{escapeHtml(item.agent)}} μ=${{mean(item.values)}} · n=${{item.values.length}}</span>`
-            ).join('')}}</div>`;
+          : `<div class="legend">${{numericSeries.map(item => {{
+              const color = agentColor(item.agent);
+              return `<span class="legend-item"><span class="legend-swatch" style="background:${{color.stroke}}"></span>${{escapeHtml(agentInfo(item.agent).abbreviation)}} μ=${{mean(item.values)}} · n=${{item.values.length}}</span>`;
+            }}).join('')}}</div>`;
         return `<article class="card">
           <div>
             <h2 title="${{escapeHtml(metric.name)}}">${{escapeHtml(metric.name)}} ${{directionArrow(metric)}}</h2>
