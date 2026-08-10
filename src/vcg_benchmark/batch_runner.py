@@ -13,6 +13,7 @@ from pathlib import Path
 import shutil
 import random
 import re
+import sys
 import threading
 import time
 from typing import Any
@@ -111,6 +112,57 @@ def _compact_jsonl(path: Path) -> None:
 
 def _detail_placeholder(reason: str) -> dict[str, Any]:
     return {"available": False, "reason": reason, "raw": {}}
+
+
+_INTENTIONAL_UNAVAILABLE_REASONS = {
+    "disabled_by_configuration",
+    "excluded_by_metric_profile",
+}
+
+
+def _warn_unavailable_metrics(
+    task_id: str,
+    *,
+    typecheck: dict[str, Any],
+    fast: dict[str, Any],
+    beq: dict[str, Any],
+    gted: dict[str, Any],
+    leanscorer: dict[str, Any],
+) -> None:
+    """Print one clean warning per row/reason for metrics that were unavailable."""
+    failures: dict[str, list[str]] = {}
+
+    def add(name: str, record: dict[str, Any]) -> None:
+        detail = record.get("detail")
+        if record.get("value") is not None:
+            return
+        reason = detail.get("reason", "") if isinstance(detail, dict) else ""
+        reason = str(reason or "unknown_failure")
+        if reason in _INTENTIONAL_UNAVAILABLE_REASONS:
+            return
+        failures.setdefault(reason, []).append(name)
+
+    add("typecheck_ok", typecheck)
+    add("beq", beq)
+    add("gted", gted)
+    add("leanscorer", leanscorer)
+
+    fast_values = fast.get("value") if isinstance(fast.get("value"), dict) else {}
+    fast_details = fast.get("detail") if isinstance(fast.get("detail"), dict) else {}
+    for name, detail in fast_details.items():
+        if name.startswith("_") or not isinstance(detail, dict):
+            continue
+        if detail.get("available") is False and fast_values.get(name) in (None, "unavailable"):
+            reason = str(detail.get("reason") or "unknown_failure")
+            if reason not in _INTENTIONAL_UNAVAILABLE_REASONS:
+                failures.setdefault(reason, []).append(name)
+
+    for reason, names in failures.items():
+        metric_names = ",".join(sorted(set(names)))
+        tqdm.write(
+            f"WARNING: row_id={task_id} metric(s)={metric_names} unavailable: {reason}",
+            file=sys.stderr,
+        )
 
 
 def _metric_timeout(env_name: str, requested: float, minimum: float) -> float:
@@ -310,6 +362,8 @@ def _manifest(
     source_datasets: set[str] | None,
     timeout_sec: float,
     lean_workspace: Path | None,
+    disable_beq: bool,
+    disable_gted: bool,
     disable_leanscorer: bool,
     abort_on_auth_error: bool,
     typecheck_workers: int,
@@ -339,6 +393,8 @@ def _manifest(
         "metrics": {
             "timeout_sec": timeout_sec,
             "lean_workspace": str(lean_workspace.resolve()) if lean_workspace else None,
+            "disable_beq": disable_beq,
+            "disable_gted": disable_gted,
             "disable_leanscorer": disable_leanscorer,
             "abort_on_auth_error": abort_on_auth_error,
             "typecheck_workers": typecheck_workers,
@@ -414,6 +470,8 @@ def run_batched_lean_specgen(
     source_datasets: set[str] | None,
     timeout_sec: float,
     lean_workspace: Path | None,
+    disable_beq: bool,
+    disable_gted: bool,
     disable_leanscorer: bool,
     abort_on_auth_error: bool,
     typecheck_workers: int,
@@ -440,6 +498,8 @@ def run_batched_lean_specgen(
         source_datasets=source_datasets,
         timeout_sec=timeout_sec,
         lean_workspace=lean_workspace,
+        disable_beq=disable_beq,
+        disable_gted=disable_gted,
         disable_leanscorer=disable_leanscorer,
         abort_on_auth_error=abort_on_auth_error,
         typecheck_workers=typecheck_workers,
@@ -592,8 +652,8 @@ def run_batched_lean_specgen(
     metric_fingerprints = {
         "typecheck": _stable_hash([implementation_hashes["typecheck"], MATHLIB_CONTEXT_FINGERPRINT])[:12],
         "fast": _stable_hash([implementation_hashes["fast"], metric_profile])[:12],
-        "beq": implementation_hashes["beq"][:12],
-        "gted": implementation_hashes["gted"][:12],
+        "beq": _stable_hash([implementation_hashes["beq"], disable_beq])[:12],
+        "gted": _stable_hash([implementation_hashes["gted"], disable_gted])[:12],
         "leanscorer": _stable_hash([implementation_hashes["leanscorer"], disable_leanscorer])[:12],
     }
     metric_paths = {
@@ -611,6 +671,79 @@ def run_batched_lean_specgen(
     gted = _load_jsonl(gted_path)
     leanscorer = _load_jsonl(leanscorer_path)
     checkpoint_lock = threading.Lock()
+
+    pending = {"value": None, "detail": _detail_placeholder("pending_metric_phase")}
+    pending_fast_names = [
+        "normalized_exact_match", "signature_f1", "logical_atom_f1",
+    ]
+    if not common_metrics_only:
+        pending_fast_names.extend(
+            [
+                "positive_test_recall", "negative_test_rejection",
+                "behavioral_balanced_accuracy", "soundness_status",
+                "completeness_status", "verina_pass_at_1",
+            ]
+        )
+    pending_fast = {
+        "value": {name: None for name in pending_fast_names},
+        "detail": {
+            name: _detail_placeholder("pending_metric_phase")
+            for name in pending_fast_names
+        },
+    }
+
+    def build_results(completed_phase: str) -> list[BenchmarkResult]:
+        """Assemble a dashboard-safe snapshot, including pending metric phases."""
+        snapshot: list[BenchmarkResult] = []
+        for item in items:
+            task_id = item.task.task_id
+            metrics = assemble_lean_metrics(
+                item,
+                typecheck.get(task_id, pending),
+                beq.get(task_id, pending),
+                gted.get(task_id, pending),
+                leanscorer.get(task_id, pending),
+                fast=fast.get(task_id, pending_fast),
+                lean_workspace=lean_workspace,
+                timeout_sec=timeout_sec,
+                common_metrics_only=common_metrics_only,
+            )
+            snapshot.append(
+                BenchmarkResult(
+                    task_id=task_id,
+                    stage=item.task.stage,
+                    backend=item.task.backend,
+                    language=item.task.language,
+                    source_dataset=item.task.source_dataset,
+                    source_split=item.task.source_split,
+                    source_id=item.task.source_id,
+                    task_family_id=item.task.task_family_id,
+                    prediction=item.output.output,
+                    reference=item.task.reference,
+                    metrics=metrics,
+                    agent={
+                        "name": agent.name,
+                        "version": agent.version,
+                        "metric_profile": metric_profile,
+                        "metric_report_phase": completed_phase,
+                        "generation_identity": generation_identity,
+                        "generation_identity_fingerprint": _stable_hash(generation_identity),
+                        "evaluation_context": "import Mathlib",
+                        "evaluation_context_fingerprint": MATHLIB_CONTEXT_FINGERPRINT,
+                        "metric_manifest_fingerprint": _stable_hash(metric_manifest),
+                        "metric_fingerprints": metric_fingerprints,
+                        **item.output.metadata,
+                    },
+                    raw_output=item.output.raw_output,
+                    provider_response=item.output.provider_response,
+                    error=item.output.error,
+                    latency_sec=item.output.latency_sec,
+                )
+            )
+        return snapshot
+
+    def publish_results(completed_phase: str) -> None:
+        write_reports(build_results(completed_phase), out_dir)
 
     def persist_metric(name: str):
         path = metric_paths[name]
@@ -643,6 +776,7 @@ def run_batched_lean_specgen(
             if task_id not in persisted_ids:
                 persist_metric("typecheck")(task_id, record)
         typecheck.update({task_id: {"task_id": task_id, **record} for task_id, record in new.items()})
+    publish_results("typecheck")
 
     missing = []
     for item in items:
@@ -671,8 +805,17 @@ def run_batched_lean_specgen(
             if task_id not in persisted_ids:
                 persist_metric("fast")(task_id, record)
         fast.update({task_id: {"task_id": task_id, **record} for task_id, record in new.items()})
+    publish_results("fast_verina")
 
-    missing = [
+    if disable_beq:
+        beq = {
+            item.task.task_id: {
+                "value": None,
+                "detail": _detail_placeholder("disabled_by_configuration"),
+            }
+            for item in items
+        }
+    missing = [] if disable_beq else [
         item for item in items
         if item.task.task_id not in beq or beq[item.task.task_id].get("value") is None
     ]
@@ -693,8 +836,17 @@ def run_batched_lean_specgen(
             if task_id not in persisted_ids:
                 persist_metric("beq")(task_id, record)
         beq.update({task_id: {"task_id": task_id, **record} for task_id, record in new.items()})
+    publish_results("beq")
 
-    missing = [
+    if disable_gted:
+        gted = {
+            item.task.task_id: {
+                "value": None,
+                "detail": _detail_placeholder("disabled_by_configuration"),
+            }
+            for item in items
+        }
+    missing = [] if disable_gted else [
         item for item in items
         if item.task.task_id not in gted or gted[item.task.task_id].get("value") is None
     ]
@@ -721,6 +873,7 @@ def run_batched_lean_specgen(
             if task_id not in persisted_ids:
                 persist_metric("gted")(task_id, record)
         gted.update({task_id: {"task_id": task_id, **record} for task_id, record in new.items()})
+    publish_results("gted")
 
     missing = [] if common_metrics_only else [
         item for item in items
@@ -751,52 +904,20 @@ def run_batched_lean_specgen(
             }
             for item in items
         }
+    publish_results("leanscorer" if not common_metrics_only else "complete")
 
-    results: list[BenchmarkResult] = []
     for item in items:
         task_id = item.task.task_id
-        metrics = assemble_lean_metrics(
-            item,
-            typecheck[task_id],
-            beq[task_id],
-            gted[task_id],
-            leanscorer[task_id],
+        _warn_unavailable_metrics(
+            task_id,
+            typecheck=typecheck[task_id],
             fast=fast[task_id],
-            lean_workspace=lean_workspace,
-            timeout_sec=timeout_sec,
-            common_metrics_only=common_metrics_only,
+            beq=beq[task_id],
+            gted=gted[task_id],
+            leanscorer=leanscorer[task_id],
         )
-        results.append(
-            BenchmarkResult(
-                task_id=task_id,
-                stage=item.task.stage,
-                backend=item.task.backend,
-                language=item.task.language,
-                source_dataset=item.task.source_dataset,
-                source_split=item.task.source_split,
-                source_id=item.task.source_id,
-                task_family_id=item.task.task_family_id,
-                prediction=item.output.output,
-                reference=item.task.reference,
-                metrics=metrics,
-                agent={
-                    "name": agent.name,
-                    "version": agent.version,
-                    "metric_profile": metric_profile,
-                    "generation_identity": generation_identity,
-                    "generation_identity_fingerprint": _stable_hash(generation_identity),
-                    "evaluation_context": "import Mathlib",
-                    "evaluation_context_fingerprint": MATHLIB_CONTEXT_FINGERPRINT,
-                    "metric_manifest_fingerprint": _stable_hash(metric_manifest),
-                    "metric_fingerprints": metric_fingerprints,
-                    **item.output.metadata,
-                },
-                raw_output=item.output.raw_output,
-                provider_response=item.output.provider_response,
-                error=item.output.error,
-                latency_sec=item.output.latency_sec,
-            )
-        )
+
+    results = build_results("complete")
     for path in metric_paths.values():
         if path.is_file():
             _compact_jsonl(path)
