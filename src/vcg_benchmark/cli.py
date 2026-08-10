@@ -91,6 +91,8 @@ def cmd_run(args: argparse.Namespace) -> None:
         lean_beq_command=args.lean_beq_command,
         lean_gted_command=args.lean_gted_command,
         lean_leanscorer_command=args.lean_leanscorer_command,
+        disable_beq=args.disable_beq,
+        disable_gted=args.disable_gted,
         disable_leanscorer=args.disable_leanscorer,
         abort_on_auth_error=args.abort_on_auth_error,
         legacy_sequential=args.legacy_sequential,
@@ -274,6 +276,16 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("--agent-name", default="subprocess-agent")
     run.add_argument("--agent-version", default="dev")
     run.add_argument("--agent-timeout-sec", type=float, default=600.0)
+    run.add_argument(
+        "--disable-beq",
+        action="store_true",
+        help="record BEq+ as unavailable without starting LeanInteract",
+    )
+    run.add_argument(
+        "--disable-gted",
+        action="store_true",
+        help="record GTED as unavailable without starting its worker",
+    )
     run.add_argument(
         "--disable-leanscorer",
         action="store_true",

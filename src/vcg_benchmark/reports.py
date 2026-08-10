@@ -276,12 +276,25 @@ def write_reports(results: list[BenchmarkResult], out_dir: Path) -> BenchmarkRep
     summaries are derived views for quick inspection.
     """
     out_dir.mkdir(parents=True, exist_ok=True)
-    with (out_dir / "results.jsonl").open("w", encoding="utf-8") as f:
+    results_path = out_dir / "results.jsonl"
+    temporary_results = results_path.with_suffix(".jsonl.tmp")
+    with temporary_results.open("w", encoding="utf-8") as f:
         for result in results:
             f.write(json.dumps(result.to_json(), sort_keys=True) + "\n")
+        f.flush()
+        os.fsync(f.fileno())
+    temporary_results.replace(results_path)
     summary = summarize_results(results)
-    (out_dir / "summary.json").write_text(json.dumps(summary, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-    (out_dir / "summary.md").write_text(summary_markdown(summary), encoding="utf-8")
+    summary_path = out_dir / "summary.json"
+    temporary_summary = summary_path.with_suffix(".json.tmp")
+    temporary_summary.write_text(
+        json.dumps(summary, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+    )
+    temporary_summary.replace(summary_path)
+    markdown_path = out_dir / "summary.md"
+    temporary_markdown = markdown_path.with_suffix(".md.tmp")
+    temporary_markdown.write_text(summary_markdown(summary), encoding="utf-8")
+    temporary_markdown.replace(markdown_path)
     return BenchmarkReport(results=results, summary=summary, run_dir=out_dir)
 
 
@@ -301,6 +314,8 @@ def run_benchmark(
     lean_beq_command: str | None = None,
     lean_gted_command: str | None = None,
     lean_leanscorer_command: str | None = None,
+    disable_beq: bool = False,
+    disable_gted: bool = False,
     disable_leanscorer: bool = False,
     abort_on_auth_error: bool = False,
     legacy_sequential: bool = False,
@@ -346,6 +361,8 @@ def run_benchmark(
             source_datasets=source_datasets,
             timeout_sec=timeout_sec,
             lean_workspace=lean_workspace,
+            disable_beq=disable_beq,
+            disable_gted=disable_gted,
             disable_leanscorer=disable_leanscorer,
             abort_on_auth_error=abort_on_auth_error,
             typecheck_workers=typecheck_workers,

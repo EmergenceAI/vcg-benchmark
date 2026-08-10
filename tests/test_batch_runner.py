@@ -18,6 +18,7 @@ from vcg_benchmark.metrics.lean.batch import (
 from vcg_benchmark.batch_runner import (
     _generation_identity,
     _load_jsonl,
+    _warn_unavailable_metrics,
     run_batched_lean_specgen,
 )
 from vcg_benchmark.metrics.lean.adapters.gted import GTEDResult
@@ -84,6 +85,8 @@ def run_args(tmp: str, tasks: list[SpecGenTask], agent: FakeAgent) -> dict[str, 
         "source_datasets": None,
         "timeout_sec": 1.0,
         "lean_workspace": None,
+        "disable_beq": False,
+        "disable_gted": False,
         "disable_leanscorer": True,
         "abort_on_auth_error": True,
         "typecheck_workers": 2,
@@ -95,6 +98,69 @@ def run_args(tmp: str, tasks: list[SpecGenTask], agent: FakeAgent) -> dict[str, 
 
 
 class BatchRunnerTests(unittest.TestCase):
+    def test_unavailable_metric_warning_groups_reason_and_uses_tqdm_write(self) -> None:
+        unavailable = {
+            "value": None,
+            "detail": {"available": False, "reason": "timeout_after_30_sec", "raw": {}},
+        }
+        fast = {
+            "value": {"verina_pass_at_1": None, "positive_test_recall": None},
+            "detail": {
+                "verina_pass_at_1": unavailable["detail"],
+                "positive_test_recall": unavailable["detail"],
+            },
+        }
+        disabled = {
+            "value": None,
+            "detail": {"available": False, "reason": "disabled_by_configuration", "raw": {}},
+        }
+        with patch("vcg_benchmark.batch_runner.tqdm.write") as written:
+            _warn_unavailable_metrics(
+                "row-17",
+                typecheck={"value": True, "detail": None},
+                fast=fast,
+                beq=unavailable,
+                gted={"value": 0.5, "detail": {"available": True}},
+                leanscorer=disabled,
+            )
+        written.assert_called_once()
+        message = written.call_args.args[0]
+        self.assertIn("row_id=row-17", message)
+        self.assertIn("beq", message)
+        self.assertIn("positive_test_recall", message)
+        self.assertIn("verina_pass_at_1", message)
+        self.assertIn("timeout_after_30_sec", message)
+        self.assertNotIn("leanscorer", message)
+
+    def test_disabled_beq_and_gted_do_not_start_adapters(self) -> None:
+        task = lean_task(1)
+        agent = FakeAgent([AgentOutput("def p : Prop := True")])
+        with tempfile.TemporaryDirectory() as tmp, patch(
+                "vcg_benchmark.batch_runner.evaluate_typecheck_batch",
+                side_effect=lambda items, **_: metric_records(items, True, detail=False),
+            ), patch(
+                "vcg_benchmark.batch_runner.evaluate_beq_batch"
+            ) as evaluate_beq, patch(
+                "vcg_benchmark.batch_runner.evaluate_gted_batch"
+            ) as evaluate_gted:
+            args = run_args(tmp, [task], agent)
+            args["disable_beq"] = True
+            args["disable_gted"] = True
+            report = run_batched_lean_specgen(**args)
+        evaluate_beq.assert_not_called()
+        evaluate_gted.assert_not_called()
+        metrics = report.results[0].metrics
+        self.assertIsNone(metrics["beq"])
+        self.assertIsNone(metrics["gted"])
+        self.assertEqual(
+            metrics["metric_details"]["beq"]["reason"],
+            "disabled_by_configuration",
+        )
+        self.assertEqual(
+            metrics["metric_details"]["gted"]["reason"],
+            "disabled_by_configuration",
+        )
+
     def test_common_profile_error_schema_has_only_common_metrics(self) -> None:
         item = BatchMetricItem(lean_task(1), AgentOutput("", error="agent failed"))
         fast = evaluate_fast_batch(
@@ -304,6 +370,17 @@ class BatchRunnerTests(unittest.TestCase):
             self.assertEqual(
                 len(list((Path(tmp) / ".checkpoints").glob("*/typecheck-*.jsonl"))),
                 1,
+            )
+            partial_rows = [
+                json.loads(line)
+                for line in (Path(tmp) / "results.jsonl").read_text().splitlines()
+            ]
+            self.assertEqual(len(partial_rows), 1)
+            self.assertEqual(partial_rows[0]["agent"]["metric_report_phase"], "fast_verina")
+            self.assertIsNone(partial_rows[0]["metrics"]["beq"])
+            self.assertEqual(
+                partial_rows[0]["metrics"]["metric_details"]["beq"]["reason"],
+                "pending_metric_phase",
             )
 
             with (
