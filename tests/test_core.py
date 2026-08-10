@@ -313,6 +313,9 @@ class CoreTests(unittest.TestCase):
             {"TS": 1, "SO": 1},
         )
         self.assertEqual(payload["metrics"][0]["series"][0]["agent"], "claude")
+        self.assertEqual(payload["agents"][0]["name"], "claude")
+        self.assertEqual(payload["agents"][0]["abbreviation"], "C")
+        self.assertTrue(payload["agents"][0]["description"])
         metric_types = {metric["name"]: metric["type"] for metric in payload["metrics"]}
         metric_directions = {metric["name"]: metric["direction"] for metric in payload["metrics"]}
         self.assertEqual(metric_types["typecheck_ok"], "boolean")
@@ -343,6 +346,9 @@ class CoreTests(unittest.TestCase):
             self.assertIn("payload.table_columns", html)
             self.assertIn("drawViolinSvg", html)
             self.assertIn("drawPercentages", html)
+            self.assertIn("agent-key-grid", html)
+            self.assertIn("colorWheel", html)
+            self.assertIn("agentInfo(item.agent).abbreviation", html)
             self.assertIn("percentageValue", html)
             self.assertIn("directionArrow", html)
             self.assertIn("Higher is better", html)
