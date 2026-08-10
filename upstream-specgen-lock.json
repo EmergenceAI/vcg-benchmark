@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "agents": {
+    "verina-upstream-baseline-specgen": {
+      "repository": "https://github.com/sunblaze-ucb/verina.git",
+      "commit": "d12090a87619cbfcc43b83a8cb08f6deda1ecea8",
+      "entry_points": [
+        "src/verina/baseline/generate.py:dspy_generate_spec",
+        "src/verina/benchmark/evaluation_tasks.py:benchmark_data_to_gen_spec_input",
+        "src/verina/benchmark/evaluation_tasks.py:benchmark_data_to_gen_spec_fewshot_example",
+        "src/verina/dataset/template.py:LeanGenerationTaskTemplate",
+        "src/verina/utils/lm.py:get_vertex_model"
+      ]
+    },
+    "clever-upstream-few-shot-specgen": {
+      "repository": "https://github.com/trishullab/clever-prover.git",
+      "commit": "99593c2e983a233e51e6f1d3a29b8b5224050e4b",
+      "benchmark_repository": "https://github.com/trishullab/clever.git",
+      "benchmark_commit": "7d0e80f5b35383126148267c8bfbbd6fe8ff2309",
+      "entry_points": [
+        "src/clever_prover/solver/tools/spec_generator_tool.py:SpecGeneratorTool",
+        "src/clever_prover/prompts/baselines/system/FewShotSpecGeneration.md",
+        "src/clever_prover/prompts/baselines/examples/FewShotSpecGeneration.md"
+      ]
+    },
+    "clever-upstream-prompts-on-verina": {
+      "repository": "https://github.com/trishullab/clever-prover.git",
+      "commit": "99593c2e983a233e51e6f1d3a29b8b5224050e4b",
+      "signature_adapter": "clever-verina-signature-v1",
+      "entry_points": [
+        "src/clever_prover/solver/tools/spec_generator_tool.py:SpecGeneratorTool",
+        "src/clever_prover/prompts/baselines/system/FewShotSpecGeneration.md",
+        "src/clever_prover/prompts/baselines/examples/FewShotSpecGeneration.md"
+      ]
+    }
+  }
+}

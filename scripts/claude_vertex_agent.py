@@ -103,12 +103,18 @@ def vertex_config() -> tuple[str, str, str]:
     project = _env("ANTHROPIC_VERTEX_PROJECT_ID") or _env("GOOGLE_CLOUD_PROJECT")
     project = project or _env("GCLOUD_PROJECT") or "aip-claude-code-dev"
     location = (
-        _env("ANTHROPIC_VERTEX_REGION")
+        _env("VCG_CLAUDE_VERTEX_REGION")
+        or _env("ANTHROPIC_VERTEX_REGION")
         or _env("ANTHROPIC_VERTEX_LOCATION")
         or _env("GOOGLE_CLOUD_LOCATION")
         or _env("VERTEX_LOCATION")
         or "us-east5"
     )
+    # Claude Code may export ``global`` for its own routing layer. Anthropic's
+    # Vertex publisher ``rawPredict`` endpoint is regional, so that value
+    # produces a misleading HTTP 404 when reused by this direct bridge.
+    if location.lower() == "global":
+        location = "us-east5"
     model = _clean_model(
         _env("ANTHROPIC_DEFAULT_SONNET_MODEL")
         or _env("CLAUDE_VERTEX_MODEL")
@@ -117,30 +123,47 @@ def vertex_config() -> tuple[str, str, str]:
     return project, location, model
 
 
-def call_claude(task_input: str) -> str:
-    """Call Claude through Vertex rawPredict and return text content."""
+def call_claude_messages(
+    messages: list[dict[str, str]],
+    *,
+    max_tokens: int,
+    temperature: float,
+    stop_sequences: list[str] | None = None,
+) -> tuple[str, dict[str, Any]]:
+    """Provider bridge for upstream agents that already construct messages.
+
+    This function deliberately performs no prompting or response parsing. It
+    only maps an OpenAI-style message list onto Anthropic's Vertex request.
+    """
     project, location, model = vertex_config()
+    systems = [
+        str(message.get("content", ""))
+        for message in messages
+        if message.get("role") == "system"
+    ]
+    turns = [
+        {"role": message["role"], "content": str(message.get("content", ""))}
+        for message in messages
+        if message.get("role") in {"user", "assistant"}
+    ]
+    payload: dict[str, Any] = {
+        "anthropic_version": "vertex-2023-10-16",
+        "max_tokens": max_tokens,
+        "temperature": temperature,
+        "messages": turns,
+    }
+    if systems:
+        payload["system"] = "\n\n".join(systems)
+    if stop_sequences:
+        payload["stop_sequences"] = stop_sequences
     url = (
         f"https://{location}-aiplatform.googleapis.com/v1/"
         f"projects/{project}/locations/{location}/publishers/anthropic/"
         f"models/{model}:rawPredict"
     )
-    payload = {
-        "anthropic_version": "vertex-2023-10-16",
-        "max_tokens": int(_env("CLAUDE_VERTEX_MAX_TOKENS", "4096")),
-        "temperature": float(_env("CLAUDE_VERTEX_TEMPERATURE", "0")),
-        "system": SYSTEM_PROMPT,
-        "messages": [
-            {
-                "role": "user",
-                "content": USER_TEMPLATE.format(input=task_input),
-            }
-        ],
-    }
-    data = json.dumps(payload).encode("utf-8")
     request = urllib.request.Request(
         url,
-        data=data,
+        data=json.dumps(payload).encode("utf-8"),
         headers={
             "Authorization": f"Bearer {access_token()}",
             "Content-Type": "application/json",
@@ -148,15 +171,33 @@ def call_claude(task_input: str) -> str:
         method="POST",
     )
     try:
-        with urllib.request.urlopen(request, timeout=float(_env("CLAUDE_VERTEX_TIMEOUT_SEC", "120"))) as response:
+        with urllib.request.urlopen(
+            request, timeout=float(_env("CLAUDE_VERTEX_TIMEOUT_SEC", "120"))
+        ) as response:
             result = json.loads(response.read().decode("utf-8"))
     except urllib.error.HTTPError as exc:
         body = exc.read().decode("utf-8", errors="replace")
         raise RuntimeError(f"Vertex HTTP {exc.code}: {body}") from exc
-
     chunks = result.get("content", [])
-    texts = [chunk.get("text", "") for chunk in chunks if isinstance(chunk, dict)]
-    return "\n".join(texts).strip()
+    text = "\n".join(
+        str(chunk.get("text", ""))
+        for chunk in chunks
+        if isinstance(chunk, dict) and chunk.get("type") == "text"
+    ).strip()
+    return text, dict(result.get("usage", {}))
+
+
+def call_claude(task_input: str) -> str:
+    """Call Claude through Vertex rawPredict and return text content."""
+    text, _ = call_claude_messages(
+        [
+            {"role": "system", "content": SYSTEM_PROMPT},
+            {"role": "user", "content": USER_TEMPLATE.format(input=task_input)},
+        ],
+        max_tokens=int(_env("CLAUDE_VERTEX_MAX_TOKENS", "4096")),
+        temperature=float(_env("CLAUDE_VERTEX_TEMPERATURE", "0")),
+    )
+    return text
 
 
 def main() -> int:
