@@ -91,7 +91,8 @@ Common run options include `--backend`, `--stage`, `--dataset-root`,
 
 Use the same `--sample-cases` and `--random-seed` across agents for paired
 comparisons. Progress bars are on by default; use `--no-progress` to disable
-them. Use `--disable-leanscorer` to skip the LLM-backed LeanScorer adapter and
+them. Use `--disable-beq`, `--disable-gted`, and `--disable-leanscorer` to skip
+those adapters and
 `--abort-on-auth-error` to stop immediately on Vertex/gcloud auth failures.
 Lean SpecGen uses the checkpointed batch engine by default: generation remains
 sequential, then typechecking runs with bounded parallelism while BEq+ and GTED
@@ -105,6 +106,10 @@ the next invocation automatically.
 Metrics-only runs include tasks with missing generations as explicit failed
 predictions (using their recorded attempt error), so comparison reports and
 dashboards retain the full task denominator instead of aborting.
+The checkpointed Lean SpecGen runner atomically republishes `results.jsonl`,
+`summary.json`, and `summary.md` after each metric phase. Metrics in later
+phases are represented as unavailable with reason `pending_metric_phase`, so a
+dashboard can be rebuilt while BEq+, GTED, or LeanScorer is still running.
 Use `--generation-only` and then `--metrics-only` to run the two resumable
 stages independently. Use `--legacy-sequential` for
 the original row-by-row evaluator; tune batching with `--typecheck-workers`,
@@ -301,8 +306,77 @@ Multiple result paths compare agents in one view. The dashboard writes
   Claude on Vertex AI.
 
 The Vertex scripts use `gcloud auth print-access-token`. Configure
-`ANTHROPIC_VERTEX_PROJECT_ID`, `ANTHROPIC_VERTEX_REGION`, and
-`ANTHROPIC_DEFAULT_SONNET_MODEL` as needed.
+`ANTHROPIC_VERTEX_PROJECT_ID`, `VCG_CLAUDE_VERTEX_REGION`, and
+`ANTHROPIC_DEFAULT_SONNET_MODEL` as needed. `VCG_CLAUDE_VERTEX_REGION`
+defaults to `us-east5`; it deliberately overrides Claude Code's possible
+`ANTHROPIC_VERTEX_REGION=global`, which is not a valid regional Anthropic
+publisher `rawPredict` endpoint.
+
+### Upstream VERINA and CLEVER SpecGen
+
+Two source-restricted adapters execute benchmark-author code instead of local
+prompt rewrites:
+
+- `scripts/verina_vertex_specgen_agent.py` invokes VERINA's upstream DSPy
+  generator, standard demonstrations, cleaners, Lean renderer, and native
+  `vertex_ai` provider.
+- `scripts/clever_vertex_specgen_agent.py` invokes CLEVER's upstream
+  `SpecGeneratorTool` and reads its published system and few-shot prompt files.
+  Only its Bedrock/OpenAI model transport is replaced by the Claude Vertex
+  message bridge.
+
+Exact repositories, commits, and entry points are pinned in
+`upstream-specgen-lock.json`. Revision drift is rejected unless
+`VCG_ALLOW_UPSTREAM_DRIFT=1` is explicitly set.
+
+```bash
+git clone https://github.com/sunblaze-ucb/verina.git .external-tools/verina
+git -C .external-tools/verina checkout d12090a87619cbfcc43b83a8cb08f6deda1ecea8
+git clone https://github.com/trishullab/clever.git .external-tools/clever
+git -C .external-tools/clever checkout 7d0e80f5b35383126148267c8bfbbd6fe8ff2309
+git clone https://github.com/trishullab/clever-prover.git .external-tools/clever-prover
+git -C .external-tools/clever-prover checkout 99593c2e983a233e51e6f1d3a29b8b5224050e4b
+
+.venv/bin/pip install dspy==3.1.2 prefect==3.4.1 litellm loguru 'google-cloud-aiplatform>=1.92.0'
+.venv/bin/pip install -e .external-tools/clever --no-deps
+.venv/bin/pip install 'copra-theorem-prover>=1.4.0' 'itp-interface>=1.4.0' 'dataclasses-json==0.5.7'
+.venv/bin/pip install -e .external-tools/clever-prover --no-deps
+```
+
+The final `--no-deps` avoids CLEVER's unrelated `matplotlib==3.9.0` reporting
+pin, which lacks a Python 3.13 wheel; the SpecGen path does not use matplotlib.
+
+```bash
+.venv/bin/vcg-bench run \
+  --backend lean --stage specgen --source-dataset sunblaze-ucb/verina \
+  --out-dir .eval-runs/verina-upstream-vertex \
+  --agent-name verina-upstream-vertex --agent-version d12090a \
+  --agent .venv/bin/python scripts/verina_vertex_specgen_agent.py
+
+.venv/bin/vcg-bench run \
+  --backend lean --stage specgen --source-dataset amitayusht/clever \
+  --out-dir .eval-runs/clever-upstream-vertex \
+  --agent-name clever-upstream-vertex --agent-version 99593c2 \
+  --agent .venv/bin/python scripts/clever_vertex_specgen_agent.py
+```
+
+VERINA retains upstream defaults of 10,000 output tokens and temperature 1.0;
+CLEVER retains 5,000 and 0.75. Adapter-specific overrides are
+`VERINA_VERTEX_MAX_TOKENS`, `VERINA_VERTEX_TEMPERATURE`,
+`CLEVER_VERTEX_MAX_TOKENS`, and `CLEVER_VERTEX_TEMPERATURE`.
+
+To evaluate CLEVER's exact upstream prompt/tool/parser on VERINA, use the
+separately named cross-dataset adapter. It changes only the input signature
+shape and records `signature_adapter=clever-verina-signature-v1`:
+
+```bash
+.venv/bin/vcg-bench run \
+  --backend lean --stage specgen --source-dataset sunblaze-ucb/verina \
+  --out-dir .eval-runs/lean-specgen-verina-comparison-test2/clever-on-verina \
+  --agent-name clever-upstream-on-verina \
+  --agent-version 99593c2-cross-v1 \
+  --agent .venv/bin/python scripts/clever_vertex_verina_specgen_agent.py
+```
 
 ## Repository Map
 
