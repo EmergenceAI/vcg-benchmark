@@ -52,6 +52,16 @@ class ExperimentTests(unittest.TestCase):
         self.assertEqual(args.sources, ['verina', 'clever'])
         self.assertEqual(args.agents, ['baseline', 'clever', 'verina'])
         self.assertEqual(args.metrics, ['typecheck', 'fast', 'verina', 'beq', 'gted'])
+        self.assertFalse(args.allow_permanent_generation_failures)
+
+    def test_generation_failure_override_is_forwarded(self):
+        with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stdout(io.StringIO()), patch(
+            'vcg_benchmark.reports.run_benchmark'
+        ) as run:
+            run_exps.main(['--agents', 'baseline', '--sources', 'verina',
+                           '--phase', 'generation', '--sample-cases', '1', '--out-dir', tmp,
+                           '--allow-permanent-generation-failures'])
+            self.assertTrue(run.call_args.kwargs['allow_permanent_generation_failures'])
 
     def test_metric_selection_is_forwarded(self):
         with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stdout(io.StringIO()), patch(

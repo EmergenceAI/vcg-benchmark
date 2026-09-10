@@ -61,6 +61,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--start-leanaide", action="store_true",
                         help="start/reuse the persistent local LeanAide server")
     parser.add_argument("--no-progress", action="store_true")
+    parser.add_argument("--allow-permanent-generation-failures", action="store_true",
+                        help="continue past rejected/empty candidates; failed rows remain retryable on resume")
     return parser
 
 
@@ -181,6 +183,7 @@ def main(argv=None) -> int:
                 typecheck_workers=args.typecheck_workers, beq_workers=args.beq_workers,
                 gted_workers=args.gted_workers, gted_batch_size=args.gted_batch_size,
                 generation_only=phase == "generation", metrics_only=phase == "metrics",
+                allow_permanent_generation_failures=args.allow_permanent_generation_failures,
                 show_progress=not args.no_progress,
             )
             if phase == "metrics":
