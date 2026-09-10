@@ -45,3 +45,20 @@ class ExperimentTests(unittest.TestCase):
                            '--sample-cases', '1', '--out-dir', tmp])
             run.assert_not_called()
             self.assertEqual(list(Path(tmp).iterdir()), [])
+
+    def test_defaults_use_all_rows_without_leanscorer(self):
+        args = run_exps.build_parser().parse_args([])
+        self.assertIsNone(args.sample_cases)
+        self.assertEqual(args.sources, ['verina', 'clever'])
+        self.assertEqual(args.agents, ['baseline', 'clever', 'verina'])
+        self.assertEqual(args.metrics, ['typecheck', 'fast', 'verina', 'beq', 'gted'])
+
+    def test_metric_selection_is_forwarded(self):
+        with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stdout(io.StringIO()), patch(
+            'vcg_benchmark.reports.run_benchmark'
+        ) as run, patch('vcg_benchmark.dashboard.write_dashboard'):
+            run_exps.main(['--agents', 'baseline', '--sources', 'verina',
+                           '--metrics', 'typecheck,gted', '--sample-cases', '1',
+                           '--out-dir', tmp])
+            self.assertEqual(run.call_args.kwargs['metric_groups'], {'typecheck', 'gted'})
+            self.assertTrue(run.call_args.kwargs['disable_leanscorer'])

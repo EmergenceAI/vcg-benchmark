@@ -227,6 +227,26 @@ class BatchRunnerTests(unittest.TestCase):
                 run_batched_lean_specgen(**args)
             self.assertEqual(agent.calls, 0)
 
+    def test_metric_selection_skips_unselected_workers(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp, patch(
+            "vcg_benchmark.batch_runner.evaluate_typecheck_batch"
+        ) as typecheck, patch(
+            "vcg_benchmark.batch_runner.evaluate_fast_batch"
+        ) as fast, patch(
+            "vcg_benchmark.batch_runner.evaluate_gted_batch"
+        ) as gted, patch(
+            "vcg_benchmark.batch_runner.evaluate_beq_batch",
+            side_effect=lambda items, **_: metric_records(items, 1.0),
+        ) as beq:
+            args = run_args(tmp, [lean_task(1)], FakeAgent([AgentOutput("p")]))
+            args["metric_groups"] = {"beq"}
+            report = run_batched_lean_specgen(**args)
+            typecheck.assert_not_called()
+            fast.assert_not_called()
+            gted.assert_not_called()
+            beq.assert_called_once()
+            self.assertEqual(report.results[0].metrics["beq"], 1.0)
+
     def test_jsonl_loader_tolerates_incomplete_final_line(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "rows.jsonl"

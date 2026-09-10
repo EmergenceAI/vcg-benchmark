@@ -38,11 +38,14 @@ def positive(value: str) -> int:
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--agents", type=csv_names, required=True)
-    parser.add_argument("--sources", type=csv_names, required=True)
-    parser.add_argument("--sample-cases", type=positive, default=20,
-                        help="rows per source, shared across agents (default: 20)")
-    parser.add_argument("--all-cases", action="store_true")
+    parser.add_argument("--agents", type=csv_names, default="baseline,clever,verina")
+    parser.add_argument("--sources", type=csv_names, default="verina,clever")
+    parser.add_argument("--metrics", type=csv_names, default="typecheck,fast,verina,beq,gted",
+                        help="default: typecheck,fast,verina,beq,gted; explicitly select all or leanscorer to enable LeanScorer")
+    limits = parser.add_mutually_exclusive_group()
+    limits.add_argument("--sample-cases", type=positive, default=None,
+                        help="sample rows per source; default: all rows")
+    limits.add_argument("--all-cases", action="store_true")
     parser.add_argument("--seed", type=int, default=20260723)
     parser.add_argument("--out-dir", type=Path,
                         default=ROOT / ".eval-runs" / datetime.now().strftime("experiments-%Y%m%d-%H%M%S"))
@@ -79,6 +82,14 @@ def plan_pairs(agents: list[str], sources: list[str]):
 def main(argv=None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
+    args.agents = list(dict.fromkeys("prompted_baseline" if a == "baseline" else a for a in args.agents))
+    metric_names = {"typecheck", "fast", "verina", "beq", "gted", "leanscorer"}
+    if args.metrics == ["all"]:
+        selected_metrics = metric_names
+    else:
+        selected_metrics = set(args.metrics)
+        if selected_metrics - metric_names:
+            parser.error("unknown metrics; choose all or " + ",".join(sorted(metric_names)))
     for label, selected, allowed in (("agents", args.agents, AGENTS), ("sources", args.sources, SOURCES)):
         unknown = set(selected) - set(allowed)
         if unknown:
@@ -98,7 +109,7 @@ def main(argv=None) -> int:
             parser.error(f"no tasks for {source}")
         samples[source] = [task.task_id for task in tasks]
     plan = {"pairs": pairs, "skipped": skipped, "sample_task_ids": samples,
-            "seed": args.seed, "leanscorer": "disabled",
+            "seed": args.seed, "metrics": sorted(selected_metrics),
             "workers": {name: getattr(args, f"{name}_workers") for name in
                         ("generation", "validation", "typecheck", "beq", "gted")}}
     print(json.dumps(plan, indent=2), flush=True)
@@ -137,7 +148,9 @@ def main(argv=None) -> int:
                 out_dir=destination, dataset_root=args.dataset_root, backend="lean", stage="specgen",
                 sample_cases=None if args.all_cases else args.sample_cases, random_seed=args.seed,
                 source_datasets={SOURCES[source]}, timeout_sec=args.timeout_sec,
-                lean_workspace=args.lean_workspace, disable_leanscorer=True, abort_on_auth_error=True,
+                lean_workspace=args.lean_workspace,
+                metric_groups=selected_metrics,
+                disable_leanscorer="leanscorer" not in selected_metrics, abort_on_auth_error=True,
                 generation_workers=args.generation_workers, validation_workers=args.validation_workers,
                 typecheck_workers=args.typecheck_workers, beq_workers=args.beq_workers,
                 gted_workers=args.gted_workers, gted_batch_size=args.gted_batch_size,

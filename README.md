@@ -562,11 +562,11 @@ Lean tools installed), configure the provider credentials, then run:
 python run_exps.py --agents leanaide,verina,clever,prompted_baseline --sources verina,clever
 ```
 
-This samples 20 rows **per source** with a shared seed, runs every supported pair,
+This uses all rows **per source**, runs every supported pair,
 and writes checkpoints, reports, and a combined dashboard under `.eval-runs/`.
 VERINA-on-CLEVER is explicitly skipped because the upstream VERINA adapter
 requires native inputs; CLEVER-on-VERINA uses the existing cross-dataset adapter.
-LeanScorer is disabled. Pool defaults are generation 6, validation 4, typecheck 4,
+All metrics except LeanScorer are enabled by default. Pool defaults are generation 6, validation 4, typecheck 4,
 BEq+ 2, and GTED 2; override with the corresponding `--*-workers` flags.
 
 Use `--dry-run` to inspect the exact sampled task IDs without API calls,
@@ -578,3 +578,14 @@ LeanAide requires a ready endpoint at `LEANAIDE_URL` (default localhost:7654);
 add `--start-leanaide` to start/reuse the project's persistent local server.
 The server stays available after experiments. Agent/source configurations run
 in order, with bounded row concurrency inside each phase.
+
+`python run_exps.py` now defaults to all rows from `verina,clever` and agents
+`baseline,clever,verina` (`baseline` aliases `prompted_baseline`).
+The default metrics are `typecheck,fast,verina,beq,gted` (LeanScorer excluded). Use
+`--metrics typecheck,gted` for just those evaluation phases. `--metrics all`
+explicitly enables LeanScorer as well. Metric groups are `typecheck`, `fast`
+(deterministic similarity metrics), `verina` (behavioral validation plus its
+shared fast metrics), `beq`, `gted`, and `leanscorer`. Unselected expensive
+phases are skipped, not merely hidden from reports. Signal coverage is derived
+when both typecheck and GTED are available. Use a new output directory when
+changing the experiment selection.

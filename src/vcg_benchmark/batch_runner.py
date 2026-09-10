@@ -511,6 +511,7 @@ def run_batched_lean_specgen(
     gted_workers: int,
     gted_batch_size: int,
     show_progress: bool,
+    metric_groups: set[str] | None = None,
     generation_workers: int = 1,
     validation_workers: int = 4,
     metric_profile: str = "lean-specgen-full-v1",
@@ -524,7 +525,14 @@ def run_batched_lean_specgen(
         if count < 1:
             raise ValueError(f"{name} must be positive")
     validate_profile(metric_profile)
+    groups = {"typecheck", "fast", "verina", "beq", "gted", "leanscorer"} if metric_groups is None else set(metric_groups)
+    if not groups or groups - {"typecheck", "fast", "verina", "beq", "gted", "leanscorer"}:
+        raise ValueError("invalid metric_groups")
+    disable_beq = disable_beq or "beq" not in groups
+    disable_gted = disable_gted or "gted" not in groups
+    disable_leanscorer = disable_leanscorer or "leanscorer" not in groups
     common_metrics_only = is_common_profile(metric_profile)
+    include_verina = not common_metrics_only and "verina" in groups
     out_dir.mkdir(parents=True, exist_ok=True)
     expected_manifest = _manifest(
         tasks=tasks,
@@ -617,6 +625,8 @@ def run_batched_lean_specgen(
         "lean_workspace": expected_manifest["metrics"]["lean_workspace"],
         "evaluation_context_fingerprint": MATHLIB_CONTEXT_FINGERPRINT,
     }
+    if metric_groups is not None:
+        metric_manifest["metric_groups"] = sorted(groups)
     metric_key = _stable_hash(metric_manifest)[:16]
     checkpoint_dir = out_dir / ".checkpoints" / metric_key
     _validate_or_create_manifest(checkpoint_dir, metric_manifest)
@@ -842,7 +852,9 @@ def run_batched_lean_specgen(
 
         return persist
 
-    missing = [
+    if "typecheck" not in groups:
+        typecheck = {item.task.task_id: {"value": None, "detail": _detail_placeholder("disabled_by_configuration")} for item in items}
+    missing = [] if "typecheck" not in groups else [
         item for item in items
         if item.task.task_id not in typecheck
         or typecheck[item.task.task_id].get("value") is None
@@ -867,12 +879,14 @@ def run_batched_lean_specgen(
     publish_results("typecheck")
 
     missing = []
+    if not groups.intersection({"fast", "verina"}):
+        fast = {item.task.task_id: {"value": {}, "detail": {}} for item in items}
     for item in items:
         record = fast.get(item.task.task_id)
         if record is None or not isinstance(record.get("value"), dict):
             missing.append(item)
             continue
-        requires_verina = not common_metrics_only and isinstance(item.task.metadata.get("signature"), dict) and isinstance(
+        requires_verina = include_verina and isinstance(item.task.metadata.get("signature"), dict) and isinstance(
             item.task.metadata.get("tests"), dict
         )
         if requires_verina and record["value"].get("verina_pass_at_1") is None:
@@ -883,7 +897,7 @@ def run_batched_lean_specgen(
             persist = persist_metric("fast")
             new = evaluate_fast_batch(
                 missing, workers=validation_workers, timeout_sec=timeout_sec,
-                lean_workspace=lean_workspace, include_verina=not common_metrics_only,
+                lean_workspace=lean_workspace, include_verina=include_verina,
                 completed=lambda task_id, record: (persist(task_id, record), bar.update(1)),
             )
         finally:
