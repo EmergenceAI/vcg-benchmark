@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor, wait, FIRST_COMPLETED
 from dataclasses import asdict, replace
 import ast
 from datetime import datetime, timezone
@@ -90,9 +91,11 @@ def _load_generation_cache(path: Path, generation_identity: dict[str, Any]) -> d
     return rows
 
 
+_JSONL_LOCK = threading.Lock()
+
 def _append_jsonl(path: Path, row: dict[str, Any]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("a", encoding="utf-8") as handle:
+    with _JSONL_LOCK, path.open("a", encoding="utf-8") as handle:
         handle.write(json.dumps(row, sort_keys=True) + "\n")
         handle.flush()
         os.fsync(handle.fileno())
@@ -508,6 +511,8 @@ def run_batched_lean_specgen(
     gted_workers: int,
     gted_batch_size: int,
     show_progress: bool,
+    generation_workers: int = 1,
+    validation_workers: int = 4,
     metric_profile: str = "lean-specgen-full-v1",
     generation_only: bool = False,
     metrics_only: bool = False,
@@ -515,6 +520,9 @@ def run_batched_lean_specgen(
     allow_permanent_generation_failures: bool = False,
     refresh_generation_cache: bool = False,
 ) -> BenchmarkReport:
+    for name, count in (("generation_workers", generation_workers), ("validation_workers", validation_workers), ("typecheck_workers", typecheck_workers), ("beq_workers", beq_workers), ("gted_workers", gted_workers)):
+        if count < 1:
+            raise ValueError(f"{name} must be positive")
     validate_profile(metric_profile)
     common_metrics_only = is_common_profile(metric_profile)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -628,18 +636,17 @@ def run_batched_lean_specgen(
         unit="example",
         disable=not show_progress,
     )
-    for task in tasks:
+    def generate_task(task: EvalTask) -> None:
         if task.task_id in generated:
             if (
                 generated[task.task_id].get("status") == "permanent_failure"
                 and not allow_permanent_generation_failures
             ):
-                generation_bar.close()
                 raise RuntimeError(
                     f"{agent.name} has a cached permanent generation failure for "
                     f"{task.task_id}; pass the explicit override to continue"
                 )
-            continue
+            return
         if metrics_only:
             failure = attempts.get(task.task_id, {})
             generated[task.task_id] = {
@@ -656,18 +663,16 @@ def run_batched_lean_specgen(
                 "error": str(failure.get("error", "missing successful generation cache")),
                 "latency_sec": 0.0,
             }
-            continue
+            return
         output, status, attempt_history = _generate_with_retries(
             agent, task, attempts_path
         )
         if status == "authentication_failure":
-            generation_bar.close()
             raise AuthenticationError(
                 f"{agent.name} authentication failed on task {task.task_id}; "
                 f"aborting before metric computation: {output.error}"
             )
         if status == "retryable" or status == "truncated":
-            generation_bar.close()
             raise RuntimeError(
                 f"{agent.name} exhausted retries for {task.task_id}: "
                 f"{output.error or status}"
@@ -688,12 +693,30 @@ def run_batched_lean_specgen(
         # allowed, but never make them durable cache hits.
         generated[task.task_id] = row
         if status == "permanent_failure" and not allow_permanent_generation_failures:
-            generation_bar.close()
             raise RuntimeError(
                 f"{agent.name} permanent generation failure for {task.task_id}: "
                 f"{output.error}; it will be retried on the next run"
             )
-    generation_bar.close()
+    # Submit only one task per worker; drain in-flight work on failure so its
+    # successful output remains checkpointed, but do not start additional calls.
+    remaining = iter(tasks)
+    try:
+        with ThreadPoolExecutor(max_workers=generation_workers) as pool:
+            pending_generation = set()
+            for _ in range(generation_workers):
+                task = next(remaining, None)
+                if task is not None:
+                    pending_generation.add(pool.submit(generate_task, task))
+            while pending_generation:
+                done, pending_generation = wait(pending_generation, return_when=FIRST_COMPLETED)
+                for future in done:
+                    future.result()
+                for _ in done:
+                    task = next(remaining, None)
+                    if task is not None:
+                        pending_generation.add(pool.submit(generate_task, task))
+    finally:
+        generation_bar.close()
     if generation_only:
         summary = {
             "generation_only": True,
@@ -859,7 +882,7 @@ def run_batched_lean_specgen(
         try:
             persist = persist_metric("fast")
             new = evaluate_fast_batch(
-                missing, workers=typecheck_workers, timeout_sec=timeout_sec,
+                missing, workers=validation_workers, timeout_sec=timeout_sec,
                 lean_workspace=lean_workspace, include_verina=not common_metrics_only,
                 completed=lambda task_id, record: (persist(task_id, record), bar.update(1)),
             )

@@ -1,0 +1,47 @@
+import contextlib
+import io
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+
+import run_exps
+
+
+class ExperimentTests(unittest.TestCase):
+    def test_selection_and_cross_dataset_adapter(self):
+        pairs, skipped = run_exps.plan_pairs(list(run_exps.AGENTS), list(run_exps.SOURCES))
+        self.assertEqual(len(pairs), 7)
+        self.assertEqual(len(skipped), 1)
+        cross = next(p for p in pairs if p['agent'] == 'clever' and p['source'] == 'verina')
+        self.assertEqual(cross['script'], 'clever_vertex_verina_specgen_agent.py')
+
+    def test_unknown_names_fail(self):
+        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+            run_exps.main(['--agents', 'typo', '--sources', 'verina'])
+
+    def test_runs_generation_then_metrics_with_fixed_pools(self):
+        with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stdout(io.StringIO()), patch(
+            'vcg_benchmark.reports.run_benchmark'
+        ) as run, patch('vcg_benchmark.dashboard.write_dashboard') as dashboard:
+            args = ['--agents', 'clever,prompted_baseline', '--sources', 'verina,clever',
+                    '--sample-cases', '1', '--out-dir', tmp, '--no-progress']
+            self.assertEqual(run_exps.main(args), 0)
+            self.assertEqual(run.call_count, 8)
+            calls = [call.kwargs for call in run.call_args_list]
+            self.assertTrue(all(c['generation_only'] for c in calls[:4]))
+            self.assertTrue(all(c['metrics_only'] for c in calls[4:]))
+            self.assertTrue(all(c['disable_leanscorer'] for c in calls))
+            self.assertTrue(all(c['generation_workers'] == 6 for c in calls))
+            self.assertEqual(calls[0]['source_datasets'], calls[1]['source_datasets'])
+            self.assertTrue((Path(tmp) / 'experiment-plan.json').is_file())
+            dashboard.assert_called_once()
+
+    def test_dry_run_does_not_write_or_generate(self):
+        with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stdout(io.StringIO()), patch(
+            'vcg_benchmark.reports.run_benchmark'
+        ) as run:
+            run_exps.main(['--agents', 'verina', '--sources', 'verina', '--dry-run',
+                           '--sample-cases', '1', '--out-dir', tmp])
+            run.assert_not_called()
+            self.assertEqual(list(Path(tmp).iterdir()), [])

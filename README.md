@@ -538,3 +538,43 @@ git diff --check
 When adding a metric, place it in the appropriate backend/stage package and
 update its public name list, catalog, tests, and dashboard direction metadata
 together.
+
+### Fixed worker pools for Lean SpecGen comparisons
+
+`scripts/run_lean_specgen_comparison.sh` disables LeanScorer and defaults to
+6 generation workers, 4 local validation workers, 4 Lean typecheck workers,
+2 BEq+ workers, and 2 GTED workers. Override these using
+`VCG_GENERATION_WORKERS`, `VCG_VALIDATION_WORKERS`, `VCG_TYPECHECK_WORKERS`,
+`VCG_BEQ_WORKERS`, and `VCG_GTED_WORKERS` respectively. Direct CLI runs expose
+`--generation-workers` and `--validation-workers` alongside the existing metric
+worker flags. Pools parallelize rows within each phase; phases and configurations
+remain ordered, so worker limits do not multiply across configurations.
+Generation submissions are bounded by the pool size. On failure, in-flight calls
+finish and successful outputs are checkpointed before the error is raised.
+Resuming reuses successful generations without repeating API calls.
+
+### Selected experiment runs
+
+Activate the project virtual environment (with upstream agent dependencies and
+Lean tools installed), configure the provider credentials, then run:
+
+```sh
+python run_exps.py --agents leanaide,verina,clever,prompted_baseline --sources verina,clever
+```
+
+This samples 20 rows **per source** with a shared seed, runs every supported pair,
+and writes checkpoints, reports, and a combined dashboard under `.eval-runs/`.
+VERINA-on-CLEVER is explicitly skipped because the upstream VERINA adapter
+requires native inputs; CLEVER-on-VERINA uses the existing cross-dataset adapter.
+LeanScorer is disabled. Pool defaults are generation 6, validation 4, typecheck 4,
+BEq+ 2, and GTED 2; override with the corresponding `--*-workers` flags.
+
+Use `--dry-run` to inspect the exact sampled task IDs without API calls,
+`--sample-cases 5` for a small run, or `--all-cases` for all selected source rows.
+Use `--out-dir .eval-runs/my-experiment` and repeat the same command to resume.
+`--phase generation` saves outputs only; `--phase metrics` evaluates saved outputs.
+The default `--phase all` finishes generation before metric evaluation.
+LeanAide requires a ready endpoint at `LEANAIDE_URL` (default localhost:7654);
+add `--start-leanaide` to start/reuse the project's persistent local server.
+The server stays available after experiments. Agent/source configurations run
+in order, with bounded row concurrency inside each phase.

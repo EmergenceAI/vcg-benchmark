@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 import tempfile
+import threading
 import unittest
 from unittest.mock import patch
 
@@ -191,6 +192,41 @@ class BatchRunnerTests(unittest.TestCase):
                 "signal_coverage_cell",
             },
         )
+    def test_generation_pool_is_bounded_and_resume_skips_calls(self) -> None:
+        barrier = threading.Barrier(3)
+        lock = threading.Lock()
+        state = {"active": 0, "peak": 0, "calls": 0}
+
+        class ConcurrentAgent(FakeAgent):
+            def run(self, task):
+                with lock:
+                    state["active"] += 1
+                    state["calls"] += 1
+                    state["peak"] = max(state["peak"], state["active"])
+                barrier.wait(timeout=5)
+                with lock:
+                    state["active"] -= 1
+                return AgentOutput("def p : Prop := True")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            args = run_args(tmp, [lean_task(i) for i in range(9)], ConcurrentAgent([]))
+            args.update(generation_only=True, generation_workers=3)
+            run_batched_lean_specgen(**args)
+            run_batched_lean_specgen(**args)
+            self.assertEqual(state["peak"], 3)
+            self.assertEqual(state["calls"], 9)
+            self.assertEqual(len(_load_jsonl(Path(tmp) / "generations.jsonl")), 9)
+            self.assertEqual(len(_load_jsonl(Path(tmp) / "generation-attempts.jsonl")), 9)
+
+    def test_invalid_worker_count_rejected_before_generation(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            agent = FakeAgent([])
+            args = run_args(tmp, [lean_task(1)], agent)
+            args["generation_workers"] = 0
+            with self.assertRaisesRegex(ValueError, "generation_workers must be positive"):
+                run_batched_lean_specgen(**args)
+            self.assertEqual(agent.calls, 0)
+
     def test_jsonl_loader_tolerates_incomplete_final_line(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "rows.jsonl"

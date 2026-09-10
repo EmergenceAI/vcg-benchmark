@@ -97,6 +97,8 @@ def cmd_run(args: argparse.Namespace) -> None:
         disable_leanscorer=args.disable_leanscorer,
         abort_on_auth_error=args.abort_on_auth_error,
         legacy_sequential=args.legacy_sequential,
+        generation_workers=args.generation_workers,
+        validation_workers=args.validation_workers,
         typecheck_workers=args.typecheck_workers,
         beq_workers=args.beq_workers,
         gted_workers=args.gted_workers,
@@ -336,6 +338,10 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="use the original row-by-row Lean SpecGen metric engine",
     )
+    run.add_argument("--generation-workers", type=int, default=1,
+                     help="maximum concurrent generation calls for Lean SpecGen")
+    run.add_argument("--validation-workers", type=int, default=4,
+                     help="fixed worker pool for local validation metrics")
     run.add_argument(
         "--typecheck-workers",
         type=int,

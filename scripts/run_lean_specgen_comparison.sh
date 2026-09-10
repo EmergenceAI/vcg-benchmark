@@ -201,6 +201,8 @@ run_agent() {
     --timeout-sec 3600 \
     --disable-leanscorer \
     --abort-on-auth-error \
+    --generation-workers "${VCG_GENERATION_WORKERS:-6}" \
+    --validation-workers "${VCG_VALIDATION_WORKERS:-4}" \
     --typecheck-workers "${VCG_TYPECHECK_WORKERS:-4}" \
     --beq-workers "${VCG_BEQ_WORKERS:-2}" \
     --gted-workers "${VCG_GTED_WORKERS:-2}" \
