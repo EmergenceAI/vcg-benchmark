@@ -6,5 +6,5 @@
 *.json text eol=lf
 *.jsonl text eol=lf
 *.lean text eol=lf
-# Preserve archived, hash-identified audit sources, including their final blank lines.
-docs/audits/**/*.lean whitespace=-blank-at-eof
+# Preserve exact archived bytes: some provenance records hash CRLF source files.
+docs/audits/**/*.lean -text whitespace=cr-at-eol,-blank-at-eof
