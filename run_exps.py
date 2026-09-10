@@ -79,6 +79,26 @@ def plan_pairs(agents: list[str], sources: list[str]):
     return pairs, skipped
 
 
+def merge_plan(previous: dict, requested: dict) -> dict:
+    """Extend an experiment without changing the rows of an existing source."""
+    for source, rows in requested["sample_task_ids"].items():
+        old_rows = previous.get("sample_task_ids", {}).get(source)
+        if old_rows is not None and old_rows != rows:
+            raise ValueError(f"different rows for {source}; use the original sample/seed options")
+    old_metrics = previous.get("metrics")
+    if old_metrics is None and previous.get("leanscorer") == "disabled":
+        old_metrics = ["typecheck", "fast", "verina", "beq", "gted"]
+    if set(old_metrics or []) != set(requested["metrics"]):
+        raise ValueError("different metrics; use the original --metrics selection")
+    result = {**previous, **requested}
+    result["sample_task_ids"] = {**previous.get("sample_task_ids", {}), **requested["sample_task_ids"]}
+    for key in ("pairs", "skipped"):
+        entries = {(p["source"], p["agent"]): p for p in previous.get(key, [])}
+        entries.update({(p["source"], p["agent"]): p for p in requested[key]})
+        result[key] = list(entries.values())
+    return result
+
+
 def main(argv=None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
@@ -112,15 +132,21 @@ def main(argv=None) -> int:
             "seed": args.seed, "metrics": sorted(selected_metrics),
             "workers": {name: getattr(args, f"{name}_workers") for name in
                         ("generation", "validation", "typecheck", "beq", "gted")}}
-    print(json.dumps(plan, indent=2), flush=True)
+    manifest = args.out_dir.resolve() / "experiment-plan.json"
+    if manifest.exists():
+        try:
+            plan = merge_plan(json.loads(manifest.read_text()), plan)
+        except ValueError as exc:
+            parser.error(str(exc))
+    print(json.dumps({**plan, "requested_pairs": pairs}, indent=2), flush=True)
     if args.dry_run:
         return 0
     args.out_dir = args.out_dir.resolve()
     args.out_dir.mkdir(parents=True, exist_ok=True)
     manifest = args.out_dir / "experiment-plan.json"
-    if manifest.exists() and json.loads(manifest.read_text()) != plan:
-        parser.error("output directory contains a different experiment plan; choose another --out-dir")
-    manifest.write_text(json.dumps(plan, indent=2) + "\n", encoding="utf-8")
+    temporary = manifest.with_suffix(".tmp")
+    temporary.write_text(json.dumps(plan, indent=2) + "\n", encoding="utf-8")
+    temporary.replace(manifest)
     if "leanaide" in args.agents and args.phase != "metrics":
         if args.start_leanaide:
             subprocess.run([sys.executable, str(ROOT / "scripts/leanaide_server_ctl.py"), "start"],
@@ -160,6 +186,11 @@ def main(argv=None) -> int:
             if phase == "metrics":
                 outputs.append(destination)
     if outputs:
+        # Include previously evaluated agents even when only a new agent ran.
+        outputs = list(dict.fromkeys(outputs + [
+            args.out_dir / p["source"] / p["agent"] for p in plan["pairs"]
+            if (args.out_dir / p["source"] / p["agent"] / "results.jsonl").is_file()
+        ]))
         dashboard = write_dashboard(result_paths=outputs, out_dir=args.out_dir / "dashboard",
                                     title="Lean SpecGen experiments")
         print(f"Dashboard: {dashboard}")

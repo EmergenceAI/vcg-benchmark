@@ -62,3 +62,34 @@ class ExperimentTests(unittest.TestCase):
                            '--out-dir', tmp])
             self.assertEqual(run.call_args.kwargs['metric_groups'], {'typecheck', 'gted'})
             self.assertTrue(run.call_args.kwargs['disable_leanscorer'])
+
+    def test_adding_agent_runs_only_requested_agent_and_keeps_dashboard(self):
+        import json
+        with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stdout(io.StringIO()), patch(
+            'vcg_benchmark.reports.run_benchmark'
+        ) as run, patch('vcg_benchmark.dashboard.write_dashboard') as dashboard:
+            common = ['--sources', 'verina', '--sample-cases', '1', '--out-dir', tmp]
+            run_exps.main(['--agents', 'baseline', *common])
+            old = Path(tmp) / 'verina' / 'prompted_baseline'
+            old.mkdir(parents=True)
+            (old / 'results.jsonl').write_text('')
+            run.reset_mock()
+            run_exps.main(['--agents', 'clever', *common])
+            self.assertEqual(run.call_count, 2)
+            self.assertTrue(all(c.kwargs['agent'].name == 'clever' for c in run.call_args_list))
+            plan = json.loads((Path(tmp) / 'experiment-plan.json').read_text())
+            self.assertEqual({p['agent'] for p in plan['pairs']}, {'prompted_baseline', 'clever'})
+            self.assertIn(old, dashboard.call_args.kwargs['result_paths'])
+
+    def test_extension_rejects_changed_rows(self):
+        base = {'sample_task_ids': {'verina': ['one']}, 'metrics': ['beq'],
+                'pairs': [], 'skipped': []}
+        with self.assertRaisesRegex(ValueError, 'different rows'):
+            run_exps.merge_plan(base, {**base, 'sample_task_ids': {'verina': ['two']}})
+
+    def test_extension_accepts_legacy_disabled_leanscorer_plan(self):
+        metrics = ['typecheck', 'fast', 'verina', 'beq', 'gted']
+        base = {'sample_task_ids': {'verina': ['one']}, 'leanscorer': 'disabled',
+                'pairs': [], 'skipped': []}
+        result = run_exps.merge_plan(base, {**base, 'metrics': metrics})
+        self.assertEqual(result['metrics'], metrics)

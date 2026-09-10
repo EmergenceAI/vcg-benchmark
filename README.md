@@ -589,3 +589,18 @@ shared fast metrics), `beq`, `gted`, and `leanscorer`. Unselected expensive
 phases are skipped, not merely hidden from reports. Signal coverage is derived
 when both typecheck and GTED are available. Use a new output directory when
 changing the experiment selection.
+
+To add an agent without invoking completed agents, use the **same output directory**
+and select only the new agent:
+
+```sh
+python run_exps.py --agents leanaide --sources verina,clever --out-dir .eval-runs/my-experiment --start-leanaide
+```
+
+Keep the original sample/seed and metric options (e.g. `--sample-cases 20` if
+that run sampled 20 rows). The plan is extended and the dashboard retains
+previously evaluated agents. Repeating the full agent selection also reuses
+successful generation checkpoints when the agent/model identity matches.
+Omitting `--out-dir` creates a new experiment with no cached candidates.
+Changing provider/model, generation settings, agent code, or command/interpreter
+paths can invalidate generation reuse; adding an agent alone does not.
