@@ -4,6 +4,8 @@ Use a local disk or server filesystem with ample free space; avoid on-demand
 cloud placeholders for runtime files. Install **Python 3.13+ and Git** first.
 The setup script does not change system Python or the user's global Lean default.
 Compiling optional LeanAide also needs the platform's C/C++ build toolchain.
+See [validated platforms and results](SETUP_VALIDATION.md) for the checks run
+against the fresh Linux setup and native Windows adapters.
 
 From a clone:
 
