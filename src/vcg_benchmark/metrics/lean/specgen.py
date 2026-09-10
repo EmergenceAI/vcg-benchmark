@@ -13,43 +13,20 @@ from typing import Any, Callable
 
 from ...agents import AgentOutput
 from ...lean import analyze_lean
-from ...tasks import SpecGenTask
+from ...tasks import EvalTask
 from ..external import configured_command, run_external_metric
 from .adapters.gted import run_gted_library
 from .adapters.leaninteract import run_leaninteract_beq_plus
 from .adapters.mathesis import run_mathesis_leanscorer
 from .fast import compute_fast_metrics
 
-LEAN_METRIC_NAMES = [
-    "typecheck_ok",
-    "normalized_exact_match",
-    "signature_f1",
-    "logical_atom_f1",
-    "positive_test_recall",
-    "negative_test_rejection",
-    "behavioral_balanced_accuracy",
-    "soundness_status",
-    "completeness_status",
-    "verina_pass_at_1",
-    "evaluation_time_sec",
-    "beq",
-    "gted",
-    "leanscorer",
-    "signal_coverage_cell",
-]
+from .taxonomy import LEAN_SPECGEN_TAXONOMY
 
+LEAN_METRIC_NAMES = list(LEAN_SPECGEN_TAXONOMY)
 SIGNAL_COVERAGE_GTED_THRESHOLD = 0.5
 FAST_METRIC_NAMES = [
-    "normalized_exact_match",
-    "signature_f1",
-    "logical_atom_f1",
-    "positive_test_recall",
-    "negative_test_rejection",
-    "behavioral_balanced_accuracy",
-    "soundness_status",
-    "completeness_status",
-    "verina_pass_at_1",
-    "evaluation_time_sec",
+    name for name, spec in LEAN_SPECGEN_TAXONOMY.items()
+    if spec.execution_group == "fast"
 ]
 
 
@@ -106,7 +83,7 @@ def _gted_equivalent(score: float | int | bool | None) -> bool | None:
 
 
 def compute_lean_metrics(
-    task: SpecGenTask,
+    task: EvalTask,
     output: AgentOutput,
     *,
     timeout_sec: float = 30.0,
@@ -135,6 +112,7 @@ def compute_lean_metrics(
     if skip_reason:
         typecheck = None if output.error else False
         unavailable_names = (
+            "required_input_recall",
             "positive_test_recall", "negative_test_rejection",
             "behavioral_balanced_accuracy", "soundness_status",
             "completeness_status", "verina_pass_at_1", "beq", "gted", "leanscorer",
@@ -149,6 +127,7 @@ def compute_lean_metrics(
             },
         )
         skipped_metrics = {
+            "required_input_recall": None,
             "typecheck_ok": typecheck,
             "normalized_exact_match": False,
             "signature_f1": 0.0,

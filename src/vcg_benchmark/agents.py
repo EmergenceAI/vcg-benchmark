@@ -9,11 +9,12 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 import json
+import os
 import subprocess
 import time
 from typing import Any, Sequence
 
-from .tasks import SpecGenTask
+from .tasks import AgentTask
 
 
 @dataclass(frozen=True)
@@ -37,25 +38,30 @@ class SubprocessAgent:
     version: str = "dev"
     timeout_sec: float = 600.0
 
-    def run(self, task: SpecGenTask) -> AgentOutput:
+    def run(self, task: AgentTask) -> AgentOutput:
         """Run the agent command and parse raw-text or JSON output.
 
         Agent authors can return either plain formal source or a JSON object
         with an `output` field. The latter is useful when an agent wants to
         attach extra metadata such as model name, retry count, or token usage.
         """
+        if not isinstance(task, AgentTask):
+            raise TypeError("SubprocessAgent.run requires AgentTask; pass eval_task.agent_task")
         started = time.monotonic()
         try:
             proc = subprocess.run(
                 list(self.command),
                 input=json.dumps(task.to_json(), sort_keys=True),
                 text=True,
+                encoding="utf-8",
+                errors="replace",
+                env={**os.environ, "PYTHONUTF8": "1", "PYTHONIOENCODING": "utf-8"},
                 capture_output=True,
                 timeout=self.timeout_sec,
                 check=False,
             )
         except Exception as exc:
-            return AgentOutput(error=str(exc), latency_sec=round(time.monotonic() - started, 4))
+            return AgentOutput(output="", error=str(exc), latency_sec=round(time.monotonic() - started, 4))
 
         latency = round(time.monotonic() - started, 4)
         metadata: dict[str, Any] = {

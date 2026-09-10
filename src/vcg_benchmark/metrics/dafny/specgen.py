@@ -12,7 +12,7 @@ from typing import Any
 
 from ...agents import AgentOutput
 from ...dafny import analyze_dafny
-from ...tasks import SpecGenTask
+from ...tasks import EvalTask
 from .adapters.veriequiv import compute_veriequiv_score
 
 DAFNY_METRIC_NAMES = [
@@ -31,7 +31,7 @@ def _metric_timeout(env_name: str, requested: float, practical_minimum: float) -
 
 
 def compute_dafny_metrics(
-    task: SpecGenTask,
+    task: EvalTask,
     output: AgentOutput,
     *,
     timeout_sec: float = 30.0,

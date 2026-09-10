@@ -14,11 +14,11 @@ from vcg_benchmark.metrics.lean.proofgen import (
     lean_token_count,
 )
 from vcg_benchmark.metrics import compute_metrics, metric_catalog, metric_names
-from vcg_benchmark.tasks import SpecGenTask
+from vcg_benchmark.tasks import EvalTask
 
 
-def proof_task(reference: str = "by\n  rfl") -> SpecGenTask:
-    return SpecGenTask(
+def proof_task(reference: str = "by\n  rfl") -> EvalTask:
+    return EvalTask.from_fields(
         task_id="proofgen:lean:test:1:0",
         input="theorem identity (n : Nat) : n = n :=",
         reference=reference,

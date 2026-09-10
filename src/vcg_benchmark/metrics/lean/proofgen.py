@@ -15,7 +15,7 @@ from typing import Any
 
 from ...agents import AgentOutput
 from ...lean import analyze_lean, annotations, strip_markdown_fence
-from ...tasks import SpecGenTask
+from ...tasks import EvalTask
 
 LEAN_PROOFGEN_METRIC_NAMES = [
     "proof_valid",
@@ -129,7 +129,7 @@ def estimate_pass_at_k(total_samples: int, correct_samples: int, k: int) -> floa
 
 
 def compute_lean_proofgen_metrics(
-    task: SpecGenTask,
+    task: EvalTask,
     output: AgentOutput,
     *,
     timeout_sec: float = 30.0,

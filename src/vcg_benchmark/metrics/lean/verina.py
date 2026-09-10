@@ -7,14 +7,12 @@ from dataclasses import dataclass
 import json
 from pathlib import Path
 import re
-import subprocess
-import tempfile
 import textwrap
 import time
 from typing import Any
 
-from ...lean import _lean_command, default_lean_workspace, strip_markdown_fence
-from ...tasks import SpecGenTask
+from ...lean import analyze_lean, strip_markdown_fence
+from ...tasks import EvalTask
 
 @dataclass(frozen=True)
 class VerinaEvaluation:
@@ -85,7 +83,7 @@ def _lean_literal(value: Any, type_name: str) -> str:
     raise ValueError(f"unsupported Lean test type: {type_name}")
 
 
-def _test_payload(task: SpecGenTask) -> tuple[list[str], list[str], str, str] | None:
+def _test_payload(task: EvalTask) -> tuple[list[str], list[str], str, str] | None:
     signature = task.metadata.get("signature")
     tests = task.metadata.get("tests")
     if not isinstance(signature, dict) or not isinstance(tests, dict):
@@ -207,7 +205,7 @@ def _failed_candidate_evaluation(
 
 
 def evaluate_verina_tests(
-    task: SpecGenTask,
+    task: EvalTask,
     prediction: str,
     *,
     lean_workspace: Path | None,
@@ -247,35 +245,20 @@ def evaluate_verina_tests(
         negative_lines.append(len(source_lines) + 1)
         source_lines.append(f"example : ¬ ({expression}) := {proof}")
     source = "\n".join(source_lines) + "\n"
-    workspace = lean_workspace or default_lean_workspace()
     started = time.monotonic()
-    with tempfile.TemporaryDirectory(prefix="vcg-verina-") as tmp:
-        path = Path(tmp) / "VerinaEval.lean"
-        path.write_text(source, encoding="utf-8")
-        command, cwd = _lean_command(path, workspace)
-        if not command:
-            return _unavailable("lean_not_found")
-        # Human-readable stdout is easier to parse than JSON diagnostics here.
-        command = [part for part in command if part != "--json"]
-        try:
-            proc = subprocess.run(
-                command, cwd=cwd, text=True, capture_output=True,
-                timeout=timeout_sec, check=False,
-            )
-        except subprocess.TimeoutExpired:
-            return _unavailable(f"timeout_after_{timeout_sec:g}_sec")
+    analysis = analyze_lean(source, role="prediction", lean_workspace=lean_workspace,
+                            timeout_sec=timeout_sec)
+    if analysis.compile_ok is None:
+        return _unavailable(analysis.skipped_reason)
     elapsed = time.monotonic() - started
-    diagnostic_text = proc.stdout + "\n" + proc.stderr
-    error_lines = {
-        int(match.group(1))
-        for match in re.finditer(r"\.lean:(\d+):\d+:\s+error:", diagnostic_text)
-    }
+    diagnostic_text = "\n".join(d.message for d in analysis.diagnostics)
+    error_lines = {d.line for d in analysis.diagnostics if d.severity == "error" and d.line is not None}
     first_case_line = min(positive_lines + negative_lines)
     harness_error = any(line < first_case_line for line in error_lines)
-    if proc.returncode and not error_lines:
+    if not analysis.compile_ok and not error_lines:
         return _failed_candidate_evaluation(
             "verina_harness_rejected",
-            {"stderr": proc.stderr[-2000:], "stdout": proc.stdout[-2000:]},
+            {"diagnostic_tail": diagnostic_text[-2000:]},
         )
     positive_values = [
         not harness_error and line not in error_lines for line in positive_lines
@@ -292,13 +275,18 @@ def evaluate_verina_tests(
     completeness = "proved" if positive_recall == 1 else "refuted"
     passed = soundness == completeness == "proved"
     raw = {
+        "evidence_kind": "finite_postcondition_tests",
+        "scope": "bundled_expected_and_unexpected_outputs_only",
+        "precondition_evaluated": False,
         "positive_count": len(positive_values),
         "negative_count": len(negative_values),
         "positive_passed": sum(positive_values),
         "negative_rejected": sum(not value for value in negative_values),
+        "failed_positive_indices": [i for i, value in enumerate(positive_values) if not value],
+        "failed_negative_indices": [i for i, value in enumerate(negative_values) if value],
         "elapsed_sec": round(elapsed, 6),
         "harness_error": harness_error,
-        "diagnostic_tail": diagnostic_text[-2000:] if proc.returncode else "",
+        "diagnostic_tail": diagnostic_text[-2000:] if not analysis.compile_ok else "",
     }
     available = {"available": True, "reason": "", "raw": raw}
     return VerinaEvaluation(

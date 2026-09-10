@@ -14,6 +14,7 @@ import textwrap
 from .agents import AgentOutput, SubprocessAgent
 from .dashboard import write_dashboard
 from .datasets import load_tasks
+from .lean_session import with_lean_sessions
 from .metrics import compute_metrics, metric_catalog, metric_names
 from .reports import BenchmarkResult, run_benchmark, write_reports
 from .metrics.lean.profiles import (
@@ -124,6 +125,7 @@ def cmd_run(args: argparse.Namespace) -> None:
         print(f"Ran {len(report.results)} task(s); output={report.run_dir}")
 
 
+@with_lean_sessions
 def cmd_audit_dataset(args: argparse.Namespace) -> None:
     """Audit ground-truth artifacts using the same metric path.
 
@@ -337,8 +339,8 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument(
         "--typecheck-workers",
         type=int,
-        default=4,
-        help="parallel Lean typecheck workers for batched Lean SpecGen",
+        default=1,
+        help="persistent Lean workers (each retains its own Mathlib environment)",
     )
     run.add_argument(
         "--beq-workers",
@@ -387,6 +389,8 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main() -> None:
     """CLI entry point."""
+    from .runtime import configure_local_runtime
+    configure_local_runtime()
     parser = build_parser()
     args = parser.parse_args()
     args.func(args)

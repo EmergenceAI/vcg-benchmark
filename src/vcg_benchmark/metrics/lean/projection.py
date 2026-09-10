@@ -7,7 +7,7 @@ import hashlib
 import re
 
 from ...lean import strip_markdown_fence
-from ...tasks import SpecGenTask
+from ...tasks import EvalTask
 from .verina import _candidate_source
 
 MATHLIB_CONTEXT = "import Mathlib"
@@ -29,7 +29,7 @@ def with_mathlib_context(source: str) -> str:
 
 
 def project_specgen_artifact(
-    task: SpecGenTask, source: str, *, role: str
+    task: EvalTask, source: str, *, role: str
 ) -> SpecGenProjection:
     """Canonicalize dataset-specific formats without changing stored answers."""
     clean = strip_markdown_fence(source).strip()

@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Any, Callable, Literal
 
 from ..agents import AgentOutput
-from ..tasks import SpecGenTask
+from ..tasks import EvalTask
 from .catalog import metric_catalog, metric_catalog_json
 from .dafny.specgen import DAFNY_METRIC_NAMES, compute_dafny_metrics
 from .lean.proofgen import LEAN_PROOFGEN_METRIC_NAMES, compute_lean_proofgen_metrics
@@ -38,7 +38,7 @@ def metric_names(backend: Backend = "dafny", stage: str = "specgen") -> list[str
 
 
 def compute_metrics(
-    task: SpecGenTask,
+    task: EvalTask,
     output: AgentOutput,
     *,
     timeout_sec: float = 30.0,

@@ -1,8 +1,7 @@
 """Lean checking, extraction, and diagnostics for SpecGen artifacts.
 
-This mirrors `dafny.py` for Lean: run the language tool when available, collect
-diagnostics, and extract coarse declaration/placeholder signals. It prefers a
-shared Mathlib Lake workspace when one exists so imports resolve consistently.
+Collect session diagnostics and extract coarse declaration/placeholder signals.
+The transport and process lifecycle live in lean_session.py.
 """
 
 from __future__ import annotations
@@ -11,10 +10,9 @@ from dataclasses import asdict, dataclass, field
 import json
 from pathlib import Path
 import re
-import shutil
-import subprocess
-import tempfile
 from typing import Any, Literal
+
+from .lean_session import LeanSession, current_session_pool
 
 Role = Literal["reference", "prediction"]
 
@@ -254,158 +252,65 @@ def _json_diagnostics(text: str) -> tuple[LeanDiagnostic, ...]:
 
 
 def default_lean_workspace() -> Path | None:
-    """Return the reusable global Mathlib workspace, when present."""
+    """Prefer the pinned project workspace, retaining legacy global discovery."""
     for candidate in (
+        Path(__file__).resolve().parents[2] / ".external-tools/mathlib-v4.20.0",
         Path.home() / "lean-workspaces" / "mathlib-v4.20-global",
         Path.home() / "lean-workspaces" / "mathlib-global",
     ):
-        if (candidate / "lakefile.toml").is_file():
+        if any((candidate / name).is_file() for name in ("lakefile.toml", "lakefile.lean")):
             return candidate
     return None
 
 
-def _lean_command(path: Path, lean_workspace: Path | None) -> tuple[list[str], Path | None]:
-    """Return the best available command for checking one Lean file."""
-    lake = shutil.which("lake")
-    if lean_workspace is not None and lake:
-        return [lake, "env", "lean", "--json", str(path)], lean_workspace
-    lean = shutil.which("lean")
-    if lean:
-        return [lean, "--json", str(path)], None
-    return [], None
-
-
 def analyze_lean(
-    text: str,
-    *,
-    role: Role,
-    timeout_sec: float = 30.0,
-    lean_workspace: Path | None = None,
+    text: str, *, role: Role, timeout_sec: float = 30.0,
+    lean_workspace: Path | None = None, session: LeanSession | None = None,
 ) -> LeanAnalysis:
-    """Run Lean where available and extract static facts.
+    """Check through a persistent session, borrowing the evaluation's worker.
 
-    When a Lean workspace is available, runs `lake env lean --json` from that
-    workspace so imports such as `Mathlib` resolve through the shared Lake
-    environment. Otherwise falls back to bare `lean --json`.
+    Outside an evaluation scope, pass a session to reuse it across calls; an
+    unscoped call owns and closes its temporary session automatically.
     """
     source = strip_markdown_fence(text)
-    declarations = extract_declarations(source)
-    ann = annotations(source)
     workspace = lean_workspace or default_lean_workspace()
-    # Explicit configuration is part of the evaluation environment. Never
-    # silently substitute bare Lean when the requested workspace is invalid.
-    if lean_workspace is not None and not (lean_workspace / "lakefile.toml").is_file():
-        return LeanAnalysis(
-            role=role,
-            raw_text=text,
-            source_text=source,
-            declarations=declarations,
-            diagnostics=(),
-            exit_code=None,
-            lean_found=False,
-            skipped_reason=f"invalid Lean workspace: {lean_workspace}",
-            annotations=ann,
-        )
-    if lean_workspace is not None and not shutil.which("lake"):
-        return LeanAnalysis(
-            role=role,
-            raw_text=text,
-            source_text=source,
-            declarations=declarations,
-            diagnostics=(),
-            exit_code=None,
-            lean_found=False,
-            skipped_reason="lake not found for explicit Lean workspace",
-            annotations=ann,
-        )
-    # Auto-discovery is opportunistic; if its prerequisites disappear, bare
-    # Lean remains the documented default path.
-    if lean_workspace is None and workspace is not None and not (workspace / "lakefile.toml").is_file():
-        workspace = None
-    if lean_workspace is None and workspace is not None and not shutil.which("lake"):
-        workspace = None
-    if not shutil.which("lean") and not (workspace is not None and shutil.which("lake")):
-        return LeanAnalysis(
-            role=role,
-            raw_text=text,
-            source_text=source,
-            declarations=declarations,
-            diagnostics=(),
-            exit_code=None,
-            lean_found=False,
-            skipped_reason="lean/lake not found",
-            annotations=ann,
-        )
-
-    # Lean also checks files, not stdin. A temp file keeps agent output isolated
-    # and avoids polluting any Lake workspace used for imports.
-    with tempfile.TemporaryDirectory(prefix="vcg-lean-") as tmp:
-        path = Path(tmp) / "Artifact.lean"
-        path.write_text(source + ("\n" if source and not source.endswith("\n") else ""), encoding="utf-8")
-        cmd, cwd = _lean_command(path, workspace)
-        if not cmd:
-            return LeanAnalysis(
-                role=role,
-                raw_text=text,
-                source_text=source,
-                declarations=declarations,
-                diagnostics=(),
-                exit_code=None,
-                lean_found=False,
-                skipped_reason="lean/lake not found",
-                annotations=ann,
+    diagnostics = ()
+    exit_code = None
+    found = True
+    reason = ""
+    owned = False
+    try:
+        if session is None:
+            pool = current_session_pool()
+            session = pool.get(workspace) if pool else LeanSession(
+                workspace, header="import Mathlib\n" if workspace else ""
             )
-        try:
-            proc = subprocess.run(
-                cmd,
-                cwd=cwd,
-                text=True,
-                capture_output=True,
-                timeout=timeout_sec,
-                check=False,
-            )
-        except subprocess.TimeoutExpired:
-            diagnostic = LeanDiagnostic(
-                tool="lean",
-                severity="error",
-                message=f"timed out after {timeout_sec} seconds",
-                category="other",
-            )
-            return LeanAnalysis(
-                role=role,
-                raw_text=text,
-                source_text=source,
-                declarations=declarations,
-                diagnostics=(diagnostic,),
-                exit_code=None,
-                lean_found=True,
-                tool_command=tuple(cmd),
-                tool_workspace=str(cwd or ""),
-                annotations=ann,
-            )
-
-    diagnostics = list(_json_diagnostics(proc.stdout))
-    if proc.stderr.strip():
-        diagnostics.extend(_json_diagnostics(proc.stderr))
-    if proc.returncode != 0 and not any(diag.severity == "error" for diag in diagnostics):
-        message = (proc.stderr or proc.stdout).strip()[-4000:]
-        diagnostics.append(
+            owned = pool is None
+        elif lean_workspace is not None and session.workspace != lean_workspace.resolve():
+            raise ValueError("Lean session workspace differs from requested workspace")
+        result = session.check(source, timeout_sec=timeout_sec)
+        diagnostics = tuple(
             LeanDiagnostic(
-                tool="lean",
-                severity="error",
-                message=message,
-                category=classify_diagnostic(message, "error"),
-            )
+                tool="lean", severity={1: "error", 2: "warning", 3: "info", 4: "info"}.get(d.get("severity", 1), "error"),
+                message=str(d.get("message", "")),
+                category=classify_diagnostic(str(d.get("message", "")), "warning" if d.get("severity") == 2 else "error"),
+                line=d.get("range", {}).get("start", {}).get("line", 0) + 1,
+                column=d.get("range", {}).get("start", {}).get("character", 0),
+            ) for d in result.diagnostics
         )
+        exit_code = 0 if result.ok else 1
+    except (FileNotFoundError, OSError, RuntimeError, TimeoutError) as exc:
+        # Infrastructure failures are unavailable, never scored as bad Lean.
+        found = False
+        reason = f"Lean session unavailable: {exc}"
+    finally:
+        if owned and session is not None:
+            session.exit()
     return LeanAnalysis(
-        role=role,
-        raw_text=text,
-        source_text=source,
-        declarations=declarations,
-        diagnostics=tuple(diagnostics),
-        exit_code=proc.returncode,
-        lean_found=True,
-        annotations=ann,
-        tool_command=tuple(cmd),
-        tool_workspace=str(cwd or ""),
+        role=role, raw_text=text, source_text=source,
+        declarations=extract_declarations(source), diagnostics=diagnostics,
+        exit_code=exit_code, lean_found=found,
+        tool_command=session.command if session else (),
+        tool_workspace=str(session.workspace or "") if session else str(workspace or ""),
+        skipped_reason=reason, annotations=annotations(source),
     )

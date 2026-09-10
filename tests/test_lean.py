@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import json
+import os
+import shlex
 import shutil
 import subprocess
 import sys
@@ -35,7 +37,7 @@ from vcg_benchmark.metrics.lean.adapters.leaninteract import (
     _run_leaninteract_beq_plus_in_process,
     run_leaninteract_beq_plus,
 )
-from vcg_benchmark.tasks import SpecGenTask
+from vcg_benchmark.tasks import EvalTask
 from vcg_benchmark.metrics.lean.adapters.gted import (
     project_gted_statement,
     run_gted_library,
@@ -44,15 +46,15 @@ from vcg_benchmark.metrics.lean.adapters.gted import (
 
 
 LEAN_REFERENCE = """def problem_spec
-(impl : Nat → Nat)
+(impl : Nat â†’ Nat)
 (x : Nat) :=
 let spec (result : Nat) := result = x + 1
-∃ result, impl x = result ∧ spec result
+âˆƒ result, impl x = result âˆ§ spec result
 """
 
 
-def lean_task(reference: str = LEAN_REFERENCE) -> SpecGenTask:
-    return SpecGenTask(
+def lean_task(reference: str = LEAN_REFERENCE) -> EvalTask:
+    return EvalTask.from_fields(
         task_id="t",
         input="Return x plus one.",
         reference=reference,
@@ -95,7 +97,7 @@ class LeanTests(unittest.TestCase):
     def test_extracts_def_and_theorem_declarations(self) -> None:
         source = """
 import Std
-def problem_spec (impl : Nat → Nat) (x : Nat) := impl x = x + 1
+def problem_spec (impl : Nat â†’ Nat) (x : Nat) := impl x = x + 1
 theorem solve_ok : True
 """
 
@@ -136,7 +138,7 @@ theorem bad2 : True := by admit
 
     def test_lean_metrics_are_paper_grounded_only(self) -> None:
         with (
-            patch("vcg_benchmark.lean.shutil.which", return_value=None),
+            patch("vcg_benchmark.lean_session.shutil.which", return_value=None),
             patch(
                 "vcg_benchmark.metrics.lean.specgen.run_gted_library",
                 return_value=type("R", (), {"available": False, "metrics": {}, "reason": "test"})(),
@@ -175,13 +177,17 @@ theorem bad2 : True := by admit
             f"print(json.dumps({payload!r}))\n",
             encoding="utf-8",
         )
-        return f"{sys.executable} {script}"
+        return self._command(script)
+
+    def _command(self, script: Path) -> str:
+        args = [sys.executable, str(script)]
+        return subprocess.list2cmdline(args) if os.name == "nt" else shlex.join(args)
 
     def test_lean_external_metric_adapters_success(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             beq_command = self._fake_metric_command(tmp, "beq", {"metrics": {"equivalent": True, "score": 1.0}})
             gted_command = self._fake_metric_command(tmp, "gted", {"metrics": {"distance": 0, "similarity": 1.0}})
-            with patch("vcg_benchmark.lean.shutil.which", return_value=None):
+            with patch("vcg_benchmark.lean_session.shutil.which", return_value=None):
                 metrics = compute_metrics(
                     lean_task(),
                     AgentOutput(LEAN_REFERENCE),
@@ -347,13 +353,13 @@ theorem bad2 : True := by admit
             bad_json.write_text("print('not json')\n", encoding="utf-8")
             failing = Path(tmp) / "failing.py"
             failing.write_text("import sys\nprint('bad', file=sys.stderr)\nsys.exit(2)\n", encoding="utf-8")
-            with patch("vcg_benchmark.lean.shutil.which", return_value=None):
+            with patch("vcg_benchmark.lean_session.shutil.which", return_value=None):
                 metrics = compute_metrics(
                     lean_task(),
                     AgentOutput(LEAN_REFERENCE),
                     lean_beq_command="/missing/beq",
-                    lean_gted_command=f"{sys.executable} {bad_json}",
-                    lean_leanscorer_command=f"{sys.executable} {failing}",
+                    lean_gted_command=self._command(bad_json),
+                    lean_leanscorer_command=self._command(failing),
                 )
 
         self.assertIsNone(metrics["beq"])
@@ -556,7 +562,7 @@ theorem bad2 : True := by admit
 def helper (x : Nat) := x + 1
 
 def problem_spec
-    (impl : Nat → Nat)
+    (impl : Nat â†’ Nat)
     (x : Nat) : Prop :=
   let result := impl x
   result = helper x
@@ -572,7 +578,7 @@ def unrelated_afterward : Nat := 42
         self.assertIn("def helper (x : Nat) := x + 1", projection.header)
         self.assertNotIn("unrelated_afterward", projection.header)
         self.assertIn("theorem gted_candidate", projection.theorem)
-        self.assertIn("(impl : Nat → Nat)", projection.theorem)
+        self.assertIn("(impl : Nat â†’ Nat)", projection.theorem)
         self.assertIn("let result := impl x", projection.theorem)
         self.assertIn("result = helper x", projection.theorem)
         self.assertNotIn(": Prop : (", projection.theorem)
@@ -625,13 +631,14 @@ def unrelated_afterward : Nat := 42
         with (
             patch("vcg_benchmark.metrics.lean.adapters.gted.default_gted_repo", return_value=Path("/repo")),
             patch("vcg_benchmark.metrics.lean.adapters.gted.subprocess.Popen", return_value=process),
-            patch("vcg_benchmark.metrics.lean.adapters.gted.os.killpg") as killpg,
+            patch("vcg_benchmark.metrics.lean.adapters.gted.stop_process_tree") as stop,
+            patch("vcg_benchmark.metrics.lean.adapters.gted.drain_stopped_process"),
         ):
             result = run_gted_library("reference", "prediction", timeout_sec=2)
 
         self.assertFalse(result.available)
         self.assertEqual(result.reason, "timeout_after_2_sec")
-        killpg.assert_called_once()
+        stop.assert_called_once_with(process)
 
     @unittest.skipUnless(shutil.which("lean"), "lean not installed")
     def test_lean_smoke_analysis(self) -> None:
@@ -652,7 +659,7 @@ def unrelated_afterward : Nat := 42
     def test_global_lean_workspace_is_discovered_when_present(self) -> None:
         workspace = default_lean_workspace()
         if workspace is not None:
-            self.assertTrue((workspace / "lakefile.toml").is_file())
+            self.assertTrue(any((workspace / name).is_file() for name in ("lakefile.toml", "lakefile.lean")))
 
     def test_explicit_invalid_lean_workspace_does_not_fall_back(self) -> None:
         analysis = analyze_lean(

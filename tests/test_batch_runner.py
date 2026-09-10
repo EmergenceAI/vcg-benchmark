@@ -24,11 +24,11 @@ from vcg_benchmark.batch_runner import (
 from vcg_benchmark.metrics.lean.adapters.gted import GTEDResult
 from vcg_benchmark.metrics.lean.adapters.leaninteract import BEqPlusResult
 from vcg_benchmark.reports import AuthenticationError
-from vcg_benchmark.tasks import SpecGenTask
+from vcg_benchmark.tasks import AgentTask, EvalTask
 
 
-def lean_task(index: int) -> SpecGenTask:
-    return SpecGenTask(
+def lean_task(index: int) -> EvalTask:
+    return EvalTask.from_fields(
         task_id=f"lean-{index}",
         input=f"Return {index}.",
         reference=f"def problem_spec (impl : Nat) : Prop := impl = {index}",
@@ -54,7 +54,7 @@ class FakeAgent:
         self.outputs = list(outputs)
         self.calls = 0
 
-    def run(self, _task: SpecGenTask) -> AgentOutput:
+    def run(self, _task: AgentTask) -> AgentOutput:
         self.calls += 1
         return self.outputs.pop(0)
 
@@ -73,7 +73,7 @@ def metric_records(items: list[BatchMetricItem], value: object, *, detail: bool 
     }
 
 
-def run_args(tmp: str, tasks: list[SpecGenTask], agent: FakeAgent) -> dict[str, object]:
+def run_args(tmp: str, tasks: list[EvalTask], agent: FakeAgent) -> dict[str, object]:
     return {
         "tasks": tasks,
         "agent": agent,
@@ -201,13 +201,13 @@ class BatchRunnerTests(unittest.TestCase):
         agent = FakeAgent([])
         with patch.dict(
             "os.environ",
-            {"ANTHROPIC_DEFAULT_SONNET_MODEL": "model-a", "CLAUDE_VERTEX_MODEL": ""},
+            {"VCG_LLM_PROVIDER": "openai", "OPENAI_MODEL": "model-a"},
             clear=False,
         ):
             first = _generation_identity(agent)
         with patch.dict(
             "os.environ",
-            {"ANTHROPIC_DEFAULT_SONNET_MODEL": "model-b", "CLAUDE_VERTEX_MODEL": ""},
+            {"VCG_LLM_PROVIDER": "openai", "OPENAI_MODEL": "model-b"},
             clear=False,
         ):
             second = _generation_identity(agent)

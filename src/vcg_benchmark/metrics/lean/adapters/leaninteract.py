@@ -8,13 +8,13 @@ import json
 import os
 from pathlib import Path
 import re
-import signal
 import subprocess
 import sys
 import types
 from typing import Any
 
 from ....lean import default_lean_workspace, normalize_text, strip_markdown_fence
+from ....processes import process_group_options, stop_process_tree, drain_stopped_process
 
 
 @dataclass(frozen=True)
@@ -348,13 +348,15 @@ def run_leaninteract_beq_plus(
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
         text=True,
-        start_new_session=True,
+        encoding="utf-8",
+        errors="replace",
+        **process_group_options(),
     )
     try:
         stdout, stderr = proc.communicate(payload, timeout=timeout_sec)
     except subprocess.TimeoutExpired:
-        os.killpg(proc.pid, signal.SIGKILL)
-        proc.communicate()
+        stop_process_tree(proc)
+        drain_stopped_process(proc)
         return BEqPlusResult(False, {}, f"timeout_after_{timeout_sec:g}_sec")
     if proc.returncode != 0:
         reason = (stderr or stdout or f"exit_code:{proc.returncode}").strip()

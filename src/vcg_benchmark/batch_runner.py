@@ -37,7 +37,7 @@ from .reports import (
     is_authentication_error,
     write_reports,
 )
-from .tasks import SpecGenTask
+from .tasks import AGENT_PROTOCOL_VERSION, EvalTask
 from .metrics.lean.profiles import is_common_profile, validate_profile
 from .metrics.lean.projection import MATHLIB_CONTEXT_FINGERPRINT
 
@@ -179,24 +179,41 @@ def _implementation_hash(*objects: Any) -> str:
 
 
 from .metrics.lean import fast as _fast_module
+from . import processes as _processes_module
+from .metrics import external as _external_metric_module
+from .metrics.lean import reference_similarity as _reference_similarity_module
+from .metrics.lean import preconditions as _preconditions_module
+from .metrics.lean import verina as _verina_module
 from .metrics.lean import projection as _projection_module
+from .metrics.lean.adapters import mathesis as _mathesis_module
 from .metrics.lean.adapters import gted as _gted_module
 from .metrics.lean.adapters import leaninteract as _beq_module
+from . import lean as _lean_module
+from . import lean_session as _lean_session_module
 
 _METRIC_IMPLEMENTATION_HASHES = {
-    "typecheck": _implementation_hash(evaluate_typecheck_batch),
-    "fast": _implementation_hash(evaluate_fast_batch, _fast_module.compute_fast_metrics),
+    "typecheck": _implementation_hash(evaluate_typecheck_batch, _lean_module,
+                                       _lean_session_module, _processes_module),
+    "fast": _implementation_hash(
+        evaluate_fast_batch, _fast_module, _reference_similarity_module,
+        _preconditions_module, _verina_module, _lean_module, _lean_session_module,
+        _processes_module
+    ),
     "beq": _implementation_hash(
         evaluate_beq_batch,
+        _processes_module, _external_metric_module,
         _beq_module._as_theorem,
         _projection_module.project_specgen_artifact,
     ),
     "gted": _implementation_hash(
         evaluate_gted_batch,
-        _gted_module.project_gted_statement,
+        _processes_module, _external_metric_module,
+        _gted_module,
         _projection_module.project_specgen_artifact,
     ),
-    "leanscorer": _implementation_hash(evaluate_leanscorer_batch),
+    "leanscorer": _implementation_hash(
+        evaluate_leanscorer_batch, _processes_module, _external_metric_module, _mathesis_module
+    ),
 }
 
 
@@ -206,11 +223,15 @@ def _generation_identity(agent: SubprocessAgent) -> dict[str, Any]:
         for part in agent.command
         if str(part).endswith(".py") and Path(part).is_file()
     ]
-    model = (
-        os.environ.get("ANTHROPIC_DEFAULT_SONNET_MODEL", "").strip()
-        or os.environ.get("CLAUDE_VERTEX_MODEL", "").strip()
-        or "claude-sonnet-4-5"
-    )
+    provider = os.environ.get("VCG_LLM_PROVIDER", "openai").strip().lower()
+    if provider == "openai":
+        model = os.environ.get("OPENAI_MODEL", "").strip() or "gpt-5.6"
+    else:
+        model = (
+            os.environ.get("ANTHROPIC_DEFAULT_SONNET_MODEL", "").strip()
+            or os.environ.get("CLAUDE_VERTEX_MODEL", "").strip()
+            or "claude-sonnet-4-5"
+        )
     prompt_constants: dict[str, str] = {}
     for path in command_files:
         try:
@@ -234,20 +255,28 @@ def _generation_identity(agent: SubprocessAgent) -> dict[str, Any]:
             ):
                 prompt_constants[f"{path}:{node.targets[0].id}"] = node.value.value
     return {
+        "agent_protocol_version": AGENT_PROTOCOL_VERSION,
         "agent_name": agent.name,
         "agent_version": agent.version,
         "command": list(agent.command),
         "command_hashes": {str(path): _file_hash(path) for path in command_files},
+        "provider_helper_hashes": {
+            str(helper): _file_hash(helper)
+            for path in command_files
+            for helper in (path.parent / "llm_provider.py", path.parent / "dspy_openai_responses.py")
+            if helper.is_file()
+        },
         "model": model,
-        "provider": "vertex-ai",
+        "provider": provider,
         "project": os.environ.get("ANTHROPIC_VERTEX_PROJECT_ID", "aip-claude-code-dev"),
         "region": (
             os.environ.get("ANTHROPIC_VERTEX_REGION", "")
             or os.environ.get("ANTHROPIC_VERTEX_LOCATION", "us-east5")
         ),
-        "temperature": os.environ.get("CLAUDE_VERTEX_TEMPERATURE", "0"),
-        "max_tokens": os.environ.get("CLAUDE_VERTEX_MAX_TOKENS", "4096"),
-        "max_tokens_ceiling": os.environ.get("CLAUDE_VERTEX_MAX_TOKENS_CEILING", "16384"),
+        "temperature": os.environ.get("OPENAI_TEMPERATURE", os.environ.get("CLAUDE_VERTEX_TEMPERATURE", "0")),
+        "max_tokens": os.environ.get("OPENAI_MAX_OUTPUT_TOKENS", os.environ.get("CLAUDE_VERTEX_MAX_TOKENS", "4096")),
+        "max_tokens_ceiling": os.environ.get("OPENAI_MAX_OUTPUT_TOKENS_CEILING", os.environ.get("CLAUDE_VERTEX_MAX_TOKENS_CEILING", "16384")),
+        "reasoning_effort": os.environ.get("OPENAI_REASONING_EFFORT", "medium") if provider == "openai" else "",
         "system_prompt_hash": _stable_hash(
             {key: value for key, value in prompt_constants.items() if "SYSTEM_PROMPT" in key}
             or {str(path): _file_hash(path) for path in command_files}
@@ -295,18 +324,18 @@ def _retry_delays() -> list[float]:
 
 def _generate_with_retries(
     agent: SubprocessAgent,
-    task: SpecGenTask,
+    task: EvalTask,
     attempts_path: Path,
 ) -> tuple[AgentOutput, str, list[dict[str, Any]]]:
     history: list[dict[str, Any]] = []
     delays = _retry_delays()
-    initial_budget = int(os.environ.get("CLAUDE_VERTEX_MAX_TOKENS", "4096"))
-    ceiling = int(os.environ.get("CLAUDE_VERTEX_MAX_TOKENS_CEILING", "16384"))
+    initial_budget = int(os.environ.get("OPENAI_MAX_OUTPUT_TOKENS", os.environ.get("CLAUDE_VERTEX_MAX_TOKENS", "4096")))
+    ceiling = int(os.environ.get("OPENAI_MAX_OUTPUT_TOKENS_CEILING", os.environ.get("CLAUDE_VERTEX_MAX_TOKENS_CEILING", "16384")))
     budget = initial_budget
     for attempt in range(1, len(delays) + 2):
         attempt_task = replace(
-            task,
-            metadata={**task.metadata, "_generation_max_tokens": budget},
+            task.agent_task,
+            generation_max_tokens=budget,
         )
         output = agent.run(attempt_task)
         status = _generation_status(output)
@@ -353,7 +382,7 @@ def _generate_with_retries(
 
 def _manifest(
     *,
-    tasks: list[SpecGenTask],
+    tasks: list[EvalTask],
     agent: SubprocessAgent,
     dataset_root: Path | None,
     random_seed: int,
@@ -460,7 +489,7 @@ def _checkpoint_metric(
 
 def run_batched_lean_specgen(
     *,
-    tasks: list[SpecGenTask],
+    tasks: list[EvalTask],
     agent: SubprocessAgent,
     out_dir: Path,
     dataset_root: Path | None,
@@ -482,6 +511,7 @@ def run_batched_lean_specgen(
     metric_profile: str = "lean-specgen-full-v1",
     generation_only: bool = False,
     metrics_only: bool = False,
+    generation_source: Path | None = None,
     allow_permanent_generation_failures: bool = False,
     refresh_generation_cache: bool = False,
 ) -> BenchmarkReport:
@@ -509,6 +539,41 @@ def run_batched_lean_specgen(
         metric_profile=metric_profile,
     )
     generation_identity = _generation_identity(agent)
+    replay_rows = None
+    if generation_source is not None:
+        if not metrics_only or generation_only or refresh_generation_cache:
+            raise ValueError("generation_source requires metrics-only without cache refresh")
+        generation_source = generation_source.resolve()
+        if generation_source == out_dir.resolve():
+            raise ValueError("generation_source must differ from evaluation output")
+        source_manifest = json.loads((generation_source / "generation-manifest.json").read_text())
+        source_dataset = source_manifest["dataset"]
+        for field in ("task_ids", "task_fingerprint", "random_seed", "sample_cases", "source_datasets"):
+            if source_dataset.get(field) != expected_manifest["dataset"].get(field):
+                raise ValueError(f"replay dataset mismatch: {field}")
+        generation_identity = source_manifest["generation_identity"]
+        if generation_identity.get("agent_name") != agent.name or generation_identity.get("agent_version") != agent.version:
+            raise ValueError("replay agent name/version mismatch")
+        replay_rows = _load_generation_cache(generation_source / "generations.jsonl", generation_identity)
+        if set(replay_rows) != {task.task_id for task in tasks}:
+            raise ValueError("replay requires exactly one saved successful generation per sampled task")
+        for task in tasks:
+            if replay_rows[task.task_id].get("task_fingerprint") != _stable_hash(task.to_json()):
+                raise ValueError(f"replay task fingerprint mismatch: {task.task_id}")
+        provenance = {
+            "mode": "saved-generation-metrics-only",
+            "source_directory": str(generation_source),
+            "source_files_sha256": {name: _file_hash(generation_source / name) for name in
+                ("generation-manifest.json", "generations.jsonl", "generation-attempts.jsonl", "generation-summary.json")},
+            "source_generation_identity": generation_identity,
+            "evaluation_platform": sys.platform,
+            "evaluation_python": sys.executable,
+            "imported_at": datetime.now(timezone.utc).isoformat(),
+            "row_count": len(replay_rows),
+        }
+        (out_dir / "generation-replay-provenance.json").write_text(json.dumps(provenance, indent=2) + "\n")
+        for row in replay_rows.values():
+            row["metadata"] = {**row.get("metadata", {}), "generation_replay": provenance}
     generation_manifest = {
         "schema_version": 1,
         "dataset": expected_manifest["dataset"],
@@ -554,7 +619,7 @@ def run_batched_lean_specgen(
         durable_generation_path.unlink(missing_ok=True)
         attempts_path.unlink(missing_ok=True)
         shutil.rmtree(out_dir / ".checkpoints", ignore_errors=True)
-    generated = _load_generation_cache(durable_generation_path, generation_identity)
+    generated = replay_rows if replay_rows is not None else _load_generation_cache(durable_generation_path, generation_identity)
     attempts = _load_jsonl(attempts_path)
     generation_bar = tqdm(
         total=len(tasks),

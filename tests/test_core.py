@@ -29,7 +29,7 @@ from vcg_benchmark.reports import (
     run_benchmark,
     summarize_results,
 )
-from vcg_benchmark.tasks import SpecGenTask
+from vcg_benchmark.tasks import AgentTask, EvalTask
 
 
 REFERENCE = """method solve(x: int) returns (y: int)
@@ -48,8 +48,8 @@ EQUIV_REFERENCE = """method solve(x: int) returns (y: int)
 """
 
 
-def task(reference: str = REFERENCE) -> SpecGenTask:
-    return SpecGenTask(
+def task(reference: str = REFERENCE) -> EvalTask:
+    return EvalTask.from_fields(
         task_id="t",
         input="Return x plus one.",
         reference=reference,
@@ -79,7 +79,7 @@ class CoreTests(unittest.TestCase):
             name = "expired-agent"
             version = "test"
 
-            def run(self, _task: SpecGenTask) -> AgentOutput:
+            def run(self, _task: AgentTask) -> AgentOutput:
                 return AgentOutput(
                     output="",
                     error=(
@@ -118,12 +118,12 @@ class CoreTests(unittest.TestCase):
             script.write_text(
                 "import json, sys\n"
                 "task=json.load(sys.stdin)\n"
-                "print(json.dumps({'output': task['output'], 'metadata': {'model': 'oracle'}}))\n",
+                "print(json.dumps({'output': task['input'], 'metadata': {'model': 'oracle'}}))\n",
                 encoding="utf-8",
             )
-            output = SubprocessAgent([sys.executable, str(script)]).run(task())
+            output = SubprocessAgent([sys.executable, str(script)]).run(task().agent_task)
 
-        self.assertEqual(output.output, REFERENCE)
+        self.assertEqual(output.output, task().input)
         self.assertEqual(output.metadata["model"], "oracle")
         self.assertFalse(output.error)
 
@@ -131,7 +131,7 @@ class CoreTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             script = Path(tmp) / "agent.py"
             script.write_text("print('method solve() {}')\n", encoding="utf-8")
-            output = SubprocessAgent([sys.executable, str(script)]).run(task())
+            output = SubprocessAgent([sys.executable, str(script)]).run(task().agent_task)
 
         self.assertIn("method solve", output.output)
 
@@ -144,7 +144,7 @@ class CoreTests(unittest.TestCase):
                 "'provider_response':{'choices':[{'index':0}]}}))\n",
                 encoding="utf-8",
             )
-            output = SubprocessAgent([sys.executable, str(script)]).run(task())
+            output = SubprocessAgent([sys.executable, str(script)]).run(task().agent_task)
         self.assertEqual(output.raw_output, "wire text")
         self.assertEqual(output.provider_response, {"choices": [{"index": 0}]})
 
