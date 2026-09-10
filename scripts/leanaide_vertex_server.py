@@ -78,6 +78,19 @@ def _vertex_url(project: str, location: str, model: str) -> str:
 
 
 def _chat_content(payload: dict[str, Any]) -> tuple[str, dict[str, Any], str]:
+    from llm_provider import call_model_messages
+
+    text, usage, raw = call_model_messages(
+        [m for m in payload.get("messages", []) if isinstance(m, dict)],
+        max_tokens=int(_env("LEANAIDE_MAX_OUTPUT_TOKENS", _env("LEANAIDE_VERTEX_MAX_TOKENS", "4096"))),
+        temperature=float(payload.get("temperature", 0)),
+    )
+    stop_reason = str(raw.get("stop_reason") or raw.get("status") or "")
+    return text, usage, stop_reason
+
+
+def _chat_content_vertex_legacy(payload: dict[str, Any]) -> tuple[str, dict[str, Any], str]:
+    """Retained direct Vertex implementation for compatibility and debugging."""
     project, location, model = _vertex_config()
     messages = payload.get("messages", [])
     systems = [
@@ -273,6 +286,8 @@ def _drain_stderr(
 
 
 def main() -> int:
+    from vcg_benchmark.runtime import configure_local_runtime
+    configure_local_runtime()
     parser = argparse.ArgumentParser()
     parser.add_argument("--leanaide-repo", type=Path, required=True)
     parser.add_argument("--api-port", type=int, default=7654)
@@ -281,7 +296,9 @@ def main() -> int:
     signal.signal(signal.SIGINT, _shutdown_signal)
     signal.signal(signal.SIGTERM, _shutdown_signal)
     repo = args.leanaide_repo.resolve()
-    model = _vertex_config()[2]
+    from llm_provider import model_name, provider_metadata_name
+
+    model = model_name()
 
     proxy = ThreadingHTTPServer(("127.0.0.1", args.proxy_port), VertexHandler)
     threading.Thread(target=proxy.serve_forever, daemon=True).start()
@@ -328,7 +345,7 @@ def main() -> int:
     api.ready_event = ready_event  # type: ignore[attr-defined]
     print(
         f"LeanAide API listening on 127.0.0.1:{args.api_port}; "
-        f"Claude Vertex proxy on 127.0.0.1:{args.proxy_port}; model={model}",
+        f"{provider_metadata_name()} proxy on 127.0.0.1:{args.proxy_port}; model={model}",
         flush=True,
     )
     try:

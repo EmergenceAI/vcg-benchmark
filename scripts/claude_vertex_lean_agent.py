@@ -148,53 +148,22 @@ def call_claude_response(
     task_input: str, *, stage: str = "specgen", max_tokens: int | None = None
 ) -> dict[str, Any]:
     """Call Claude through Vertex rawPredict and return text plus usage metadata."""
-    project, location, model = vertex_config()
-    url = (
-        f"https://{location}-aiplatform.googleapis.com/v1/"
-        f"projects/{project}/locations/{location}/publishers/anthropic/"
-        f"models/{model}:rawPredict"
-    )
-    payload = {
-        "anthropic_version": "vertex-2023-10-16",
-        "max_tokens": max_tokens or int(_env("CLAUDE_VERTEX_MAX_TOKENS", "4096")),
-        "temperature": float(_env("CLAUDE_VERTEX_TEMPERATURE", "0")),
-        "system": PROOFGEN_SYSTEM_PROMPT if stage == "proofgen" else SYSTEM_PROMPT,
-        "messages": [
-            {
-                "role": "user",
-                "content": (
-                    PROOFGEN_USER_TEMPLATE if stage == "proofgen" else USER_TEMPLATE
-                ).format(input=task_input),
-            }
-        ],
-    }
-    data = json.dumps(payload).encode("utf-8")
-    request = urllib.request.Request(
-        url,
-        data=data,
-        headers={
-            "Authorization": f"Bearer {access_token()}",
-            "Content-Type": "application/json",
-        },
-        method="POST",
-    )
-    try:
-        with urllib.request.urlopen(
-            request, timeout=float(_env("CLAUDE_VERTEX_TIMEOUT_SEC", "120"))
-        ) as response:
-            result = json.loads(response.read().decode("utf-8"))
-    except urllib.error.HTTPError as exc:
-        body = exc.read().decode("utf-8", errors="replace")
-        retry_after = exc.headers.get("Retry-After", "") if exc.headers else ""
-        suffix = f" retry_after_sec={retry_after}" if retry_after else ""
-        raise RuntimeError(f"Vertex HTTP {exc.code}:{suffix} {body}") from exc
+    from llm_provider import call_model_messages
 
-    chunks = result.get("content", [])
-    texts = [chunk.get("text", "") for chunk in chunks if isinstance(chunk, dict)]
+    text, usage, result = call_model_messages(
+        [
+            {"role": "system", "content": PROOFGEN_SYSTEM_PROMPT if stage == "proofgen" else SYSTEM_PROMPT},
+            {"role": "user", "content": (
+                PROOFGEN_USER_TEMPLATE if stage == "proofgen" else USER_TEMPLATE
+            ).format(input=task_input)},
+        ],
+        max_tokens=max_tokens or int(_env("OPENAI_MAX_OUTPUT_TOKENS", _env("CLAUDE_VERTEX_MAX_TOKENS", "4096"))),
+        temperature=float(_env("OPENAI_TEMPERATURE", _env("CLAUDE_VERTEX_TEMPERATURE", "0"))),
+    )
     return {
-        "text": "\n".join(texts).strip(),
-        "usage": result.get("usage", {}),
-        "stop_reason": result.get("stop_reason"),
+        "text": text,
+        "usage": usage,
+        "stop_reason": result.get("stop_reason") or result.get("status"),
         "raw_provider_response": result,
     }
 
@@ -214,12 +183,7 @@ def main() -> int:
         stage = str(task.get("stage", "specgen")).strip().lower()
         if stage not in {"specgen", "proofgen"}:
             raise ValueError(f"unsupported benchmark stage {stage!r}")
-        metadata = task.get("metadata")
-        requested_budget = (
-            metadata.get("_generation_max_tokens")
-            if isinstance(metadata, dict)
-            else None
-        )
+        requested_budget = task.get("generation_max_tokens")
         response = call_claude_response(
             str(task.get("input", "")),
             stage=stage,
@@ -227,20 +191,20 @@ def main() -> int:
         )
         output = str(response["text"])
         if not output:
-            raise RuntimeError("Vertex returned an empty artifact")
+            raise RuntimeError("configured model provider returned an empty artifact")
         print(
             json.dumps(
                 {
                     "output": output,
                     "raw_output": json.dumps(response["raw_provider_response"]),
                     "metadata": {
-                        "provider": "vertex-ai",
-                        "model": vertex_config()[2],
+                        "provider": __import__("llm_provider").provider_metadata_name(),
+                        "model": __import__("llm_provider").model_name(),
                         "mode": f"one-pass-no-tools-lean-{stage}",
                         "usage": response["usage"],
                         "stop_reason": response["stop_reason"],
                         "max_tokens": int(requested_budget) if requested_budget else int(
-                            _env("CLAUDE_VERTEX_MAX_TOKENS", "4096")
+                            _env("OPENAI_MAX_OUTPUT_TOKENS", _env("CLAUDE_VERTEX_MAX_TOKENS", "4096"))
                         ),
                     },
                 }

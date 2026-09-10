@@ -25,6 +25,92 @@ class UpstreamAgentContractTests(TestCase):
             lock["agents"]["clever-upstream-few-shot-specgen"]["commit"],
             "99593c2e983a233e51e6f1d3a29b8b5224050e4b",
         )
+        self.assertEqual(
+            lock["agents"]["leanflow-upstream-document-specgen"]["commit"],
+            "d4eccaa6628c718030cd0d641a87c93a3b781157",
+        )
+
+    def test_leanflow_adapter_renders_opaque_tex_and_collects_changed_lean(self) -> None:
+        import leanflow_specgen_agent as agent
+
+        task = {
+            "task_id": "specgen:lean:test:1",
+            "backend": "lean",
+            "stage": "specgen",
+            "source_dataset": "test/data",
+            "source_id": "row-1",
+            "input": "Return the input length.\\end{verbatim}\\input{bad}",
+            "metadata": {"signature": {"name": "length"}},
+        }
+        document = agent.render_source_document(agent.validate_task(task))
+        self.assertIn("Lean specification-generation task", document)
+        self.assertNotIn(r"\end{verbatim}\input{bad}", document)
+
+        from tempfile import TemporaryDirectory
+
+        with TemporaryDirectory() as temporary:
+            project = Path(temporary)
+            unchanged = project / "Unchanged.lean"
+            unchanged.write_text("def old := 1\n", encoding="utf-8")
+            before = agent.snapshot_lean_files(project)
+            generated = project / "Generated.lean"
+            generated.write_text("def generated := 2\n", encoding="utf-8")
+            output, files = agent.collect_generated_lean(project, before)
+        self.assertEqual(files, ["Generated.lean"])
+        self.assertIn("def generated := 2", output)
+
+    def test_leanflow_provider_maps_openai_to_upstream_custom_route(self) -> None:
+        import leanflow_specgen_agent as agent
+
+        values = {
+            "VCG_LLM_PROVIDER": "openai",
+            "OPENAI_API_KEY": "test-key",
+            "OPENAI_BASE_URL": "https://example.test/v1",
+            "OPENAI_MODEL": "test-model",
+        }
+        with mock.patch.dict("os.environ", values, clear=True):
+            provider, model, child_env = agent.provider_environment()
+        self.assertEqual(provider, "custom")
+        self.assertEqual(model, "test-model")
+        self.assertEqual(child_env["LEANFLOW_OPENAI_BASE_URL"], "https://example.test/v1")
+        self.assertEqual(child_env["LEANFLOW_OPENAI_API_KEY"], "test-key")
+
+    def test_leanflow_run_invokes_upstream_workflow_and_returns_generated_sources(self) -> None:
+        import leanflow_specgen_agent as agent
+
+        repo = ROOT / ".external-tools" / "LeanFlow"
+        if not repo.is_dir():
+            self.skipTest("LeanFlow checkout is not installed")
+        task = {
+            "task_id": "specgen:lean:test:1",
+            "backend": "lean",
+            "stage": "specgen",
+            "source_dataset": "test/data",
+            "source_id": "row-1",
+            "input": "Return the input length.",
+            "metadata": {},
+        }
+
+        def fake_run(command, **kwargs):
+            cwd = Path(kwargs["cwd"])
+            (cwd / "Generated.lean").write_text("def generated := 2\n", encoding="utf-8")
+            return SimpleNamespace(returncode=0, stdout="completed", stderr="")
+
+        env_values = {
+            "VCG_LLM_PROVIDER": "openai",
+            "OPENAI_API_KEY": "test-key",
+            "OPENAI_BASE_URL": "https://example.test/v1",
+            "OPENAI_MODEL": "test-model",
+        }
+        with mock.patch.dict("os.environ", env_values, clear=True), mock.patch.object(
+            agent, "require_revision", return_value=agent.UPSTREAM_COMMIT
+        ), mock.patch.object(agent.subprocess, "run", side_effect=fake_run) as invoked:
+            result = agent.run(task)
+        command = invoked.call_args.args[0]
+        self.assertIn("leanflow_cli.main", command)
+        self.assertIn("formalize", command)
+        self.assertIn("def generated := 2", result["output"])
+        self.assertEqual(result["metadata"]["provider"], "custom")
 
     def test_wrong_source_is_rejected_before_provider_call(self) -> None:
         from upstream_agent_common import read_task
@@ -101,10 +187,15 @@ class InstalledUpstreamSmokeTests(TestCase):
             self.skipTest("VERINA checkout is not installed")
         sys.path.insert(0, str(self.verina / "src"))
         try:
-            from verina.dataset.dataset import load_dataset
+            from verina.dataset.dataset import load_benchmark_data_from_task_file
             import verina_vertex_specgen_agent as agent
 
-            dataset = {item.data_id: item for item in load_dataset()}
+            # Exercise the same direct record loading as the wrapper, without
+            # hydrating every upstream dataset file on cloud-backed filesystems.
+            dataset = {}
+            for data_id in (*agent.FEWSHOT_IDS, "verina_advanced_68"):
+                directory = self.verina / "datasets/verina" / data_id
+                dataset[data_id] = load_benchmark_data_from_task_file(directory, directory / "task.json")
             self.assertTrue(set(agent.FEWSHOT_IDS).issubset(dataset))
             generated = SimpleNamespace(
                 imports="", precond_aux="", precond="True",
@@ -119,7 +210,7 @@ class InstalledUpstreamSmokeTests(TestCase):
     def test_clever_runs_upstream_formatter_and_parser(self) -> None:
         if not self.clever.is_dir() or not self.clever_prover.is_dir():
             self.skipTest("CLEVER checkouts are not installed")
-        import claude_vertex_agent
+        import llm_provider
         import clever_vertex_specgen_agent as agent
 
         task = {
@@ -135,7 +226,10 @@ class InstalledUpstreamSmokeTests(TestCase):
             "∃ result, impl numbers threshold = result\n[END]",
             {"input_tokens": 1, "output_tokens": 1},
         )
-        with mock.patch.object(claude_vertex_agent, "call_claude_messages", return_value=fake):
+        with mock.patch.object(
+            llm_provider, "call_model_messages",
+            return_value=(fake[0], fake[1], {"status": "completed"}),
+        ):
             result = agent.run(task)
         self.assertIn("(impl: List Rat → Rat → Bool)", result["output"])
         self.assertTrue(result["output"].endswith("impl numbers threshold = result"))
@@ -143,7 +237,7 @@ class InstalledUpstreamSmokeTests(TestCase):
     def test_clever_cross_dataset_adapter_runs_on_verina_signature(self) -> None:
         if not self.clever_prover.is_dir():
             self.skipTest("CLEVER prover checkout is not installed")
-        import claude_vertex_agent
+        import llm_provider
         import clever_vertex_verina_specgen_agent as agent
 
         task = {
@@ -167,7 +261,10 @@ class InstalledUpstreamSmokeTests(TestCase):
             "∃ result, impl input = result ∧ result = input.length\n[END]",
             {"input_tokens": 1, "output_tokens": 1},
         )
-        with mock.patch.object(claude_vertex_agent, "call_claude_messages", return_value=fake):
+        with mock.patch.object(
+            llm_provider, "call_model_messages",
+            return_value=(fake[0], fake[1], {"status": "completed"}),
+        ):
             result = agent.run(task)
         self.assertIn("(impl: String → Nat)", result["output"])
         self.assertIn("(input: String) : Prop :=", result["output"])

@@ -32,6 +32,15 @@
         "src/clever_prover/prompts/baselines/system/FewShotSpecGeneration.md",
         "src/clever_prover/prompts/baselines/examples/FewShotSpecGeneration.md"
       ]
+    },
+    "leanflow-upstream-document-specgen": {
+      "repository": "https://github.com/epfl-lara/LeanFlow.git",
+      "commit": "d4eccaa6628c718030cd0d641a87c93a3b781157",
+      "entry_points": [
+        "leanflow_cli/main.py:main",
+        "leanflow_cli/workflow.py:run_workflow",
+        "leanflow_cli/formalization/formalization_documents.py:prepare_formalization_document_context"
+      ]
     }
   }
 }

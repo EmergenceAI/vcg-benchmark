@@ -9,6 +9,8 @@ from unittest import TestCase
 from unittest.mock import patch
 
 from vcg_benchmark.datasets import load_tasks
+from vcg_benchmark.lean import LeanAnalysis, LeanDiagnostic
+from vcg_benchmark.leanaide_integration import recover_candidate
 
 
 SCRIPT = Path(__file__).resolve().parents[2] / "scripts" / "leanaide_agent.py"
@@ -19,6 +21,22 @@ SPEC.loader.exec_module(leanaide_agent)
 
 
 class LeanAideAgentTests(TestCase):
+    def setUp(self) -> None:
+        # These exercise response mapping and repair, independently of an installed
+        # compiler. Real elaboration is covered by the Lean integration checks.
+        def analyze(text, **kwargs):
+            diagnostics = ()
+            if "missing" in text:
+                diagnostics = (LeanDiagnostic(tool="lean", severity="error",
+                    message="unknown identifier 'missing'", category="elaboration"),)
+            return LeanAnalysis(role="prediction", raw_text=text, source_text=text,
+                declarations=(), diagnostics=diagnostics,
+                exit_code=1 if diagnostics else 0, lean_found=True)
+        self.patch_recovery = patch.object(leanaide_agent, "recover_candidate",
+            side_effect=lambda text: recover_candidate(text, analyzer=analyze))
+        self.patch_recovery.start()
+        self.addCleanup(self.patch_recovery.stop)
+
     def test_default_request_uses_definition_translation(self) -> None:
         with patch.dict(os.environ, {}, clear=True):
             payload = leanaide_agent.build_request({"input": "Every even natural is divisible by two."})
@@ -227,7 +245,7 @@ class LeanAideAgentTests(TestCase):
             "result": "success",
             "definition_code": "def problem_spec (impl : Nat → Nat) : Prop := ∀ n, impl n = n",
         }
-        stdin = StringIO(json.dumps(task.to_json()))
+        stdin = StringIO(json.dumps(task.agent_task.to_json()))
         stdout = StringIO()
         with (
             patch("sys.stdin", stdin),

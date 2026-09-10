@@ -21,6 +21,28 @@ dependencies = [
     "tqdm>=4.68.4",
 ]
 
+[project.optional-dependencies]
+upstream-specgen = [
+    "anthropic>=0.39.0",
+    "dataclasses-json==0.5.7",
+    "dspy==3.1.2",
+    "google-cloud-aiplatform>=1.92.0",
+    "litellm",
+    "loguru",
+    "fire",
+    "openai",
+    "prefect==3.4.1",
+    "python-dotenv",
+    "pyyaml",
+    "rich",
+    "ruamel.yaml>=0.18.10",
+    "tenacity",
+]
+dev = [
+    "pytest>=8.0",
+    "ruff>=0.9",
+]
+
 [project.scripts]
 vcg-bench = "vcg_benchmark.cli:main"
 

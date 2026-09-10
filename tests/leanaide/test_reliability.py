@@ -21,7 +21,7 @@ def accepted_analysis(text: str, **_: object) -> LeanAnalysis:
 
 
 class SourceNormalizationTests(unittest.TestCase):
-    def test_clever_uses_signature_tests_and_decide_without_reference(self) -> None:
+    def test_clever_uses_signature_and_decide_without_private_tests(self) -> None:
         base = {
             "source_dataset": "amitayusht/clever", "source_id": "c1",
             "input": "def f(x: int) -> bool\n\"\"\"True iff x is positive.\"\"\"",
@@ -32,6 +32,8 @@ class SourceNormalizationTests(unittest.TestCase):
         clean = normalize_task(base)
         self.assertEqual(normalized, clean)
         self.assertEqual(normalized.adapter, "clever")
+        self.assertEqual(normalized.examples, ())
+        self.assertNotIn("test_cases", normalized.structured_metadata)
         self.assertIn("decide", normalized.boolean_convention)
 
     def test_registry_distinguishes_algoveri_implementation(self) -> None:

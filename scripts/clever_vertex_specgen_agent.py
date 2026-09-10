@@ -31,7 +31,7 @@ BENCHMARK_UPSTREAM_COMMIT = "7d0e80f5b35383126148267c8bfbbd6fe8ff2309"
 
 
 class ClaudeVertexPrompter:
-    """Provider-only replacement for CLEVER's upstream SimplePrompter."""
+    """Provider-only replacement using the configured OpenAI/Vertex transport."""
 
     def __init__(self, system_prompt_path: str, example_prompt_path: str):
         from copra.prompt_generator.dfs_agent_grammar import DfsAgentGrammar
@@ -43,13 +43,13 @@ class ClaudeVertexPrompter:
         self.last_usage: dict[str, Any] = {}
 
     def run_prompt(self, message: str) -> list[dict[str, str]]:
-        from claude_vertex_agent import call_claude_messages
+        from llm_provider import call_model_messages
 
         messages = self.system_messages + [{"role": "user", "content": message}]
-        text, usage = call_claude_messages(
+        text, usage, _ = call_model_messages(
             messages,
-            max_tokens=int(env("CLEVER_VERTEX_MAX_TOKENS", "5000")),
-            temperature=float(env("CLEVER_VERTEX_TEMPERATURE", "0.75")),
+            max_tokens=int(env("CLEVER_MAX_OUTPUT_TOKENS", env("CLEVER_VERTEX_MAX_TOKENS", "5000"))),
+            temperature=float(env("CLEVER_TEMPERATURE", env("CLEVER_VERTEX_TEMPERATURE", "0.75"))),
             stop_sequences=["[END]"],
         )
         self.last_usage = usage
@@ -99,9 +99,11 @@ def run_with_signature(
     if not body:
         raise RuntimeError("CLEVER returned an empty specification")
     output = f"{spec_signature}\n{body}".strip()
-    _, _, model = vertex_config()
+    from llm_provider import model_name, provider_metadata_name
+
+    model = model_name()
     metadata = {
-        "provider": "vertex-ai",
+        "provider": provider_metadata_name(),
         "model": model,
         "method": method,
         "upstream_commit": prover_revision,
