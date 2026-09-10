@@ -1,0 +1,127 @@
+{
+  "workspace": "C:\\Users\\sriji\\OneDrive - The Ohio State University\\Internship_Summer_2026\\vcg-benchmark\\.external-tools\\mathlib-v4.20.0",
+  "command": [
+    "C:\\Users\\sriji\\OneDrive - The Ohio State University\\Internship_Summer_2026\\vcg-benchmark\\.external-tools\\lean-runtime\\lean-4.20.0-windows\\bin\\lean.exe",
+    "--server"
+  ],
+  "checks": [
+    {
+      "source": "def privateAnswer : Nat := 37\nexample : 1 + 1 = 2 := by norm_num",
+      "ok": true,
+      "expected": true,
+      "elapsed_sec": 0.5095011000003069,
+      "diagnostics": []
+    },
+    {
+      "source": "example : 1 + 1 = 3 := by norm_num",
+      "ok": false,
+      "expected": false,
+      "elapsed_sec": 0.24889089999987846,
+      "diagnostics": [
+        {
+          "source": "Lean 4",
+          "severity": 1,
+          "range": {
+            "start": {
+              "line": 1,
+              "character": 23
+            },
+            "end": {
+              "line": 1,
+              "character": 34
+            }
+          },
+          "message": "unsolved goals\n⊢ False",
+          "leanTags": [
+            1
+          ],
+          "fullRange": {
+            "start": {
+              "line": 1,
+              "character": 23
+            },
+            "end": {
+              "line": 1,
+              "character": 34
+            }
+          }
+        }
+      ]
+    },
+    {
+      "source": "def leaked : Nat := privateAnswer",
+      "ok": false,
+      "expected": false,
+      "elapsed_sec": 0.2362398000000212,
+      "diagnostics": [
+        {
+          "source": "Lean 4",
+          "severity": 1,
+          "range": {
+            "start": {
+              "line": 1,
+              "character": 20
+            },
+            "end": {
+              "line": 1,
+              "character": 33
+            }
+          },
+          "message": "unknown identifier 'privateAnswer'",
+          "fullRange": {
+            "start": {
+              "line": 1,
+              "character": 20
+            },
+            "end": {
+              "line": 1,
+              "character": 33
+            }
+          }
+        }
+      ]
+    },
+    {
+      "source": "example : 2 + 2 = 4 := by norm_num",
+      "ok": true,
+      "expected": true,
+      "elapsed_sec": 0.23373279999987062,
+      "diagnostics": []
+    },
+    {
+      "source": "#eval \"VCG_PRE:true\"",
+      "ok": true,
+      "expected": true,
+      "elapsed_sec": 0.4104055000002518,
+      "diagnostics": [
+        {
+          "source": "Lean 4",
+          "severity": 3,
+          "range": {
+            "start": {
+              "line": 1,
+              "character": 0
+            },
+            "end": {
+              "line": 1,
+              "character": 5
+            }
+          },
+          "message": "\"VCG_PRE:true\"",
+          "fullRange": {
+            "start": {
+              "line": 1,
+              "character": 0
+            },
+            "end": {
+              "line": 1,
+              "character": 5
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "initialization_sec": 246.09528640000008,
+  "process_starts": 1
+}

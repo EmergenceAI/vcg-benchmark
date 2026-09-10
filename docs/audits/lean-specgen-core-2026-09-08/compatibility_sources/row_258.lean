@@ -1,0 +1,11 @@
+import Mathlib
+
+def problem_spec (nums : Array Int) (target : Int) (result : (Nat × Nat)) : Prop :=
+  let (i, j) := result
+    -- Basic validity: i < j, in bounds, and sum equals target
+    i < j ∧ j < nums.size ∧ nums[i]! + nums[j]! = target ∧
+    -- Lexicographically first: no valid pair (i', j') with i' < i exists
+    (nums.toList.take i).zipIdx.all (fun ⟨a, i'⟩ =>
+      (nums.toList.drop (i' + 1)).all (fun b => a + b ≠ target)) ∧
+    -- For our i, j is the smallest valid partner
+    ((nums.toList.drop (i + 1)).take (j - i - 1)).all (fun b => nums[i]! + b ≠ target)

@@ -1,0 +1,10 @@
+* text=auto
+*.py text eol=lf
+*.sh text eol=lf
+*.md text eol=lf
+*.toml text eol=lf
+*.json text eol=lf
+*.jsonl text eol=lf
+*.lean text eol=lf
+# Preserve archived, hash-identified audit sources, including their final blank lines.
+docs/audits/**/*.lean whitespace=-blank-at-eof

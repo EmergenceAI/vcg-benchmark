@@ -1,0 +1,3503 @@
+{
+  "0": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": true,
+    "notes": [
+      "Reference leaves outputs unconstrained for lists of length at most one. Empty-list true is contrary to the natural-language existence question."
+    ],
+    "input_sha256": "1be8f4f625ee94a65aba818b535cca3905f82c9e4d07e5d9f171bdc0e3b04dc8",
+    "reference_sha256": "44a6e87d496b1a9facdfdeef88654c612060c1eaa7fa0a9a9c53d31eb3346ef2",
+    "agent_payload_sha256": "c7700b066c6173f28f85f6a3c4ae8f4e3ed8764963a8a1751f318a5695f590d8"
+  },
+  "1": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": true,
+    "notes": [
+      "Reference uses source-only parenthesis helpers; membership-based forward/backward clauses do not enforce output order or multiplicity."
+    ],
+    "input_sha256": "757c1b8a55403202121aad544f5cdaac7f663fabbbb161bb4e1a95f584ab18de",
+    "reference_sha256": "1520f6ebe0a9a520ac87155f604591e87671e966120154cb14f0e05624282e6f",
+    "agent_payload_sha256": "3b60fb31c530fa27f8595160e14d3a6a696b331d947279fdda533dcd4600832a"
+  },
+  "2": {
+    "intent": "needs_clarification",
+    "reference_concern": false,
+    "notes": [
+      "Description explains integer/fractional decomposition but never explicitly requests the fractional part as the returned value."
+    ],
+    "input_sha256": "ba2cf5c8353877f1841e426ba67094adcfbc759cdee2f629c8d9385bfbf227f5",
+    "reference_sha256": "8621916bc666ec2fcb1b1b94205d4a067570bba07b2fd171726ab7e1f7ab40c1",
+    "agent_payload_sha256": "b196e235c913c5a4e6cbb0900c928d12bf6364af1dc3477d255d1de7ad73a678"
+  },
+  "5": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": true,
+    "notes": [
+      "Reference explicitly allows a two-element [number, delimiter] result on singleton input, although delimiter insertion is only between elements."
+    ],
+    "input_sha256": "274063d9aad7e90ba2545d29ed7e604be728c39d5bfaaf4582f36ead34c2779e",
+    "reference_sha256": "7494ca4ad8950ecbeaf221d7d2d819cbd93d47308ba780286308f7e1939f1d6e",
+    "agent_payload_sha256": "46f60a4a77fbb619f43b5943229239700e902a2bc9f2423177bbb5f13da01355"
+  },
+  "7": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": true,
+    "notes": [
+      "Reference is a chain of implications under a quantifier over result positions; an empty result vacuously passes even when matches exist."
+    ],
+    "input_sha256": "89ae990b49b3dce1e4274dd05e53da1444683d727a766f3199c427752e0aeaaf",
+    "reference_sha256": "7eec77d2065bfdfbec21e89d7c024d364c786875fee6c5981de5660e79687b9b",
+    "agent_payload_sha256": "034fc37ee3ee94345ec4df61c6e79c710ec5bf60a08ff967aa40ce842e2a3a24"
+  },
+  "9": {
+    "intent": "needs_clarification",
+    "reference_concern": true,
+    "notes": [
+      "Public signature says sum_product -> Tuple[int,int], while the description and reference ask for rolling maxima -> List Int. It also shares source_id with row 8."
+    ],
+    "input_sha256": "6c476e7facfaed223666c5515a1d0ed6a88747822706977959bd6c43849939ea",
+    "reference_sha256": "7a5b44714ebcb2059a18d81458a2eaea944fb18cd7d4fdec437eafa9e735c128",
+    "agent_payload_sha256": "ec331d495ba00bcafdd0c26ae5470fbd7d3ab8faa8a8e8a13bf7da01733ba78f"
+  },
+  "11": {
+    "intent": "needs_clarification",
+    "reference_concern": true,
+    "notes": [
+      "Equal input lengths are required only by the reference; unequal-length behavior is not specified in the public description."
+    ],
+    "input_sha256": "39d0c6c2c4f583069e5b3235d9c3588c17ed339bff21677879f7a6c7318afea1",
+    "reference_sha256": "b36eaabd3b65f4e12cbfdb9761cc39039a369472e344a55be810c989345b00e8",
+    "agent_payload_sha256": "3f5434e555c93dc1b13f2033cfb2e301328c70107411a09bb221e14e1bc5cfbf"
+  },
+  "12": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": true,
+    "notes": [
+      "The disjunct (result = none iff strings.length = 0) alone accepts any some value on nonempty input, without longest/tie checks."
+    ],
+    "input_sha256": "fcd7d7be336a3c5f38cc84be377281ee69144287a1d0f94ac5ac20602d7e769e",
+    "reference_sha256": "93ff3fe93acb3a16ea1a5659f76b811d740443cda3ee653d2d76c851f1ffb63a",
+    "agent_payload_sha256": "5605009b4977a3b56a2319bbef6aa4737e3093a5deceb35845d06050dd3c6755"
+  },
+  "13": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": true,
+    "notes": [
+      "At a=b=0 every positive integer divides both; reference requires result above all positive integers and is unsatisfiable there. Public input does not exclude (0,0)."
+    ],
+    "input_sha256": "757ec69428d6a314caa0e68266e79fdbdab0b1ff53099a0793b9126528c9a9ff",
+    "reference_sha256": "01c2d4c614f390d0bbb86cd3ea907aa0e6a570fe4962a0ba8d47b1e92706002b",
+    "agent_payload_sha256": "9fe1b5a8a84fc778b96ba0cf0dd60542e83ef5691f8b5c2aa0b71860d2c2c003"
+  },
+  "14": {
+    "intent": "needs_clarification",
+    "reference_concern": false,
+    "notes": [
+      "All prefixes may or may not include the empty prefix; the reference excludes it. Clarify the convention."
+    ],
+    "input_sha256": "a5f054b12fcebe840dd6a55c5bc68e60f7d1fddae880e8eeca0a58174c592288",
+    "reference_sha256": "6c91b3486b26fc59c57242fb0c4f05d626b613d2162770d495f7ce516242c8f4",
+    "agent_payload_sha256": "dee89d0cfab96515cdcb8014cde0c97d429c5d6c818da19644ad19ae2d059079"
+  },
+  "15": {
+    "intent": "needs_clarification",
+    "reference_concern": false,
+    "notes": [
+      "Public int domain becomes Nat in the reference without an explicit nonnegative precondition."
+    ],
+    "input_sha256": "6b09a649ed7c26e29ab05094f0d7ead8fc6fe5ece85bf1268558a31bc7585f5d",
+    "reference_sha256": "b72d0d72bdb04ce75d9d173b5322c51caf5f23a9c6514ffde9d31ea17b107df8",
+    "agent_payload_sha256": "893124f83d3b4446de7950eb4a0fa99face0269c2bd03e89bbc07970556816a3"
+  },
+  "17": {
+    "intent": "needs_clarification",
+    "reference_concern": false,
+    "notes": [
+      "Delimiter and invalid-note behavior are not explicit; reference splits on a single space and maps invalid tokens to zero."
+    ],
+    "input_sha256": "d86a048550306fd1cd0fa8a58284fae12aa3d181cf00a44b8d20c61e79ba5ba3",
+    "reference_sha256": "15213a1a0300267e0b452f125544006f2f3bc040d1c96b57c0a808f19e7f0326",
+    "agent_payload_sha256": "8c499fd479d0661165593a695427cf739a6b1db0a88d3a7bb879796128b7d090"
+  },
+  "18": {
+    "intent": "needs_clarification",
+    "reference_concern": false,
+    "notes": [
+      "Empty-substring counting convention is not stated. It matters for full-domain equivalence."
+    ],
+    "input_sha256": "221b5305a628c55d1ae461261e13b7fbd59a9c322c626c9112a6fdc03da71a96",
+    "reference_sha256": "8e398c89cef1b16fd90ff743bd2850c37b7ae1f9d2a84223e8776467e502979a",
+    "agent_payload_sha256": "248bdb9163d413bf7f4c38b235496e693aa09afa0cee8b141c8bf2734fa92a7d"
+  },
+  "20": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": true,
+    "notes": [
+      "Reference compares against x=y as well as distinct elements, allows the same value twice with only one occurrence, and forces zero distance. For [1,4], (1,1) satisfies the intended closest-distance comparison in the reference."
+    ],
+    "input_sha256": "7ee9646ed231d76a2381a54f2e87a18b00c0b7480adf421fb9a0556ffdf3f7ff",
+    "reference_sha256": "435a3ad786d8f4902c1cd01325d900a6ba0d3f0eaeb0dacf82aa5cf8a85167e0",
+    "agent_payload_sha256": "4e924cc7df1e3762bbeda6a6d0db47b85bb184af6ba1d24b4d51163f2af44238"
+  },
+  "21": {
+    "intent": "needs_clarification",
+    "reference_concern": true,
+    "notes": [
+      "All-equal inputs cannot simultaneously map minimum to 0 and maximum to 1; reference chooses all zeros without public explanation."
+    ],
+    "input_sha256": "8b3f12d20c5adb855dc653d8c0717a041e33f97083001d65a52a7928609a7bac",
+    "reference_sha256": "d7039481c681b798dec348925abb786473693e12360f7515c16ed94f2326d279",
+    "agent_payload_sha256": "552bd6b166720f55cd4baf1e35558307124fad477bbf906473e3e1f3f6d2e2c5"
+  },
+  "22": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": true,
+    "notes": [
+      "Reference uses result=0 iff a conjunction containing string.isEmpty; positive outputs on nonempty strings bypass the intended length recurrence."
+    ],
+    "input_sha256": "bf657cf5f608aa212a19e1a0749f360255eafee8cc567c06b8aa778e567f335d",
+    "reference_sha256": "d91b791c00ced0ddb60aa6545ca6f0703d52d231099c4d97947fcd826d885228",
+    "agent_payload_sha256": "e84a3660e4db8bca83576fbc54d35ee37cd65202381719dc2eda1619286c3d77"
+  },
+  "23": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": true,
+    "notes": [
+      "Positive-result and divisibility conditions occur as antecedents, so result=0 vacuously satisfies the reference."
+    ],
+    "input_sha256": "54967c0b25e92f0e66b843a22fd3410557855da25f826116df6707cd143503c2",
+    "reference_sha256": "f0857507dcfb1018abd2195bd8bf282b2c24e87f3b7e03383d0ff66ef2066569",
+    "agent_payload_sha256": "5148ed30c88f08a8612f18cef532d7c13b2adfcff3f7a61651ff8f6165f49c41"
+  },
+  "24": {
+    "intent": "needs_clarification",
+    "reference_concern": false,
+    "notes": [
+      "Reference constrains only n>=2; public integer input does not specify negative/zero/one conventions."
+    ],
+    "input_sha256": "212d564d2638f61b58796661f4763746adfd2a00731ba26c5f55da0690a72a17",
+    "reference_sha256": "1b996d017675a8c6b1aff1efb0bc49038cb51712bf83658d91a1f554ba828b9c",
+    "agent_payload_sha256": "37ac7d3729d34c3215f84ebeec98e12b852039da2b6d2eb9d05e1fced4b5ecb9"
+  },
+  "25": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": true,
+    "notes": [
+      "Reference does not explicitly require output uniqueness, and order witnesses use unchecked indices. Repeated zero outputs can exploit default list reads."
+    ],
+    "input_sha256": "5d55c8f88d2f55c5bef459a956158c0153a2519cf2900e9f5e31a5938b8f1feb",
+    "reference_sha256": "ff294d1f650e876ca336d290a9ffb8f0225c677f09c8799acf71cdcc964a49f2",
+    "agent_payload_sha256": "c5d0ea527fc4f4584da81b244ea1d60cf51e7d1631f7db26905ff052dddab0e4"
+  },
+  "26": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": true,
+    "notes": [
+      "Case-category checks do not require the corresponding letter: e.g. output Z may stand for input a. Character identity is underconstrained."
+    ],
+    "input_sha256": "4d928b349b291f89637ad994a7970910457f1a24580994882b6ef007233ebc02",
+    "reference_sha256": "58ebf36e304b1d770146a43c8ad399e9d2eaf02b97e2306610066f3ec2bb65d0",
+    "agent_payload_sha256": "1f6adc14201f4c3e96d329669816e708bda0d7070f00df153a8e630579661b5b"
+  },
+  "28": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": true,
+    "notes": [
+      "Reference preserves membership/counts but does not preserve relative order of the filtered strings."
+    ],
+    "input_sha256": "2180115441f7f0b2c3f88d4360fe1ba113bc0d6b293527d36fa035139fe56de5",
+    "reference_sha256": "c63d5f71a19903965e4bc2abaa2832e88df72ba04950aa3cfd52282614d6865b",
+    "agent_payload_sha256": "7822c97b686d6145eaf755cfc579d52b2799e2cd9fe9e80108fa03b66608834b"
+  },
+  "29": {
+    "intent": "needs_clarification",
+    "reference_concern": true,
+    "notes": [
+      "Public signature has untyped list and no return annotation; reference fixes List Int -> List Int. Order is not constrained in the reference."
+    ],
+    "input_sha256": "c49d53401d2a51bf287f330f426414fdba59bc481b59b0b1a2ed03f6290bb1b9",
+    "reference_sha256": "fbc52f612d234465a9e9809cafc7db27537e32044cf58dd222ad820e74b7cf6f",
+    "agent_payload_sha256": "4a21c5f8532869dd8c91089a5f6172e695f929a44aca5995ce7932ebdce191e1"
+  },
+  "30": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": true,
+    "notes": [
+      "Reference says no proper divisor exists but omits n>=2, accepting 0 and 1 as prime."
+    ],
+    "input_sha256": "259b49f3c36c24127d4617c66a9d8cf3cf0e681017770624d2d199cb9d8432b8",
+    "reference_sha256": "8f1450ff8c42a04428212babf06b70b1ade862fb76029f63c18468d8d7a2d0b7",
+    "agent_payload_sha256": "420ad5cfc14253c56e0a602ac5cf8551503134c12f25f6d0ab14146b84726a99"
+  },
+  "31": {
+    "intent": "needs_clarification",
+    "reference_concern": true,
+    "notes": [
+      "Public text asks for an exact polynomial zero but reference accepts residual <= 1/1000000 over Rat. The tolerance is not supplied to the agent."
+    ],
+    "input_sha256": "5771ccef50fa402947587375b7b35a53aa07b4de31fb9b4b9d4a73afb447967a",
+    "reference_sha256": "f7891c8828572c0bdd067d8fc2b5ac99fa7820deaab414b46aa58d200b269533",
+    "agent_payload_sha256": "2cc0c4add04d8e7ee3541c8a3c6964fd7ad4e56d4e7ab0f25b6e333ddb1e1f6e"
+  },
+  "33": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": true,
+    "notes": [
+      "Membership biconditional includes result.count x=1 on the right; empty output makes both sides false for every x, even when input is nonempty."
+    ],
+    "input_sha256": "b5a2db2ce64f7f6b00cd8bda4e1acb0e7b00eab7844f400e3c78dbb24bff1f93",
+    "reference_sha256": "ca0964cf77948583c0c3826312e99ef161911fcbc002e568c8f0fc5d7dcce061",
+    "agent_payload_sha256": "66f238ca13305bcc07cd6351b8a0421849d8795c182d52fb0f91fd319fb20297"
+  },
+  "34": {
+    "intent": "needs_clarification",
+    "reference_concern": false,
+    "notes": [
+      "Empty-list behavior is not stated; reference constrains only nonempty lists."
+    ],
+    "input_sha256": "1b151670e9368d21564b1611e60f10bf2db3b27378357f0d2c26d9660d571cdf",
+    "reference_sha256": "15018edb867c97e190c14e01bab77fad8550ee8cdca0f405c487e24a14e3bf81",
+    "agent_payload_sha256": "2d1da06df8aaf5c1af935ab68f36aaf179b9cf751f038909d2426a2b64ccf1be"
+  },
+  "35": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": true,
+    "notes": [
+      "Recurrence counts digits in n while the public description counts integers strictly less than n; boundary cases need correction."
+    ],
+    "input_sha256": "05fc83273b128ec1d0688e9a93adf8a00fb1f676d11b237622cfc6badbb90631",
+    "reference_sha256": "e3650467d5751c08f0c36e3bb60731061e398548444368e227c6b73590490697",
+    "agent_payload_sha256": "217be80059e7e88af0bd25cd612c4ad9da4b1ba8fd2b69ea8bcc6abd1f30b52b"
+  },
+  "38": {
+    "intent": "needs_clarification",
+    "reference_concern": false,
+    "notes": [
+      "Public text itself notes an open existence conjecture. Reference uniqueness of an (n-1)-element subset below result needs checking against the intended nth definition; retain as a separate totality-sensitive diagnostic."
+    ],
+    "input_sha256": "7b5ac6d434eace23c61856384da956b861327f684a61f5e32bbf104e3ed2f16b",
+    "reference_sha256": "875c38dad531677b79d4325d2ddac570bd0737111daab5577ffbf436e2cbc569",
+    "agent_payload_sha256": "49e6baa95e8d82e6002373862a934bb3ba2cd4c8712c5f1b0279f0dfde9fa7b3"
+  },
+  "39": {
+    "intent": "needs_clarification",
+    "reference_concern": false,
+    "notes": [
+      "Distinct elements should explicitly mean distinct indices, allowing equal values; the reference uses indices."
+    ],
+    "input_sha256": "956add9149e8ba46b2cca779b28249a85b608191cb2bcfb01a43b891ce6f012a",
+    "reference_sha256": "30c90d2265f85d96ebc119f4504b0e5dbe40c698e3cc8219cee3281b9b89ec42",
+    "agent_payload_sha256": "394661b839565bdb6a1b2e27de7df086f31d01ea1fae9209980e542915d875c9"
+  },
+  "43": {
+    "intent": "needs_clarification",
+    "reference_concern": true,
+    "notes": [
+      "The reference allows empty encodings through a vacuous index quantifier, admits base=10 although text says less than 10, and does not state canonical digit/leading-zero policy."
+    ],
+    "input_sha256": "dc91e1fbe927409e357792a7506263197b6786ca352e99bcbe4596bd5e9251e5",
+    "reference_sha256": "27ddd3ff4dfa1dc1be3dd878ea175748c50738d22a0ff3c52812586101f650b9",
+    "agent_payload_sha256": "c4045d5314a894199d04faa6ce8cbbfbef6dd4fcf021b7f40683f828ff53437d"
+  },
+  "44": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": true,
+    "notes": [
+      "a=0 is an outer implication; at any nonzero a the reference is vacuous, allowing arbitrary area."
+    ],
+    "input_sha256": "40d505edbe8522e8cfb6f45716a010c81e1f282075c6750021aedec9e01efb87",
+    "reference_sha256": "8d56e01ccb41ac828679c3c412f821523af6c60a40a9220c83649fc85c72f889",
+    "agent_payload_sha256": "9530bedfa9e25055923c00b8627cfcf4e7cb47d331abba0bc8bd9642ac8119f0"
+  },
+  "46": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": true,
+    "notes": [
+      "Even-length median compares maximum of values >= result with minimum of values <= result (extremes), rather than the two central values. Empty behavior is also unspecified."
+    ],
+    "input_sha256": "203b788e59aab3003a35ae0373d6bc20d4644668fb8a875024bd029e9664d6bd",
+    "reference_sha256": "505a6f02a69164fe0842527aca8fb6abbabbcc54110f5d6ac1ada35f52d2035a",
+    "agent_payload_sha256": "21d9e05d98be055c55934179e84bfe1af8f59a5d897ce06c170a36f34a07b02e"
+  },
+  "48": {
+    "intent": "needs_clarification",
+    "reference_concern": true,
+    "notes": [
+      "Reference requires p>0 as a conjunct; public Nat divisor includes zero without a precondition."
+    ],
+    "input_sha256": "d09c5bc3e6351889557c74622d58e7553b1ac05737369dad40f14f50e7c79dc0",
+    "reference_sha256": "7220af6d22819460b981ebc8c27e70dd64c5a90612f34d3def1234a06040652e",
+    "agent_payload_sha256": "805e40b28702c5cb2573c7a9d0eee164d0286767b82e5f5302248cb5d9e49f7c"
+  },
+  "49": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": true,
+    "notes": [
+      "Reference uses an implication from character congruence to k=5, rather than requiring the congruence; encoding direction/wrap and domain need review."
+    ],
+    "input_sha256": "d1c0904c43b6666d0cfb991bc326636f6e00c0621518f3fbed00d0d62711094d",
+    "reference_sha256": "01fe5b9efc7a9fd4e1b7d468c467ac5270d8860f70f6ed2a3e45eb519c5302fe",
+    "agent_payload_sha256": "253703a9ed6dc0a7d34cb25be3c280aa44eb8e9b86b6623738abf61667c3cd14"
+  },
+  "50": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": true,
+    "notes": [
+      "Empty output vacuously satisfies the nested character quantifiers for nonempty consonant input; multiplicity/order are not enforced."
+    ],
+    "input_sha256": "3a2b9754800b3e17c006f34e0cf1535d50f7aeb36edc711e5507109c472b1f2a",
+    "reference_sha256": "3e8f24ee7c405dcf4432164fffbba180acf4ba4b9ca52d67720bcffa14ccbe02",
+    "agent_payload_sha256": "8877c86f93d9a37a199723447fed2810b60c7093fb443b22cf61c603abdcccb9"
+  },
+  "53": {
+    "intent": "needs_clarification",
+    "reference_concern": false,
+    "notes": [
+      "Same characters can mean a set or a multiset; reference chooses set membership without spelling this out publicly."
+    ],
+    "input_sha256": "ebd32d4208450fe8845583b0b21bae6752928d77d4d162cc00755a1b1a2ca436",
+    "reference_sha256": "82d273d096845704b53aa93c8d1669c2e8254afc8b0e93eecb3667eb21976c33",
+    "agent_payload_sha256": "08e902f9b03c4fd56b8ae97c5a079c5c050761a57f752bde8d79505930800981"
+  },
+  "54": {
+    "intent": "needs_clarification",
+    "reference_concern": false,
+    "notes": [
+      "Public nth-Fibonacci convention is not explicit; exact source helper is not supplied to agents."
+    ],
+    "input_sha256": "9d77639df7ae787d93ecf4efdcc8a71d64430ce9c7e748daf469141600e946fe",
+    "reference_sha256": "0f4e7adbc95998332a3f21564138f8704e44650b19da56c1b31bbcdf4c0e6a2f",
+    "agent_payload_sha256": "15e1f05ca0a7208b9361ade36b06dcad144ad3bf4f454b36c3f0d1a775461d88"
+  },
+  "56": {
+    "intent": "needs_clarification",
+    "reference_concern": true,
+    "notes": [
+      "Strict versus non-strict monotonicity is not explicit, and reference leaves length<=1 unconstrained."
+    ],
+    "input_sha256": "49cd285b8260138a8922bb6bf3d2b3d7d977d263ac9dd1c8cd21c2ff0415167b",
+    "reference_sha256": "8e83c2391e1881aa21361da6e53fcb376e92cffb67ef0532bf13b7f4882c9eee",
+    "agent_payload_sha256": "10cbb2da468bedf580609f742daf86d124b34f425cf9e5435e955557bff635c0"
+  },
+  "59": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": true,
+    "notes": [
+      "Reference constrains impl on all inputs even in one row; n=0 result is locally unconstrained. Pointwise versus universally closed evaluation must be declared."
+    ],
+    "input_sha256": "fd070655f16ff77430f74b7aa53fc8b9af05444b4fd5ef4ff308469420378124",
+    "reference_sha256": "79a6fbc69e590c323280756a6908c775ff374293eb32a90876af271d1edb724e",
+    "agent_payload_sha256": "fd38e94d8db7de8ab309aa2c69f03608288d285c399e7b2a3e535aee2eae9608"
+  },
+  "63": {
+    "intent": "needs_clarification",
+    "reference_concern": true,
+    "notes": [
+      "Function is named remove_vowels but prose asks vowels_count. Empty-word base case is unconstrained in recursive reference; case/domain conventions also differ."
+    ],
+    "input_sha256": "3e52964bbeb46841f917d3697210b93ef5a09d81b40647c1c89f2bf907d129f5",
+    "reference_sha256": "72afc6b6260febbb2e76fd7b0d1881baeafa6c7e0540bfeb713db73eb202be4e",
+    "agent_payload_sha256": "e8ed6e35bc85e01c0edaecf048c7b1670e1eea0f86e7b4d8125b5679f55f54f1"
+  },
+  "64": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": true,
+    "notes": [
+      "For shift>digit count, reference tests whether input itself is a palindrome rather than requiring reversed output; the remaining branch describes a different shift direction."
+    ],
+    "input_sha256": "85b5e4a1e269931b364839e6177e771a3290c25981946eb65f0bb1ce739e7be0",
+    "reference_sha256": "badfe8234bf884a2de709e2f1a06c47c6406b2eaef3a19a46930d25a1790b944",
+    "agent_payload_sha256": "6a5acfbce41e9f723bd79bfc27b27c2742c8ec4e3c08681ee4bff6117d9625e9"
+  },
+  "65": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": true,
+    "notes": [
+      "Empty-string recursive equation is self-referential and does not force zero."
+    ],
+    "input_sha256": "ff965f26f16e40fa8ebc8b188ed23f903ab7da5768883a3e98a067b7efb2403c",
+    "reference_sha256": "7f40c351a2d65648cbc98b6b809c7c189efb61154c1431f0218ae4f02e60d039",
+    "agent_payload_sha256": "181c1b08f66746ff72124c186390e8041e6f297a02e1037382b7ac7749910512"
+  },
+  "66": {
+    "intent": "needs_clarification",
+    "reference_concern": true,
+    "notes": [
+      "Public input does not prescribe exact string grammar; reference accepts only \"x apples and y oranges\". Nat subtraction can also admit too-large results when counts are zero."
+    ],
+    "input_sha256": "66596376597be521d3aadb19b1d26d1c5868a861fdadd837cd3cb1e38fc72e30",
+    "reference_sha256": "77e490b347d216237b5e2f657f0e0f09769665e9027c66ecefc0d567fc314bb2",
+    "agent_payload_sha256": "c67ae1db49a68fd13a0de6ce9d73c3c0a5a08532aa2c359edd26d7ef7983e061"
+  },
+  "67": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": true,
+    "notes": [
+      "Length biconditionals do not force output length to be 0 or 2 when an even value exists: an unrelated one-element output can make both sides false."
+    ],
+    "input_sha256": "55baf7a8d2d6cba04bd03ff3497f9a450b68106e9242a32818d70f3f6674c95c",
+    "reference_sha256": "153edf862e37257cac8ede3199e2405d443dd8e98494d9833b02819de8fff61a",
+    "agent_payload_sha256": "7acd02f1dda03922742a272c985a819cdd94e382fe97cc705b2d69e639f95555"
+  },
+  "68": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": true,
+    "notes": [
+      "result=-1 satisfies the biconditional even if eligible values exist; existence is nested with equality to result."
+    ],
+    "input_sha256": "8288e327dc9857f23f5eaae52eb6af86e1feefc3eed88d421675a89756b87200",
+    "reference_sha256": "aa0c85f6568e3b41031cd1d6305548c3c05aa37fb4507289da6c9c254080b530",
+    "agent_payload_sha256": "c65343e93330b8aab3506549ea6dec6684810d40e26c56d3764e8654e2f58ca4"
+  },
+  "70": {
+    "intent": "needs_clarification",
+    "reference_concern": true,
+    "notes": [
+      "Rounded area to two decimal places is replaced by squared-area tolerance 1/10000 and no positivity check. These are different contracts."
+    ],
+    "input_sha256": "80240c75205a291067021af4785695071b723465fb29d76ccac8c43f83c81ae9",
+    "reference_sha256": "3b1e41533087c48c17c06c78e88eb58732a1c7680d36072cc75f1aabd1a1d10a",
+    "agent_payload_sha256": "96d0e331d392c2b7c6139ff6b9b3da981ce63eb6ee583c8938c3877746628286"
+  },
+  "71": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": true,
+    "notes": [
+      "Only result -> balanced and weight conditions are imposed; false is always accepted, including balanced light objects."
+    ],
+    "input_sha256": "5c605baebb2ccbce31657247256caf5d4ba3211647c0b8003d1ecd43fe3bade3",
+    "reference_sha256": "f1cff939201450e66efe102731c9b11331403ff69757f193160dfcf572bec112",
+    "agent_payload_sha256": "d97de5ada4bbc690ce3af7b1c73a99c79ac0b469e1ff4b41816f7692f9726126"
+  },
+  "75": {
+    "intent": "needs_clarification",
+    "reference_concern": false,
+    "notes": [
+      "Integer exponent in prose is represented by Nat exponent; specify nonnegative exponent and zero/base conventions."
+    ],
+    "input_sha256": "ce9e5f1c40fc5f7cecdc358bb7c876527881fb7ad00613791c1351f8a7433eff",
+    "reference_sha256": "9c856b0a6312d27c099b0ad0841d3cd9e16429165cd2b33ecdb1670f4fcacb57",
+    "agent_payload_sha256": "ca587948432ebdc4d67c6ad9c5095b49ffc06de6ecab2a050d2f6a67be5de5c9"
+  },
+  "77": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": true,
+    "notes": [
+      "Reference adds the prime digit value (e.g. B=11), rather than counting it as one; empty-string result is unconstrained."
+    ],
+    "input_sha256": "8503404cf248b95cc579e142077080b3b988ca1cb0a1ccf7da5bdf17fe070e63",
+    "reference_sha256": "b39a260e3561edee4d91df930a1e33738784691098e515b5ece0a6334a5992ef",
+    "agent_payload_sha256": "43131c5eb2fa0a1b0a30c676319ee89dc9810cfec14e22a2e2add37055826aec"
+  },
+  "78": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": true,
+    "notes": [
+      "Reference decodes arbitrary character offsets but does not require internal characters to be only 0 or 1."
+    ],
+    "input_sha256": "f532379a646d02a6d0bf6de74d1599c3c3dbe7aabbde31f09c6fe356e34d99c5",
+    "reference_sha256": "4620ad7779a0f5714445006abb8e5d77ac0b5051226984a0e32d6b7ac77506cf",
+    "agent_payload_sha256": "9dc8e5287c74c6cb456b4e568551a0f4bbb804ec9e7ccd60c84680f9ae8eee2e"
+  },
+  "80": {
+    "intent": "needs_clarification",
+    "reference_concern": true,
+    "notes": [
+      "Reference uses <= at grade thresholds where prose uses >, and shadows student index with grade-table index when indexing the result. Public input also contains reviewer notes."
+    ],
+    "input_sha256": "a13ee914b49e9854884db27e1a05dee0fc741b5a159e0e378aa30b26cbef248f",
+    "reference_sha256": "4bfaeab01bfa288ac3cdac779f00bf554f88d8d367ca3e4ec1134348dceffa6c",
+    "agent_payload_sha256": "084a5fdb6f1f691c6ec6e8a3034c442a71dcfaf825070ff6f340e5ba1ad78479"
+  },
+  "81": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": true,
+    "notes": [
+      "Reference primality test omits length>=2, accepting lengths zero and one."
+    ],
+    "input_sha256": "a4667816ae17c70c5c9195f55f2182d210fc9e16072bca2682ecafe5b35c70d0",
+    "reference_sha256": "3918fb0799ef0b47e4e233eb5364e5e5a67bbc8430a601fb3ca1754fa923f5ad",
+    "agent_payload_sha256": "bf99fe669e1e0e5c323b5717459b6fff080fa673ad3a99f86e37dead7fee89ea"
+  },
+  "83": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": true,
+    "notes": [
+      "Binary-character validity is an antecedent, allowing nonbinary output to vacuously satisfy the reference."
+    ],
+    "input_sha256": "74a9a82f79d6ea35185bd9b9d4682940b1a290edf146ca0b43e4015205aaa9aa",
+    "reference_sha256": "f9aab500cf058594d774dc513ea9d0789663499b88cdb126f00e41b824cdff3c",
+    "agent_payload_sha256": "853403a81aa8209996f3e3bc6af3830ee6b0745c02c1dfa32ec604333451594f"
+  },
+  "84": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": true,
+    "notes": [
+      "Empty-list guard is an outer implication, leaving all nonempty inputs unconstrained; inspect intended index convention."
+    ],
+    "input_sha256": "8bd73beaeb22a286b7f6219ec92830e21e7300c5804ddaf5e1c942ac3d07b368",
+    "reference_sha256": "1c0f674d23549d04f78e7ed4d02c17e3cc221e9351074650b182398bcc33bfb6",
+    "agent_payload_sha256": "2e12d2a529d3c4d20b772dd97a91a926803a15f725f485a1c6e1d8869ee31137"
+  },
+  "85": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": true,
+    "notes": [
+      "Multiplicity comparison pairs characters at corresponding input/output positions, which can reject correctly sorted words with unequal character multiplicities."
+    ],
+    "input_sha256": "ed8b15307910da85742cf2152a6b7a40453a9d4d51c426c448dd1cec81c50645",
+    "reference_sha256": "a95b58e9adfdd83ed337ff44c1b0a644ca74abac82f0213031efbb48e1d87d6c",
+    "agent_payload_sha256": "e0a6c32517e24704186d6388081eee657656deae5833f8e6742b559c575a2f3a"
+  },
+  "86": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": true,
+    "notes": [
+      "Reference does not prevent duplicate coordinates in output."
+    ],
+    "input_sha256": "d44e752df9754362e47fd2ea0e97b3002b98d9934125b940d92ffc50d85e6e17",
+    "reference_sha256": "3af4d310b3246d3dcb1ea0a370256549a732689e33f89dfbae64610212270516",
+    "agent_payload_sha256": "ec461a1b8ee18262c460a66651006a9cf349386f1b466eb854981c86d750a65a"
+  },
+  "87": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": true,
+    "notes": [
+      "Sortedness and permutation are placed in antecedent chains; outputs can bypass the requested ordering/permutation."
+    ],
+    "input_sha256": "bfcf811d12ae4d38e9d48940c25a945134d88b4b449a21155e1db80bb5d368ae",
+    "reference_sha256": "9a2483754b44c2c144ac7c715bbe29779b5f5c8e563208884c90499994fe20d2",
+    "agent_payload_sha256": "09626ba1decd3403a948ffbb1f5486675b9b6d5fdd7c4cb4a8db7a74329214bd"
+  },
+  "88": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": true,
+    "notes": [
+      "Lowercase validity is an output antecedent and rotation equation appears reversed; nonlowercase results can pass vacuously."
+    ],
+    "input_sha256": "1ba13b84dbb9d1c092e542fb1677f200356b44886c468b0bb2317cc1c02cac6c",
+    "reference_sha256": "16a9ef019704c2811911f7c2d79dc9304f40faf76374fe22c45ca6b33008962d",
+    "agent_payload_sha256": "ae1bb0fabea9f3137b02c7f36edecf5fa2f4c278474c1c23a6f84069f3dbe1eb"
+  },
+  "89": {
+    "intent": "needs_clarification",
+    "reference_concern": true,
+    "notes": [
+      "some branch does not require result to occur in the list. Input contains unrevised reviewer/specification commentary."
+    ],
+    "input_sha256": "e40cf887e424e75c67e2d4ccfd4d35e7060f47a9bca864aae5414506a8199357",
+    "reference_sha256": "f15e4bf4e0ebe0667fdca7cb9c3b90ef96a02ae933fc0d100f33c9aef62fd992",
+    "agent_payload_sha256": "4d300a5538a96efc16c7463ab664a773f4ab661b450a12f61a65c731e63fe938"
+  },
+  "90": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": true,
+    "notes": [
+      "Recursive step evaluates the suffix after a delimiter rather than the preceding sentence; may miss/double-count sentence starts."
+    ],
+    "input_sha256": "bb2b0904259a80caef87e6f2a43cb43421d9f43f404cae0fceefaddb5969739a",
+    "reference_sha256": "8b1abf5b92640c013efcacbc676eabf55e73df306e6abf490f46001c2015cb77",
+    "agent_payload_sha256": "6d8836a7c99fc5427d7ed79dc9500810e48191e9745e5665e1a40a2c6eaa97d6"
+  },
+  "92": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": true,
+    "notes": [
+      "Case branches are implication chains without grouping; verify whether lowercase inputs are constrained at all."
+    ],
+    "input_sha256": "3e825bf8bb988daf36b6598886bb352ae4da60b9cf1bf6fe4baad315ccf921b3",
+    "reference_sha256": "6ba07bbd83dff5a24feb5aa2f690b24b37f99add86bc21ae8e817689102bf22e",
+    "agent_payload_sha256": "38c256fb53f738b31644c2bbed807321778b42d7728cbc7060d587143c0bfb22"
+  },
+  "93": {
+    "intent": "needs_clarification",
+    "reference_concern": false,
+    "notes": [
+      "No-prime-list behavior is not described or constrained by reference."
+    ],
+    "input_sha256": "70e5c9bf86511f1bd13b8f78db2522b21182c740f7411bfb7a2a06babfd0ab34",
+    "reference_sha256": "4d32616c2e7408854216a25fefc5d52a2daf060d7161eb5d5be0286678bce1d6",
+    "agent_payload_sha256": "1cbd47d32327493f58b51366a32a44441df0dd297598d85852ae10dd835da8fd"
+  },
+  "94": {
+    "intent": "needs_clarification",
+    "reference_concern": false,
+    "notes": [
+      "Case test uses equality to lower/upper transformations; numeric-only and empty keys satisfy both. Clarify intended meaning of lower/upper case."
+    ],
+    "input_sha256": "0f597f8c5b5ef3410cce6d552601467bdf25fc8022873e19b2094ad982f78ebe",
+    "reference_sha256": "5b462157361176d1f1fb6b9601d89357d5c162f9684926d4db94aa3709f8dd2c",
+    "agent_payload_sha256": "68fa4ebd8a8fc77f07eb01a88e7834729e3861ee5c2497b9d89010341abe58be"
+  },
+  "95": {
+    "intent": "needs_clarification",
+    "reference_concern": true,
+    "notes": [
+      "Public text says first n primes and less than n, which conflict; reference selects all primes below n without ordering or duplicate restrictions."
+    ],
+    "input_sha256": "dce39c456852b8dda3a81e00edf7bd4a58f9da4051b4c7ab976e3c6adc7e0ae2",
+    "reference_sha256": "a5e1b559c63e880d0b6e583f8ac4f901190e046a590cbeb0e83f4a690efaf964",
+    "agent_payload_sha256": "5b3088c5b50170ed6bf854426c6d2fb021dfcdd7e6c5e47ec412ce66d51c0f96"
+  },
+  "96": {
+    "intent": "needs_clarification",
+    "reference_concern": true,
+    "notes": [
+      "Signed unit-digit convention is unclear; reference uses Lean Int modulo, which differs from absolute last-digit convention for negatives."
+    ],
+    "input_sha256": "2bc285aea4d3941bde673123dacd2b460f2019f62fd1b2eb425097b80d946e6b",
+    "reference_sha256": "ba6d5b952fc1344c89d7022f6a83ba0a7db1c5b930d3b712b21b7648ea12317e",
+    "agent_payload_sha256": "762391d158c15089f6cfe648e51bb110f4bc621827814d9609fb474b93726579"
+  },
+  "97": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": true,
+    "notes": [
+      "Reference zero condition examines all positions rather than only even indices."
+    ],
+    "input_sha256": "f3f515646ceae8b724a3f7567508859d8adefa20358aa05bddd30992a012fc1c",
+    "reference_sha256": "f9fd55a5ae8b0d4ecdecf9d19df5b17277ce0b2e7078fc21033b72a71cfecf8d",
+    "agent_payload_sha256": "a37facd615c7174eaa09842659d131d8abbd16946531044b0f16f4f1ba64ded6"
+  },
+  "98": {
+    "intent": "needs_clarification",
+    "reference_concern": true,
+    "notes": [
+      "Reference compares against integer part and ignores fractional digits; Option-valued comparisons also require compilation review."
+    ],
+    "input_sha256": "f0170ee1e9a1a09f47dfe528735417b7f923330bceedadacce523fcdba500737",
+    "reference_sha256": "46d9335097200e1d9c999c8f53fd4f70e0636799319e54e852e543d238eccd24",
+    "agent_payload_sha256": "4acc31927165ed219f3b6b8ace45e6baa6e2badd18da0f35e935f0b7d234cc08"
+  },
+  "99": {
+    "intent": "needs_clarification",
+    "reference_concern": false,
+    "notes": [
+      "Positive-input restriction appears in prose but not as a reference guard; full Int-domain equivalence is not appropriate."
+    ],
+    "input_sha256": "1ab3dd445f678e71a9abe0d0429ec1de66f87b45dde1471769efdfc51d7d200c",
+    "reference_sha256": "87993b1930d2a25d7b81685c0db348be3f6778dbdd7b9929e6dbdc965bcb14a4",
+    "agent_payload_sha256": "47db629bc23267679ed60294aded2726b41828f992da16187754ce9149c3949f"
+  },
+  "100": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": true,
+    "notes": [
+      "Leading or repeated separators can generate empty first words; word-token convention needs checking."
+    ],
+    "input_sha256": "a6358a9242aa2ec0f9f8ad37001b4cc6e89a08fbec899debd9896b84b235c12d",
+    "reference_sha256": "d8042aa0439ed9c1863eb01c2719a597a38e47832f2f99d0fbefb63f9a87fd2a",
+    "agent_payload_sha256": "3d6af25fd97a44dff28006e1cf66538138eb85e383aa5f954c3ba58105b6e5ac"
+  },
+  "102": {
+    "intent": "needs_clarification",
+    "reference_concern": true,
+    "notes": [
+      "Reference uses Nat division (floor) rather than nearest rounding, and silently requires a 0b prefix."
+    ],
+    "input_sha256": "2dc3d39a9e9dbbfdc8b81e057f4e9e0a24a412700dec3163b40ad4cc23d33a08",
+    "reference_sha256": "9be69a6ea24a46d6ae621c9dc9d48e97b504564d4b84a3bfc14f47b231200c66",
+    "agent_payload_sha256": "97aef4d96bc16c5c160f453580847c3656a7aad84f797afc65c88db3a2b4b8eb"
+  },
+  "103": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": true,
+    "notes": [
+      "Reference checks membership and ordering but not multiplicity, despite returning all eligible elements."
+    ],
+    "input_sha256": "c4c72ce84688609200aee92e67b3f703b3a0d7966e2073b590d0f5817d00736c",
+    "reference_sha256": "5f678aff2f6c4978c6accb1a8e412d4f4484428c33c9cff87a344dde3720bb7d",
+    "agent_payload_sha256": "49c493d23f44564fd05b5d3a72a83bd397b6e216a91b5ffaec2720ce5ca38bd9"
+  },
+  "104": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": true,
+    "notes": [
+      "Reference omits multiplicity and permits named digits absent from input if other constraints hold."
+    ],
+    "input_sha256": "8f62e7946137ce6e142dd49aa863120973ad4868d2afbf68b25fb55e1107d40d",
+    "reference_sha256": "688b92d27a734b423f6c134b892f07592eddd55c8a6940d48f51d1352450f307",
+    "agent_payload_sha256": "4508a7d61a515aaa543e2bd3d30e0dc09f3eae02b32f9985b6f16313202fdff7"
+  },
+  "105": {
+    "intent": "needs_clarification",
+    "reference_concern": false,
+    "notes": [
+      "Input n domain is not restricted to nonnegative, while length=n cannot hold for negative n."
+    ],
+    "input_sha256": "48d1efbeaff197a7e91552f18f30323be325250c750f8b9e7211004e7a15e36e",
+    "reference_sha256": "088a3ff34e5ae74846815f36c994790643d259fa43b8b668250bc0b0ccf54c75",
+    "agent_payload_sha256": "99901c154ffdcb537dc0268f65712ccf65d19c55309476d13cf966cdf9843e92"
+  },
+  "107": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": true,
+    "notes": [
+      "Nat.digits is little-endian; reference negates the least significant digit instead of the first signed digit."
+    ],
+    "input_sha256": "f1e45d20f03ee4eeb04b46b56b8d061c826a7486906b914901d61546b56476af",
+    "reference_sha256": "07b6675c2509ce2288efc6844a90733eef41b12fe0df9f4773edd867601c2154",
+    "agent_payload_sha256": "ffed84ef3334425da44fa9fffe7e2313ee0b75bfe2705ca1cff0b8ab9a73068e"
+  },
+  "108": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": true,
+    "notes": [
+      "Nat subtraction in rotation indexing saturates instead of wrapping. Empty-array behavior also needs precedence review."
+    ],
+    "input_sha256": "be10bc7f76eb4f7b682c6df79c7a9c47f92f6907137f1402f20755c15ce33c5c",
+    "reference_sha256": "7ee8142bd0d2aae2703d36ff4fb2a77a2cd6b94a7c267e6923f04baec3be1d61",
+    "agent_payload_sha256": "fabe79ba9e0e863717978166cf84bdcc486ee99cdb41120a10710351370f2828"
+  },
+  "109": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": true,
+    "notes": [
+      "The direction result=YES -> possible is absent; YES can pass when exchange is impossible."
+    ],
+    "input_sha256": "a4b1f61dc40ac14b82192aa09d4044e9213afd06ed6507ffcf88f2072d91f3ce",
+    "reference_sha256": "42283208a802678ad083539d7ca76aed22f45547922c0ee8affcc4f75d492a29",
+    "agent_payload_sha256": "6cf8ea9c8ce898abb09098afde098791c85abd5e96d81a37243ade53497d18b5"
+  },
+  "110": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": true,
+    "notes": [
+      "All reference conditions lie under forall key in result.keys; empty map passes on nonempty input."
+    ],
+    "input_sha256": "ba9f52faba2cc9f77af9440a3fae07a3e1c3487b18358f826e93de380723d2b3",
+    "reference_sha256": "e50537cda3b2e87953f3a0d4feae37daa32752a81f2d3b228a56a1413924fbe8",
+    "agent_payload_sha256": "f27f7543daebe1c0325e69904c2c584f9740e39251d0f280b86a921f1a360610"
+  },
+  "113": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": true,
+    "notes": [
+      "List.sublists enumerates subsequences, not contiguous subarrays; this changes the minimization problem."
+    ],
+    "input_sha256": "8f9fa0ad31bb8b4543a63290b4593165b1abe3460fe5a81b0dce0b526393dec3",
+    "reference_sha256": "5ab345094ee6fb415581dc94ba1cf4752fa4090e6044d30b0f583cd4e2a48400",
+    "agent_payload_sha256": "ef23f5bf52e3db529a99bac86b5971fdf82ce72da0ec0024dfa00097824168c0"
+  },
+  "114": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": true,
+    "notes": [
+      "Reference forces result!=0 for any nonempty grid, conflicting with a nonempty all-zero well. Public size/capacity constraints are not all represented."
+    ],
+    "input_sha256": "cb3d286121e6e4f2ede7929b4fe98fbb3b4275b530499a6f931d459199461460",
+    "reference_sha256": "38b53191043a4610918abf3b07a3e85ea033425f7e1dcb2d30dd9c1a50fb0226",
+    "agent_payload_sha256": "1d91aaf748f2880f7309d8c8f8678375123b4683b16383836f33e4f71b7ae7dd"
+  },
+  "115": {
+    "intent": "needs_clarification",
+    "reference_concern": true,
+    "notes": [
+      "Public signature is copied from max_fill_count but description/reference concern sorting by bit count. Reference compares binary digit lists rather than popcounts and uses strict tie ordering."
+    ],
+    "input_sha256": "bc812d7ab3bac6ea2ebf750b021a0fab71043a988f3e197fba975396312c7816",
+    "reference_sha256": "5ae5ff9767f29bb9474e4a37f6f879a38bfbce0644062255150b3df603e4507d",
+    "agent_payload_sha256": "213695b59db163a17007f2d5cb642fe95c6ea56a451d4463ef0dec1a57f50c06"
+  },
+  "117": {
+    "intent": "needs_clarification",
+    "reference_concern": true,
+    "notes": [
+      "Reference permits nonadjacent consonants around the vowel; public \"between two consonants\" likely intends immediate neighbors, requiring clarification."
+    ],
+    "input_sha256": "a1098c06129bdae9c39e030969aabde6486fbeb406933715d21614a503568255",
+    "reference_sha256": "939f41ed460315ed5e723309a33b9af77229ed51819bf4d1b58e47617121c6d9",
+    "agent_payload_sha256": "fb94077967e24380b3d8c24b6033e3b32981b887cd053ed1734cb4f9121a07b1"
+  },
+  "119": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "Recursive reference calls impl with k-1; specify whether equivalence is pointwise or universally closed over all inputs."
+    ],
+    "input_sha256": "5ed2680f4ba03167481fc2b22f60ef2efe973d7e3e8a5bbc9694bc73fbf9648b",
+    "reference_sha256": "d70a8d6c320a2638e8316e96be44a1d38a8b56c295b8c7d0b89dd465df58e273",
+    "agent_payload_sha256": "7955293e6f0f3f2a9c74906ce498c71316876248bf19a3bbc83f2d402f39c139"
+  },
+  "120": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": true,
+    "notes": [
+      "Reference inspects i+1 with i even, hence odd indices, although description asks even positions; a singleton is forced to zero."
+    ],
+    "input_sha256": "4794ec62c7b63c8c713a11e4121cdb2cae12927db34dc5caeab09bdfea1ddb4b",
+    "reference_sha256": "3944b2a6784cd570152f686c801bd25b94532f1157cee665ad27db7c82380faf",
+    "agent_payload_sha256": "bab3acee34466f2b9f4a1598a15564351f2c99a0a779e8c8d02ca2b15e35623e"
+  },
+  "121": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": true,
+    "notes": [
+      "Reference conjoins existence of an eligible element even when none of the first k entries have at most two digits."
+    ],
+    "input_sha256": "ede600d3ddc43b63e83e495b0107cbcdb14a00c5cb58751c9b605727bb05df71",
+    "reference_sha256": "42317bca4c72ae60c540c410566c3f45e1d509c2d7afbd56a25cb952f9a15f20",
+    "agent_payload_sha256": "b62000acca9c0688cf1b80237022c48ac7c34b5a085fcaf98cce26b3c6f3f92b"
+  },
+  "122": {
+    "intent": "needs_clarification",
+    "reference_concern": false,
+    "notes": [
+      "Unconditional total finite output over all positive inputs touches Collatz termination; keep totality assumptions explicit."
+    ],
+    "input_sha256": "7a65d30f8e10ddd9d21dfec956c0af748f31b2be99030fc2e73d7e86d721db03",
+    "reference_sha256": "a6ff1a39cb2e74ae79a71e25897a6b62dab978fb7412bf6dee18163903d1f68a",
+    "agent_payload_sha256": "8a72778ddbca9a6deec2ffc97e36169705dae392551a9a33708402cde229ba89"
+  },
+  "124": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": true,
+    "notes": [
+      "Reference requires strict lexicographic inequality against every valid path, including itself; path validity uses length as antecedent. Review recursive termination and range condition [1,n^2]."
+    ],
+    "input_sha256": "e0ba2e005ea9fbd211f6148ab76435632c250ca1cb22b0678ee0b56e9dc28a1c",
+    "reference_sha256": "3d1db4a1d6af757a65a6f50209b9113e368fbbcd779c2252d47668ad0de1cd17",
+    "agent_payload_sha256": "511ff25d56c629c8df803dea40a585bfb4ab654bcb00e4cee0b41afb5377d310"
+  },
+  "125": {
+    "intent": "needs_clarification",
+    "reference_concern": true,
+    "notes": [
+      "Implication chains underconstrain result=false; clarify whether \"more than 1 duplicate\" means count>2."
+    ],
+    "input_sha256": "7a69f06df29e1e05cbf83d10edd915d831fb6c4369b7e4acc72ca04097c03ab0",
+    "reference_sha256": "7e1c7e815b22c8a986e62011015c65691a11ec9324839e4f38e6e9e8ed196629",
+    "agent_payload_sha256": "0be78d306662f0649be18b4bdc8bdea6fdc43b4e0a4e76905337e86a124eedf2"
+  },
+  "128": {
+    "intent": "needs_clarification",
+    "reference_concern": true,
+    "notes": [
+      "Output representation Option(List String) x Option Nat is not given publicly, and reference tests character code rather than requested lowercase count."
+    ],
+    "input_sha256": "a5debec90a1631076f95746c5d310f5c6f0fc3df93f86016229bc5175837d416",
+    "reference_sha256": "a75f27169e2b250cf42ee240793f2be92d948622f7bada0d6eed4aee9bc3bf08",
+    "agent_payload_sha256": "9b4e48b67e52e536389bd8454207dcb6c7f4da60e11b6d1b0af86dc25822ef56"
+  },
+  "129": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": true,
+    "notes": [
+      "Reference length=n contradicts public n+1 and constrains recursive prefix inconsistently."
+    ],
+    "input_sha256": "fe5056d1637bb5d0a1bf672cc54088da0e5fa7bec98b8f7c688ab0fd1f3acde9",
+    "reference_sha256": "f4f32ee22155fe824930c14a2b5b6e60f61f6605f1a50b42992c6434deb782ba",
+    "agent_payload_sha256": "952c143381a5fb6afd5bde9fd5f3d1a658ffa868514ea837507e1fff42609183"
+  },
+  "133": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": true,
+    "notes": [
+      "String.join tail removes separators, and natural subtraction in alphabet check admits characters below a; review false positives."
+    ],
+    "input_sha256": "044a2e6a278b2343881f9df3461ad6768b685c7fc7cf158228187229b36633de",
+    "reference_sha256": "1f8fac9bf14c8787d6ba2c7c46493d57e63096b37b5fdfe7e209f23a8a792401",
+    "agent_payload_sha256": "f78bc6a684f2bb891ebcc53c60574bde8fae16b9ccd0e9365a0914149a9a36ef"
+  },
+  "136": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": true,
+    "notes": [
+      "Reference allows zero as an even summand despite public requirement of four positive even numbers."
+    ],
+    "input_sha256": "d31a633771195d9d9200a9e8febfd30eb09574b5f0501f9531ba060c21a3a945",
+    "reference_sha256": "558d253d369aa94933ebc5766c5a566c6ced0eba78957acf8ae83d420cfde12b",
+    "agent_payload_sha256": "b6c5f98e74686ec9ee8363bb89f19d20c3afc69497050f3de2a7b4f06777b3b0"
+  },
+  "137": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": true,
+    "notes": [
+      "Nat division equality allows remainder slack; e.g. result/factorial does not force exact multiplication."
+    ],
+    "input_sha256": "b469fdef27b5b034250035ed62b9a75f1fdbfd93c7b7d143b02144f4e6eba0a8",
+    "reference_sha256": "e85a795ad24da12c44cd7f25298d453dc0d7e12573f199ec0aa765c83491ffdd",
+    "agent_payload_sha256": "d6519b0efc221fb7afb90453bd6d9ae1e9b7f9283a4cd97287c112aaadaa8f05"
+  },
+  "138": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": true,
+    "notes": [
+      "Reference may choose a nonmaximal space prefix, permitting long runs to become multiple underscores instead of one hyphen."
+    ],
+    "input_sha256": "21c90f5640d86c74fb398a8a90e07694789b00b49fc74bba39ff547ec8cf8d48",
+    "reference_sha256": "add17d46e9424a5aeb1590a7a05e79dc1dff974b18ffae887d6ebb1dfb983da2",
+    "agent_payload_sha256": "3d91323316ceea97ae113ea95c6723e6b5815431fe0088b21935cef9c68cc9f9"
+  },
+  "141": {
+    "intent": "needs_clarification",
+    "reference_concern": true,
+    "notes": [
+      "Public input says words separated by spaces but constraints say only letters; reference also guards on every character being alphabetic."
+    ],
+    "input_sha256": "c9e0167250d7653dfca8a3b9bdf768139f5075bd04c33ca950c023185185c6fd",
+    "reference_sha256": "a8b83a69887ef5f50e699f777a82419006c4c5b75af47a548423bdaf6c5ad9ce",
+    "agent_payload_sha256": "91b1837101d7976cf097d12c56f48a69a34a6fbc2f54561f8498e1fac76005b9"
+  },
+  "142": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": true,
+    "notes": [
+      "Reference k*p1*p2=q1*q2 reverses divisibility: it tests whether product numerator divides denominator, not whether x*n is integral."
+    ],
+    "input_sha256": "5b645822cc09ec1de7dceefee9fbc902e8936a514cf5fd59a5cf09a7d5d5e3e8",
+    "reference_sha256": "8a0cfa7768e484ca38f005bd0edc1392da49e991b58511225be80cc1791bb5b0",
+    "agent_payload_sha256": "086e99085bbbcc366883c2d15289049cfe7c76be2ea1c6fe99ae218711217bd2"
+  },
+  "143": {
+    "intent": "needs_clarification",
+    "reference_concern": false,
+    "notes": [
+      "Signed digit-sum convention is not specified publicly, while source-only helper fixes one."
+    ],
+    "input_sha256": "562e702b7d84b6a716018a11be58365d99c0740cfa4943512d4e58d6358bfbc1",
+    "reference_sha256": "8a6cd6022613705fdb44b3378737507a7886ab57a4847704bb8e4847968ad0dd",
+    "agent_payload_sha256": "fbf4d60566a2aaaf02e1e0f831cb5998319300781cdcd2a25147dd24ed69563f"
+  },
+  "146": {
+    "intent": "needs_clarification",
+    "reference_concern": false,
+    "notes": [
+      "Public return annotation says List[str] but prose says tuple; reference uses List String."
+    ],
+    "input_sha256": "0629994fe1ad219cbd7f8763e3d275a2a80b577f3624496f2f30275d65fba98c",
+    "reference_sha256": "284919cc639ed939b7db929c86b45707803d1b1623a5725ac2c85dee4858a3e0",
+    "agent_payload_sha256": "979652408ca08a884007b4d79431356280d64872ecfaaa3a56f2fa276b3c20a3"
+  },
+  "147": {
+    "intent": "needs_clarification",
+    "reference_concern": true,
+    "notes": [
+      "Reference does not require emitted head to belong to input. Text also both discusses different lengths and assumes equal lengths."
+    ],
+    "input_sha256": "7c4de8669cd6529fce95ca24af5a192c681bd868a23abebc3cc5e1b8e169354f",
+    "reference_sha256": "08cee614410b07b29a2e0fc08dc611ddb96fef88df05f37fda17999d743a5d32",
+    "agent_payload_sha256": "48daeb4a37ecb3aa683afd024019138b5ae7169ee4e374c1b9a7ae0efcba812e"
+  },
+  "148": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": true,
+    "notes": [
+      "When x=y the two biconditionals require the same equality to be both true and false depending on primality."
+    ],
+    "input_sha256": "f61bdbbcf4b8936f7c1bfbbf372fe15df9e6b58b6cb356735766327ca56c3058",
+    "reference_sha256": "c4eab75e93d55984f693d0533a5ef3bf38a5e51c767800f62c4d232718e574df",
+    "agent_payload_sha256": "83f1d8e8485d46e06b35473ef0d84088fdea7c984142505533fbdf97b4ae1176"
+  },
+  "149": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": true,
+    "notes": [
+      "When the first value is excluded, multi-element branch returns zero instead of adding the tail contribution."
+    ],
+    "input_sha256": "889981cab99d9dbebaf2239f2d1657da319422d9cd375f2f0d4241de695aade9",
+    "reference_sha256": "cb051760518c0c0c59f64b1c5449a2a9a756afd71dedc2e7cbb44ba43bd7a74b",
+    "agent_payload_sha256": "02b0b12f622755bc07e427b3adb234d1e9b955ceb83589b3a9fa4ad01fc5f005"
+  },
+  "151": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": true,
+    "notes": [
+      "CAP-SM is Nat subtraction in reference, so negative strengths saturate to zero, contradicting the negative-strength example."
+    ],
+    "input_sha256": "3eb95a9d6cb750f24b595a1b8bec449f621fb7f5afa78c8058665b08e091d163",
+    "reference_sha256": "ffff10b4e4bf8f67d2facc70fb155da8244109ba7ca84dafeca7fcd44af20bd5",
+    "agent_payload_sha256": "485ffa951415c3a19f1dbe522c14d000acd837340ff2edb21f26a213ccf76dc2"
+  },
+  "153": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": true,
+    "notes": [
+      "Recurrence has no zero base case; at num=0 it requires a count equal to itself plus one."
+    ],
+    "input_sha256": "f7945a61aa860a2b6099fba7663b0fcfacad7c665b807712ee9253d02b9b1f03",
+    "reference_sha256": "3b5e0e8922fb6ee16cc77480534e4adaf9dbe54610e5d14e04d31134478625df",
+    "agent_payload_sha256": "897ff28d819fad1196d86201991aecde11c48de1248c4ed87d07fb66899ccdce"
+  },
+  "154": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": true,
+    "notes": [
+      "Lowercase-result validity is an antecedent, allowing arbitrary nonlowercase strings."
+    ],
+    "input_sha256": "84230c3ac845c9b5a2877b6bca0025b55a7324a6c49760a5986d7cd1abffd21e",
+    "reference_sha256": "3dffa963fdb298b9b19909919bdc6ac803dea64f2a2d299baf69f03cb93f48dc",
+    "agent_payload_sha256": "7ee5afe6f646bf2e4fcff7422b3dd4dcec9d9dd933cd8f5096e5e58e2b2ca4ef"
+  },
+  "156": {
+    "intent": "needs_clarification",
+    "reference_concern": false,
+    "notes": [
+      "Empty-list behavior is absent publicly; reference empty-result iff empty-list conflicts with singleton empty-string input."
+    ],
+    "input_sha256": "08970e02dff6e4deedc77e292cbe2e3b2e9d42361046a458dcbe51d5a8aa214e",
+    "reference_sha256": "137ebf357c53246df3b6b58034329d7f076486b68e1205e9f7b373b89c2b3f6d",
+    "agent_payload_sha256": "eb90e88d669388c2c07e7e1c1f1d380d52e64b06ea106903930543e306b91849"
+  },
+  "157": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": true,
+    "notes": [
+      "Nat subtraction equations may admit too-small totals or too-large remaining stock when one operand is zero."
+    ],
+    "input_sha256": "5f0e173875164d4d2330cdad3f6e1db761f7241250e7cff4d76a0f81958c5335",
+    "reference_sha256": "f6f3692b7aca1978b4a41838fdf224d97540a35261e859993c42860a0e163959",
+    "agent_payload_sha256": "19e9d4cf4e6e9e3f3cc0e8a18a6485bcbf6d6a95dd518739226c42a3647f0565"
+  },
+  "158": {
+    "intent": "needs_clarification",
+    "reference_concern": false,
+    "notes": [
+      "Exact helper grammar/precedence is not supplied; division-by-zero and exponent associativity need explicit conventions."
+    ],
+    "input_sha256": "fe1959547795a1f0ed8122896191b79cfd67d489afad85ba0755533fb36ad5b8",
+    "reference_sha256": "de951723d851f849e45d016d1c5d5da1aa861456455e6af73e9980f8bf3044bb",
+    "agent_payload_sha256": "a0477911b06652d65e56638fe52544f1fc3e313120f0a76d55f03556ad3d0e7a"
+  },
+  "159": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": true,
+    "notes": [
+      "Disjunction of case implications is vacuous in one branch for either uppercase or lowercase input."
+    ],
+    "input_sha256": "c7fb4dce6b793bb2fd28d33c2c3b1a5950ee1b8c9e3c4d6725d2a409b7b2c324",
+    "reference_sha256": "56bbf361f07ba3ec9523391df392a4faa8e4dd7225a4889822e94c6c5f8de430",
+    "agent_payload_sha256": "4b537db7fa72b6051f798cdc20becc329200d746b59afc32522f016bed9686f9"
+  },
+  "160": {
+    "intent": "needs_clarification",
+    "reference_concern": true,
+    "notes": [
+      "Reference requires output length>1 even for intervals with zero or one eligible value, and permits values above digit 9."
+    ],
+    "input_sha256": "ced3c0ab5ef141882b988ac990f84c105438add37f46f3f1feac1b3b10099fc2",
+    "reference_sha256": "910061a5e5da1b830e3c837313a41ef8b5b593b49ec9cd91203a4df44dbeea46",
+    "agent_payload_sha256": "d7456379d71edee39ea7010609df94fd94240c5a9490d7b5f83efb35dd37fd3a"
+  },
+  "161": {
+    "intent": "needs_clarification",
+    "reference_concern": true,
+    "notes": [
+      "Text says strict character/digit alternation but accepts multi-digit counts; reference also does not require maximal runs (e.g. repeated adjacent same-character groups)."
+    ],
+    "input_sha256": "d93f490f3ed7188047adc87172870283e73b9bc33599750e8af5bfa5d89ff034",
+    "reference_sha256": "b0c020ac021ec4807061536798521c54dc9321b38afed2f8501da20073d04421",
+    "agent_payload_sha256": "824b4164486c89de6ecc3a0333ab7954cc49e41fe7d8ae5c9fe7f064c0a50803"
+  },
+  "165": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": true,
+    "notes": [
+      "Reference omits result.size=arr.size even though public output explicitly preserves array size."
+    ],
+    "input_sha256": "fa5cc9a8de7cb52bb63298e363069360a4b0c5764dab55795306ae7c7f87b4b9",
+    "reference_sha256": "6f53bd87f687a5bd1b2769bbb7c13957f82aef6141c735d53f500764228fcc6e",
+    "agent_payload_sha256": "05a788095f46e7151c867335b51605a11b57dd193b92a74ecfb64f14193a17b5"
+  },
+  "167": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": true,
+    "notes": [
+      "Reference allows any result<-1 and omits upper bound on nonnegative indices."
+    ],
+    "input_sha256": "8a9aa75a3a707e53142c03e05c11bdd07ef4324707878e1a2d5838784e237bc7",
+    "reference_sha256": "3666b4d94f586fc50023f81803ba5ea9943697ba112a03e5a4d07192e42d38e0",
+    "agent_payload_sha256": "1168ab252861e2e9735f4a71c2081746401dcefb05ac70e707adfe7cd9972696"
+  },
+  "171": {
+    "intent": "needs_clarification",
+    "reference_concern": true,
+    "notes": [
+      "Public output Bool x Int with -1 sentinel conflicts with typed Option Nat result; reference adds nonempty-array precondition."
+    ],
+    "input_sha256": "5aa902a4c4fb4b79a273fbee9c06342504a4110cb8f9aa7f193d5255574febae",
+    "reference_sha256": "922fdfe9dcde60645d9a29e276c889702e5dc7e9482fac5f5bc0023819068a2b",
+    "agent_payload_sha256": "5e765fb9d8fc44f48c41340b48121e06678a3276a24e1d49d3cdee48c81ce7df"
+  },
+  "177": {
+    "intent": "needs_clarification",
+    "reference_concern": false,
+    "notes": [
+      "Meaning of span is ambiguous (union length versus outer span), and endpoint ordering/validity conventions are not explicit."
+    ],
+    "input_sha256": "e0c2da99ca8cbcbe6bbe1c1cea73e2801cbda1829b95869d1c0fe40b42db2451",
+    "reference_sha256": "802f9cdd3e9ebfa2d12e45925a016ccdbacb71f030f5e7faec522e75f77e3aa8",
+    "agent_payload_sha256": "4acd3e4e882d408ddd4d5cd95ce28e516e60a5ce09cc6184c8516010eb413560"
+  },
+  "179": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": true,
+    "notes": [
+      "Tie clause r.length>=result.length OR (equal and lex) makes lexicographic condition redundant; k=0/empty-substring convention also differs."
+    ],
+    "input_sha256": "de2bba33cb55112b4756b61ed4f90149045f52d6e15118b0dc405d057d252398",
+    "reference_sha256": "1e319e0b9f8d2be751a34936e2235e0780cdff1eec50706194df5677b14c3e10",
+    "agent_payload_sha256": "7e3e7fa9d693992716f360bb6c114beb8b59421367bb34fe3734a329f833b0d6"
+  },
+  "181": {
+    "intent": "needs_clarification",
+    "reference_concern": false,
+    "notes": [
+      "Public text calls nums an Array but supplied signature/reference use List; typed metadata resolves representation but prose should be cleaned."
+    ],
+    "input_sha256": "c80931f1d54cd2bbe6b1cbc10d63f22090abb0c614d1ff96a49faa7420b96f61",
+    "reference_sha256": "cb3cad2db8e05b61f2e1d952155599b64d3bd5321cd0733bb314f80d1d9fdcfb",
+    "agent_payload_sha256": "8c972fee66cdbea4eac6cba2ea5fa17c057232594e087da1967e1b31ab7b7739"
+  },
+  "190": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": true,
+    "notes": [
+      "Reference requires nonempty arrays although public preconditions allow equal empty arrays."
+    ],
+    "input_sha256": "a37ecb7b784c666f226c4eff097a30583df7feff8f46f37945d8c38280773dcf",
+    "reference_sha256": "97a9dbd3708ec4e280ce1166fb1eb9d4695dc581af5271b419719cdae8c99e45",
+    "agent_payload_sha256": "7865a78abdce1c02076fcabc8f0f87a06113ad90226a19ab5f29046d5853130d"
+  },
+  "196": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": true,
+    "notes": [
+      "Reference preserves only element membership and first-index order, not multiplicity; differs from equivalent even-filter task row176."
+    ],
+    "input_sha256": "9334c55d589b8af18754674810a19e9ae6bcc1a647f8f915b4080397ae28d368",
+    "reference_sha256": "83a5eb164017a6e60f2c159a252af96fe11bf610e0de8766662517ebff072edb",
+    "agent_payload_sha256": "92dd9656d8d32d4f862b5a750a9837497f1c9433fd5b64d49701ad149ad3b61b"
+  },
+  "199": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": true,
+    "notes": [
+      "Reference permits result<-1 by vacuous implications. Public array terminology differs from List signature."
+    ],
+    "input_sha256": "e0d2f08da4cd3bd09a3f90d2f51ea522b87939c4c4416a8a096a0b19d29d0985",
+    "reference_sha256": "4a1290fdca1061001fc28918eba9e5acde205a66a62f78e3ec3e5c0a7d79c915",
+    "agent_payload_sha256": "474d39cf96fe8070034387d6bd6f4dbf385782cb36f1cce0aade72b5826f45f3"
+  },
+  "200": {
+    "intent": "needs_clarification",
+    "reference_concern": true,
+    "notes": [
+      "Public text conflicts between -1 and none. Export chooses first value that repeats, not value whose second occurrence is earliest: [1,2,2,1] selects 1 rather than 2. Pinned upstream postcondition uses secondOccIdx instead."
+    ],
+    "input_sha256": "281da891da973f350ed3a9a0ea7b36257e3586003c82dedd3efbe173811eb541",
+    "reference_sha256": "44ea82971d6143c91047747bcec6d4f8cabb2694d6a6af5964f1fb90bf48d90c",
+    "agent_payload_sha256": "e71418d59b0ea712042b4568b70b6e9a61f7c5acf1f60d0c0cfd7ad93e1df13d"
+  },
+  "204": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": true,
+    "notes": [
+      "Reference does not constrain result size, permitting extra output elements."
+    ],
+    "input_sha256": "455f16d2f8bbb6b062d15df8e4ca8c6fba46c39986ce5a81f247155ec543dd69",
+    "reference_sha256": "625afe3eb1f826fc8fcaa479239e3d6c39c8b85031f4e1bc73bbf458ab10d9b3",
+    "agent_payload_sha256": "833cc53ae9fd0c13340235ef00e47984c1297fdcadc25d5218217489f20785fa"
+  },
+  "209": {
+    "intent": "needs_clarification",
+    "reference_concern": true,
+    "notes": [
+      "Public text says order does not matter and also requires sorted output. Reference lacks output uniqueness."
+    ],
+    "input_sha256": "2bb49c5dcf08380f113b33bc0706cb1d6f9aece5b8c1cd59cfb2558f23637966",
+    "reference_sha256": "5379d64464a264920bb370ab065c2fe8a7c2732fa08b8151e9521827a70ff681",
+    "agent_payload_sha256": "4b47d003586ee7b353308b4abbcafa9631d6db773d0c9ede2c359225e64bcd2d"
+  },
+  "224": {
+    "intent": "needs_clarification",
+    "reference_concern": false,
+    "notes": [
+      "Output prose calls result integer while task is Boolean; supplied signature resolves type but contradiction should be removed."
+    ],
+    "input_sha256": "8fa17b05768d7d3a8c34465b7b8c3e9a9d88b3c994bc9e2a6fec6c444418deae",
+    "reference_sha256": "6471c41f9e40a8d26a949da9d2f9780e4468689311c367d033e875c6ea07a0b8",
+    "agent_payload_sha256": "b1c3315dd77dacae787aa3ab0437d9c66d3eb39ba84e119a649e9d9029e2516e"
+  },
+  "228": {
+    "intent": "needs_clarification",
+    "reference_concern": true,
+    "notes": [
+      "Distinct values versus distinct positions is unclear; reference permits equal-valued pairs. Public finite threshold is not fully captured (isInf threshold omitted)."
+    ],
+    "input_sha256": "6ebda077051068144b3f683cb30892e0492601e1a68f6fa9f325c584e3b92e48",
+    "reference_sha256": "176995a5a7b2c682da3ecee9981a4fc148016f0203c9d37b1e3e4302d512f94c",
+    "agent_payload_sha256": "6335b29bd9570bbc09335760d6bec33682fb12155459bc595a4ae0a592a49fc6"
+  },
+  "232": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": true,
+    "notes": [
+      "Reference omits result.size=a.size."
+    ],
+    "input_sha256": "ca7786a50915d457e8c745381a08268816ea002df1131f81603b8228822a5830",
+    "reference_sha256": "1636dc59e451fe7e004b72a1e9e1c44f80b357978c7f3fdd48e45d6f8f5391ee",
+    "agent_payload_sha256": "70aa9e03ff2dbddc68f2cd40fb9b73ddcf7dc8da8a7a6cb820c7025c1e297523"
+  },
+  "237": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": true,
+    "notes": [
+      "Native Lean 4.18 accepts the exported contract. Inspection with #print and pp.coercions confirms that result[i]! is coerced to some result[i]!, so the earlier suspected Int/Option type error is disproved. The O(n)/no-division requirement is still not checked by this extensional contract."
+    ],
+    "input_sha256": "17a938c84986d1f07a71be048156d87a5673c6e4e245d355f060f57b71a499da",
+    "reference_sha256": "8d7c402a8d4b5f73366ff0a6c32563a65f8968fd9b9e223c3d8e0d8e0323dc62",
+    "agent_payload_sha256": "7de28e77be57c6b76efead255468e1b2bbcfb5a6363ee0360c64c7816c3b811b"
+  },
+  "241": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": true,
+    "notes": [
+      "Precondition omits requirement that n factors over supplied primes; reference also permits duplicate prime entries splitting the exponent."
+    ],
+    "input_sha256": "d7650579f25abc48d8320c454b9d9b3164a64f8651994b01deb15d7ec1c11799",
+    "reference_sha256": "a9d261ef8347f09fea75baa8bfeb128a3e35bac2cb2e8438334218d21f14fd11",
+    "agent_payload_sha256": "f9ace67305415cfa4e4731dc015b816cc497197a49ab3d7b19fb5c0187b25d5b"
+  },
+  "245": {
+    "intent": "needs_clarification",
+    "reference_concern": false,
+    "notes": [
+      "Zero-input prime-factor convention is unstated; reference returns zero for n=0 even though listed primes divide zero."
+    ],
+    "input_sha256": "a3aef014d8a97324ae4661e03f99f07b32700a09be97813ba20707c3e81cf472",
+    "reference_sha256": "271e5cf9c7129040f5c169db89945dc584cacb4f8beb05c213efa7f74510652c",
+    "agent_payload_sha256": "e01dd451c2aa01dbf28988daca94f30462564650c446eff4165463fdaf006d8e"
+  },
+  "248": {
+    "intent": "needs_clarification",
+    "reference_concern": false,
+    "notes": [
+      "Text calls mean of 0 through n an average but divides by n rather than n+1. Formula is explicit but terminology is inconsistent."
+    ],
+    "input_sha256": "cfa7a35818190b9faca22879b6445b818bdc84768e86dbdee39c8d91b8b99c9d",
+    "reference_sha256": "19820fc26936fbc4fc6554f3f5ed6c1911581eb0fd7e687faee96493d890ea6c",
+    "agent_payload_sha256": "5b99bf9b57421f682057557aad60c2a703f4f88417a1530a9a283d7d5e0b605c"
+  },
+  "250": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "At n=1 the natural-subtraction formula has RHS 15, so result=1; larger cases require formula validation; no mismatch asserted from syntax alone."
+    ],
+    "input_sha256": "0d059220fb354e76952110fddd5aeaa2bb2d86c6ce69fdf37dd6b935e443fc97",
+    "reference_sha256": "c2d5256ed41c7ce964e30423645bd8d48c6c1cebb39b2dbe2ca742f7975d4991",
+    "agent_payload_sha256": "ee7829dc5c9ecb911a65432d1effbf654bc7f3c20d396a629e627bd3156eeda9"
+  },
+  "252": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "Public positive-elements domain is not reflected in precondition; broader-domain reference should be evaluated under declared input assumptions."
+    ],
+    "input_sha256": "16c33d74bc6a68865070f002e41ca3a73d89003c1a5918bc52dd05c1bc7d4003",
+    "reference_sha256": "d51eb8355eed68acece8de5d96ae2a0b3d49c28410fa512d2f399b793ce38259",
+    "agent_payload_sha256": "497982f12a770087698835084b60e5c6443910bcd152a898a7b8cd5593475553"
+  },
+  "256": {
+    "intent": "needs_clarification",
+    "reference_concern": false,
+    "notes": [
+      "\"Included once and only once\" is ambiguous between occurrences and distinct values; reference preserves all occurrences."
+    ],
+    "input_sha256": "60ce6e673be7c1a19c5b035bcc3acc65033378b3b2030fbee2f5f14b2074c536",
+    "reference_sha256": "2e5f8bdb0fe37c46738c7fa4477b522ed3a3a0db3d37487aa90e56da83829837",
+    "agent_payload_sha256": "61cde3b8463302a51cef389962136b0c7580a6800ef3eede0967a3317fadd0b7"
+  },
+  "260": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": true,
+    "notes": [
+      "Reference requires both arrays nonempty, whereas public description permits arbitrary arrays."
+    ],
+    "input_sha256": "489e50354caa0613cd92eb1688f0fa4b821d597d70bcac7cb254094005de55fa",
+    "reference_sha256": "96220a3572c0645777b4df7c7672fd78b2b11b34fa50f32c59be9159f960199c",
+    "agent_payload_sha256": "a2d1f831c4ff79c517188bfa34f04da82a17f455c5c2825051afdab1f0507909"
+  },
+  "262": {
+    "intent": "needs_clarification",
+    "reference_concern": false,
+    "notes": [
+      "Text says three Nat inputs but lists only n,d; metadata supplies two parameters."
+    ],
+    "input_sha256": "ac5159ecc29dbf4da2ab35d037ec4a0ba2a8c5522f78b10d2fd70be945ae70ed",
+    "reference_sha256": "e5ac744734ea0bd4dda51671ef2a9e18e50ee04d4127b4bbe985c28e30f76d77",
+    "agent_payload_sha256": "0fbcbbca8bba78ec2eddaa6f4f116ac09531e0bbf12ef5c47a14201310d28ec1"
+  },
+  "264": {
+    "intent": "needs_clarification",
+    "reference_concern": true,
+    "notes": [
+      "Public chords are pairs but metadata uses lists; reference second intersection branch mixes sorted and original chords and omits chord-count=N and upper N bound."
+    ],
+    "input_sha256": "50bb365be5de01e5f6a9a1e1d455913a665b84b995a5a9ce2866246cc9c2bd58",
+    "reference_sha256": "7e0b48591897bde488a2c1f98399a4d08917784050f60302d55ecf8768de4f1f",
+    "agent_payload_sha256": "d8bf58a0957d56811833f916612a57920dc5fb3b3b5656dc44caaea64236b9ef"
+  },
+  "271": {
+    "intent": "needs_clarification",
+    "reference_concern": false,
+    "notes": [
+      "Public uppercase wording lacks ASCII restriction; source helper only recognizes A-Z."
+    ],
+    "input_sha256": "2e6743b633e55171e8f7c0ad560253614a83265af11a796ff87b8db40f2eff52",
+    "reference_sha256": "107de916c856edb14315e0afd1eee819e3d082b7ae5035ffde594994a4672e90",
+    "agent_payload_sha256": "52f7017507a65ced72c758241fb2fcd0b4907cd6745ac165b612658fc4f2ed7f"
+  },
+  "279": {
+    "intent": "needs_clarification",
+    "reference_concern": false,
+    "notes": [
+      "Public metadata references custom Map type, but its structure definition is not supplied in AgentTask; key uniqueness and duplicate-input semantics require review."
+    ],
+    "input_sha256": "c810bcbe5f18229f11822c47a93172b3aaf7978a208faccd7d74498cf0d94978",
+    "reference_sha256": "7bade678e6a0358af04900a59081cc625331de433aab5a17febd86014c03a596",
+    "agent_payload_sha256": "fc693447e89fe4c296da42da3bbae214eb3ca8ff36939eaab33d712d119f7ce1"
+  },
+  "281": {
+    "intent": "needs_clarification",
+    "reference_concern": false,
+    "notes": [
+      "Sentence \"length constraints are\" is incomplete, though remaining description defines the extensional task."
+    ],
+    "input_sha256": "d8e77863bf0ae6f3594c9b20d82079d2aea7b09a91d21746de344ce1c7cfba3f",
+    "reference_sha256": "89e6dcb41d4e4733c6d82b9e01cb7ca7b1cacd621f7ddc8b4bbc55281872b2fb",
+    "agent_payload_sha256": "553be4f7606bebe1cb73d7af85b7427883fd4961cbc00a1bf7e46570facf9d1a"
+  },
+  "282": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": true,
+    "notes": [
+      "Reference assumes nonempty array; public description states only non-null."
+    ],
+    "input_sha256": "33f02cbb4dfed4454c3d6e3693a8dce047b6d413d24cd28e387f4673682862b0",
+    "reference_sha256": "7bb9806c671e09d5564f32155c36011263c37b6f38aa9674ca1ec93f5b5f0678",
+    "agent_payload_sha256": "df7762c79f0016c829e3a38a2c7ee3515a9f4b8f61ccd3d4e2c4d9cddd2b4ceb"
+  },
+  "285": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": true,
+    "notes": [
+      "Reference permits result<-1 and does not bound successful index by array size."
+    ],
+    "input_sha256": "d93b199f8333a85910da713329869a00efd9775555901659d9ab7f9cf450eeb4",
+    "reference_sha256": "aa021459fc4da30ca18b610c9e136deb1f5ad02d40c62d86880af56f1246b963",
+    "agent_payload_sha256": "deddcb8518215c46e4de16d82e51614bdf85e5b1d52c9b985ecce92750ecdf0e"
+  },
+  "290": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": true,
+    "notes": [
+      "Reference omits output outer/inner sizes despite explicitly requiring the same structure."
+    ],
+    "input_sha256": "8db05e5c9ba6212a23f8b3f00173ecdc670eca664fc3a0eb7445b9de4274c4ed",
+    "reference_sha256": "1a15cee3384d2805e8ceee1d93a810936efb7f49891298ae46e932702423e317",
+    "agent_payload_sha256": "5d24cf36684f5d07156a3ff8ea675eee87bf1eacfe2f5de1d5dee35b4d88a23d"
+  },
+  "294": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": true,
+    "notes": [
+      "Reference does not force the first post-x element exceeding m; p=last index can satisfy even when an earlier qualifying index exists."
+    ],
+    "input_sha256": "bfb378a21f9ee4ae46eddfc8a38e85386d6bfa78782dda10025d0be5917a7c7e",
+    "reference_sha256": "ce78b6cba00c53ff82a43e89fd7dd1b62e22660d2477e19773ed1b10ecfd8f00",
+    "agent_payload_sha256": "8066f05d43b41eebc7698f28b2efcc5ee386d893510a9cc7a7125a4196655437"
+  },
+  "295": {
+    "intent": "needs_clarification",
+    "reference_concern": false,
+    "notes": [
+      "Opening paragraph reverses quotient/remainder roles at zero divisor; detailed output and reference use (remainder,quotient)=(x,0)."
+    ],
+    "input_sha256": "603d09212ea55742c94ab515ee5ebf52b39acfbaca1fb62b2d5f1df643d6651f",
+    "reference_sha256": "adec507195824500b7aeb180bd360e5fba7ed4a4ebcc0e0caa74d51761821fc9",
+    "agent_payload_sha256": "1fbdcdd26dbbfe7fe6e2a5972278f1c11492fcf7c0e8ee39dcfe162ab317e2ab"
+  },
+  "301": {
+    "intent": "needs_clarification",
+    "reference_concern": false,
+    "notes": [
+      "Prose describes unequal-length padding and also limits specification to equal lengths; choose and publish one domain."
+    ],
+    "input_sha256": "7c9c1d70c64cb90a370939d360a5b657faf83f91879d221d5be59c2dde2dec2e",
+    "reference_sha256": "44e2fbc10b8b604100efab2db813e34b6240fec4dacd92e599802ac53110fa56",
+    "agent_payload_sha256": "a43d181b143636de6685c82f247a1ef775803f5e5a483d835d0a484b8cf23e7e"
+  },
+  "303": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": true,
+    "notes": [
+      "Reference requires covering input intervals but not equality of coverage; an arbitrarily oversized enclosing interval can pass."
+    ],
+    "input_sha256": "6bec36ba6623b7d34909f302c06da1e15db9b20e15d024365dd968715441656c",
+    "reference_sha256": "810a6f08559a9c3881a3af11985c479eaa284b3179f42f0d2fcadfba16a6b0df",
+    "agent_payload_sha256": "0f8fa8cee9d16d6e7b574a0259b601c968fb2143d0d55ce912f38c3a4d126aa1"
+  },
+  "304": {
+    "intent": "needs_clarification",
+    "reference_concern": false,
+    "notes": [
+      "Public permutation language does not explicitly exclude empty list; reference requires n>0."
+    ],
+    "input_sha256": "5ee1c9ec0f99fdc033cffdfd7626491047b0ffad0e735b9baaf0453d4221f46a",
+    "reference_sha256": "30cb388c8e11d89ef19fa26bd326d1ac38ec5a28828f10e3f9d59f24517d19a8",
+    "agent_payload_sha256": "81d5c65effa458bdb2ad4ad88325b1ac9c0e2cc291a809b72e7d22adbb53c144"
+  },
+  "306": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": true,
+    "notes": [
+      "Reference excludes empty arrays despite public only non-null assumption."
+    ],
+    "input_sha256": "c3f134eeec038c47e31d3949434a53c41cd9d54bb6f0e95c8f33a27ccb14fcd0",
+    "reference_sha256": "4f6bf90b3319ee3e70fce8bbbce9c8d6d96ce920f4f5bfb52bf40a038b49e799",
+    "agent_payload_sha256": "90bb3ec770aa28bce9e7fe516716a363052fbfe45f297fdb97ca3f23aeb3289c"
+  },
+  "307": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "Insertion-sort algorithm requirement is not represented by the extensional sorted-permutation reference; separate algorithmic compliance from SpecGen."
+    ],
+    "input_sha256": "76cab54bde5874a073e0d29b3636be61e95ecb7137b5e4383176678c531fea05",
+    "reference_sha256": "7911c185523b62870eeabff33afd13db57be84b7cfb77ef50d678268c9404aa8",
+    "agent_payload_sha256": "3200b9173aa27e031d745bbf80b888c584884152021f9600ba088b53e40ed034"
+  },
+  "308": {
+    "intent": "needs_clarification",
+    "reference_concern": true,
+    "notes": [
+      "Public constraints conflict (positive k versus k>1; positive result versus negative maximum). Reference permits k=1 and negative maxima."
+    ],
+    "input_sha256": "4bd0860899759f78db55e8f4bc5128a14067892070d4a6a889655c8d54d065ba",
+    "reference_sha256": "271b21e8334b60ba63945953552baf1de277685974ae6bedfbf15f01a254be2b",
+    "agent_payload_sha256": "9050c2f4ccc811cd01666566e6b644000f01dd67adfc995186ccc09acc037319"
+  },
+  "311": {
+    "intent": "needs_clarification",
+    "reference_concern": false,
+    "notes": [
+      "Public longest nonempty-subarray wording omits empty-input behavior; reference explicitly returns zero for empty input."
+    ],
+    "input_sha256": "dae7e594a05c78145649927aadff763d0794086c90c0c748168932c4ed605eb2",
+    "reference_sha256": "d86dc7c1c31cf37ca2875cd193498ad4996ea70c6cb4c36403cf20b48c43841b",
+    "agent_payload_sha256": "45d70b8a96fa9fdd430f220d9d5bc5245d46ecc7bce2d20de56f40b8e6ca5697"
+  },
+  "313": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": true,
+    "notes": [
+      "Public explicitly requires true for empty input; reference excludes empty arrays."
+    ],
+    "input_sha256": "5afd8cd6eaa06a0ce7cf37be160357d61a1d7c28ff1e512484bc34c36a00ded1",
+    "reference_sha256": "256635a4c2aedebeadf6492fc915de6d4ec5f67b78ee321d5e4f170e708137dc",
+    "agent_payload_sha256": "4f4fd946de9a78f0de16c6fdec48c59ce2ccfedeb310a0c6b07c591fbd434396"
+  },
+  "318": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": true,
+    "notes": [
+      "Reference omits output size preservation."
+    ],
+    "input_sha256": "70449272e217243098d665ae56367a43bdf755515c76659813fd89f6800c9f8e",
+    "reference_sha256": "083a28b0c3c01e049f994c6f744e4c7e10777b72d7e0d0939ac2fe5c79f8b2d9",
+    "agent_payload_sha256": "b65829895df5a4753e9d691510e708dcb8f6e25c08b92a15e1af6268782b6db2"
+  },
+  "327": {
+    "intent": "needs_clarification",
+    "reference_concern": true,
+    "notes": [
+      "Public rounding interval allows either neighboring integer on odd sums, while reference selects floor division. State the rounding policy explicitly."
+    ],
+    "input_sha256": "580073b36d36b604d26b289834fd165a1b8207e3dd929ea3ef044f5a54537c06",
+    "reference_sha256": "e8d331f3d561a488c5098f605744cbd0173dd8695feb1f136bb15f67ea016691",
+    "agent_payload_sha256": "68da1531d9444d9e84fdee4c3df4b818ac9ca0d1999ab166e6da7fd276dbae47"
+  },
+  "328": {
+    "intent": "needs_clarification",
+    "reference_concern": false,
+    "notes": [
+      "Reference adds canonical no-leading-zero inputs not stated in public description."
+    ],
+    "input_sha256": "3e9bfbd9ed9bc5603e3248b502fc0ff01abe272de0f93d2b225c0c3242ec771d",
+    "reference_sha256": "5da2d819b0e458cd41c877d097d03918d5939544adef1a75277578327a9e29f4",
+    "agent_payload_sha256": "68a3a6c9b8b35b235e127af7fc14aea6d5af4d5898f37c343505eb56f8ee3a20"
+  },
+  "331": {
+    "intent": "needs_clarification",
+    "reference_concern": true,
+    "notes": [
+      "Public Bool x Char return conflicts with metadata/reference Option Char. Specify what \"first repeated\" means by second occurrence."
+    ],
+    "input_sha256": "d0bd148631139ee273e5d42b4d2686068ee7114d7399e6d259b912d5ef0e4bf1",
+    "reference_sha256": "177b868e7a7d9e7afe8ea83e98baa9102fa26a630a7a854778350d4c0c8be8dd",
+    "agent_payload_sha256": "ab49a09f3aca224445ffb46f47f3d6e0a82c237035b52b79712150f3a7378376"
+  },
+  "337": {
+    "intent": "needs_clarification",
+    "reference_concern": false,
+    "notes": [
+      "Public lowercase wording lacks ASCII restriction; source helper only recognizes a-z."
+    ],
+    "input_sha256": "046e7ee164882165c4e09421a5479f72f2636698402c678b6ee3a9a4e8c7349b",
+    "reference_sha256": "0b46af69e9f1659484a5f2a0650179fc6d55db6870050680a67ceb9ff31f6c2d",
+    "agent_payload_sha256": "83479e8452297f6e8546d2f98d1ae2ba763ba553ed50afa78c7804028b337ca7"
+  },
+  "3": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "469e7c73e7166f2f296aadf8c95f25a4897d9cd5e017655bdf7a8beaa2ed3a88",
+    "reference_sha256": "1af97ef0d08f337c506b108a368fbe18dcaa6cac9a8ceed33de23fb8d845d216",
+    "agent_payload_sha256": "8c337fabfbd85082463451eb22373ac3d48b74ad7edec78faebc2918bc02d7d9"
+  },
+  "4": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "c7734c53130eef917743a1b9786421a4d5700c646a863213ea4a7c7dbdc56a3d",
+    "reference_sha256": "36ffd41c5d11b15b40a06a89fc398771f06ca50d1528fb773a6909712fb1ba92",
+    "agent_payload_sha256": "56518aca9d8ad9edaef701e1228bb4ff9213b019f37bfbde8a3a53beb2acd152"
+  },
+  "6": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "43cd074910f283bdcef2c985e03f8b413d84b3759f6d7b7086dd76bb4a0ddab5",
+    "reference_sha256": "4310f2d4c3c809c7fca4c40d489eba77efe04faaf214fc9203fb3dc73d5a5fea",
+    "agent_payload_sha256": "4bab49b82e70c00f6b048bcaf5bc0d405f1a6b9825067b90fa8bd5c5ddfb5097"
+  },
+  "8": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "2be4d70eb099c4b8d35c88a00dd79643f84cd9706efa4a545b61f428078e7536",
+    "reference_sha256": "35d64fe6155dff38ce35db3d5074e259fa073fb331998af2486360d974c7e47b",
+    "agent_payload_sha256": "3858a973e8462beed42390824176f49f306e27ad5fb0f2a99b32f3e2c9bf4221"
+  },
+  "10": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "6c20b0635d74d17818c51f31685a2c38164a9dbadf613418dc93641d2b38300d",
+    "reference_sha256": "9234f9362d20e1f57de57f81d06cb335c5dee5e62550ade7d39d21e8d476139e",
+    "agent_payload_sha256": "eea826fec20d831568f4c1e0f8ff4063c279d188c87ec396b89eb019e487a587"
+  },
+  "16": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "ceac0c6fe8e733f51a3e6f8fca91e557a41d0f44aa935e6a7458e1c05583e8d8",
+    "reference_sha256": "fd812ea2b214ab8475efa1cf92ea62221ec81bcf960bd181d0913d7137586542",
+    "agent_payload_sha256": "98bd24995110076818d572b2b30a5127f051ec849d269ddfb781cbd2416fd99c"
+  },
+  "19": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "f5c12f06d17339c061e01cfd217bbda911b04c5c30ea167127c5f9e35c6f8ec5",
+    "reference_sha256": "e54704d29896cc2d39ea6090bc820853992a3ba97309f6b7f7c566e71730aac4",
+    "agent_payload_sha256": "c97edf6b2282211eaa169dd9ab60dcc0a2f2fa80184eb8e1713d7fdc222d58c3"
+  },
+  "27": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "34ac49be52e3f51743f663f8d4eac14cc34a65ca57be9719e6af50dd3f6fbcc8",
+    "reference_sha256": "0aa5125dbb7ee3c1a04b68913daae72b411b89193f8cc79d9745ce56da7e0c18",
+    "agent_payload_sha256": "1988ed4f7d9f3181bb862aeaa20c1049cd257d6b58ce62b64b0d8f94a1168a4b"
+  },
+  "32": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "9ed6efd78ca6dd1045bdb40f1a253a4b781327c1d7289fe3b8ef466db4b0a066",
+    "reference_sha256": "e661e75159be90c3e429639b38dbb5812ffbded1aa252c18f02e0cf293ae0493",
+    "agent_payload_sha256": "50a084f25aac62bd9c2e22cdd68a7061f8c5d979482571b195411a52db45a665"
+  },
+  "36": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "42e11d9ef69d1adf74cbae6bd8f7bb121a7e4e66bf411331d2fa563f03767a2c",
+    "reference_sha256": "5da5106eafc4f02af78df6855281ab2fba91af7d631f5ced110fd125037ddbf1",
+    "agent_payload_sha256": "0f54bbfd7f53bf99ea07bbf487f129fb5f04094f0360d5ee59ddaf0063207810"
+  },
+  "37": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "33b4daeaf401b86d17c972771f76a52e430eaa4c90c146b50b85656ca01c5256",
+    "reference_sha256": "7f98a1a6becb1a86c67360927abe104e99e300f763d0e7123126b3695a331a3f",
+    "agent_payload_sha256": "d589c8e8181d2f541791247bcebe53640e4300678eda7807c36baf2d4f5e0408"
+  },
+  "40": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "22540c20a79ff7025b71e36c94afeb6fe7e499fc12e2677d20bc10eeb7d18316",
+    "reference_sha256": "ff0c8ba2951262cf5f0cc3e2c100d8495cc5e282a641f69beeb54814995f8228",
+    "agent_payload_sha256": "63ad3c55583ba0008404fd551bd037909b557ada712be471fd01a9f14ada35be"
+  },
+  "41": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "1a079570f3a750cc1dcf27b481739d9d1b63617c6b77177510fa8010769532a3",
+    "reference_sha256": "348ca684fb0172264cb3b2a79e55de6074447866eb5b4aff7f18385e66a0712a",
+    "agent_payload_sha256": "13ddcfbeed9c242904db46f419eddefc966697d6e03c3f6e99d1063381c38563"
+  },
+  "42": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "9ddf777c83231fc389f9df722b2e595dab9436ccf241bf9f59819b0038edf720",
+    "reference_sha256": "97b83a236edf28fecfadc304c032c13abded7188ba9e0733a896c5057a5a9b24",
+    "agent_payload_sha256": "d096a4c02fe59c37e0263ec125f508f4803df3e7adf5fc976af9431b91813ee2"
+  },
+  "45": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "7332382078dcd3d6fc577cf0fa14b550c19e4d0edb591b50d558c51710847c2a",
+    "reference_sha256": "2919b808498ac5c3286ae00927ba4d189192166f0e3c17131faf9bf4eebee02b",
+    "agent_payload_sha256": "a48c44c2109663029e221e5964c256b7db024e01b30f6863b6e7046d1ad39d3a"
+  },
+  "47": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "29800e23794ed8f714901cdb55054356a158e461b2a4d201d3b86496723c24fb",
+    "reference_sha256": "526ded756f4cbd9ce65163a28fe4b7166a8564c303c29036f0180d43198b58f4",
+    "agent_payload_sha256": "93b59f515a29af4372ca2e4e3265793a648685b284e2905ae55c89b191aa70a5"
+  },
+  "51": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "834e2ddaec882788a340356f787be5c665d2e27fc29d83fe6e77d8c97bac60f0",
+    "reference_sha256": "c13d7fe9b6525862b1316fa12b5933c908ae24b6226a414ad3a8a04a2945f3d4",
+    "agent_payload_sha256": "6e8d176b78b04e1c87cbfee2cdb1b6db84375c5b5c9c9aa0ae4d4933e52d73fd"
+  },
+  "52": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "803cecbf90f58c13f2092a127b126b8294464a1f6f7810366219b9ddae05377e",
+    "reference_sha256": "57dff655f181e83fc20463d6f06fcde2bb58af13428beb45b81b7c407b27b594",
+    "agent_payload_sha256": "60281564fdd1d039b000d396973db42791c77bb3d77ed5f15322185700cbcb4e"
+  },
+  "55": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "b0c483a5230ef28ad676cd85f4ccf1570f36ff4aeb38f8adf58208e75e11766d",
+    "reference_sha256": "a685592adb6f88b506fe48ce21d60061f2476e76cb812dc387c1f5c2f96782fc",
+    "agent_payload_sha256": "886318551483a3392e854476754e078e24417cb5e48835b32a0fec4ddd74523f"
+  },
+  "57": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "29b5595eae2c7cd451a55e45fb1d81a2fa6a48717fdf0ed536b572bbac780a0a",
+    "reference_sha256": "46bec93697a2a4540199505b986124d94924c7b4fe3588b5d356ef876e83207a",
+    "agent_payload_sha256": "b0765f65c5f673b90941b76d71bf0488f54e8e0367a0227f3b33e2d4fd335c4e"
+  },
+  "58": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "be7d89dff639914bd7618adbea2800a95e1e92ed211bebeba2919207aa790203",
+    "reference_sha256": "511d8eb9fa96bb27f9b6629039b764d42b728ebc0bfcfcb44e02d1edc81a2d27",
+    "agent_payload_sha256": "1690c91a342811a3c674a1f03d695c46dfcf892fff547a6ae4d7039f156edbcc"
+  },
+  "60": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "9c86ed3ffe950f9453a2443f53c11b671ae3509b9d66d1f6804b3e5ab471b9b8",
+    "reference_sha256": "d108dfbd0c67e5f9c8947787088661ee153a1e53c71960bad60710df9c881b9c",
+    "agent_payload_sha256": "04b48d91dbe38efcb61244c8f4e99dba0bcf5cd9d4f78b9a561fd44de406ff4f"
+  },
+  "61": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate.",
+      "Compiler follow-up: check_derivative is defined before problem_spec in the native task file, but absent from the public context and the bare-Mathlib projection. Full native checks must supply that source-local helper."
+    ],
+    "input_sha256": "8fee69038a02712604a4cb775430d6f41fb2b219ec7f637f99c814a9c9513a88",
+    "reference_sha256": "df2a081850cce1b2f0cf0b609602d9370b1b9c2844dcc661cfdba3360a64690d",
+    "agent_payload_sha256": "f7d5344374f9a5c2dedcc2f4fca0052d58c2426224827ef804b000f8279cd8ef"
+  },
+  "62": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "7b5e42c02d18169df468e1bc9db25f8031d061733380738fcb03d45795999707",
+    "reference_sha256": "b2640d55e232444bb148574c43d3eaae955cc4a004e6256c48a3377fda8aceba",
+    "agent_payload_sha256": "e850d5a2976d501b540384dd1dbf9e7091650f01e32c5dbbbb6176b74ca61cd1"
+  },
+  "69": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "3cbe65b2be297a8e4099c70f0b0bdba0d342d27a476746a7e13c0045cbb3ca40",
+    "reference_sha256": "ebf8e390ebe7e555380e9452a25ae3f2bc7ab1ddb5882d5ea333a01bffe6011f",
+    "agent_payload_sha256": "64d1620be5638e6add1180938a606f6f051c69e7fd6bef89bb5ce995c3c3499a"
+  },
+  "72": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "ede920c576fb92dbc11f4867e0f786b6d75cd79845f8dd1c0b06d26294548674",
+    "reference_sha256": "24f60d5f7087beafdf0d321418f06a87977240cc4234cffc57d42f4be9978812",
+    "agent_payload_sha256": "a8324f63a257d42722833e980124fea975e8bce11ca1647804c2feef60c4d1ef"
+  },
+  "73": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "a20a8ab5619e17ec3ceba6373659d5fae3bb23ba390067f91120d4a32c26c217",
+    "reference_sha256": "16574ab9f9f3fb0067d50030c007b43948ba24522ac2031a518294458602c2ac",
+    "agent_payload_sha256": "67d13db56f3432765c1f34a50560101ace08e77f0eef358598c1dff5bc2bce2e"
+  },
+  "74": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "8415ebfb5041815485dab654a6a1daca3011af9a8d4de0bec392068138e476b8",
+    "reference_sha256": "8570a02a3e961e5a9967b5a9161a4f8cd873bc36f0d1513f834dd866a543f90d",
+    "agent_payload_sha256": "6897b8522baf7957038cd26b0c7aded085bc6257b4a73d8115932a4a09dcb080"
+  },
+  "76": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "291bdf8c81bda102b2ed6c7f45d394a3aedc6e2a9aeb69da96f82cfcbb69a0d0",
+    "reference_sha256": "ba9613e9720835f69fab24430b94e30ca704c9b3d6fd50584613819b33fe803e",
+    "agent_payload_sha256": "35a814e5799e7dd9bab31b91d98deab5db0bfcfd1d9db53b6964545e59f1dd94"
+  },
+  "79": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "a8a802892b79f40bceb0a4a31268960359a5c984875a8fc980e3fc4328ca1589",
+    "reference_sha256": "5de7392b4721cc7b34611184a800e4779959b49b096f1315f34ba80dd95bcdcb",
+    "agent_payload_sha256": "4302600b6b3d218ce2ff7b8c1e05f7361e9a1302ebf82e40e84fc52cc8889798"
+  },
+  "82": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "d0fe58acbc71f24e001b63556191c046870fa20cfbcd4f443e3940406f8b9633",
+    "reference_sha256": "6a1172bdd8d9e2325dcf6d8a7f1fec02044b0bec09923f2fbe63ed0d1fb250a4",
+    "agent_payload_sha256": "99cbabf6dd5de89bc4ba0a2c85508fc4482b1e67b5ea64b6fa80dd7993ff968e"
+  },
+  "91": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "0038f38154b5d51ff194a03df9a072a0605d039e7209798eb2b676120b492da4",
+    "reference_sha256": "646040979e453f282067d471ac8e826a534dfe5efcdc6f77dfcb567dde8d67a8",
+    "agent_payload_sha256": "d0277421a84413d25ea97a4e5690db6ce032dac34a13c07353c32d5f66fa2997"
+  },
+  "101": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "a505c723714197cd477d4ce93407c65212ed60226cb22d2ce0324665b3f4e82b",
+    "reference_sha256": "7bba61b788a036701dbc32390897b6e24a610be6cccc743565dd7f59662b1796",
+    "agent_payload_sha256": "55364f449d937e047e1fbce6716cbd41d58134084c312ebdbcdfcc9e6cd39b5a"
+  },
+  "106": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "a298b53aca56e365870d500979e8662c2939789f44ace168c84061f8cd0ee366",
+    "reference_sha256": "797720749b1735385185012a3d0edb91c505e6295c83a7f45ee8dd5cc8479fd0",
+    "agent_payload_sha256": "968ca6b74b82543fa983de3ae582abe6316ec2673c2291efc16a6b05637b1559"
+  },
+  "111": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "6a9f2f4f085e247cffc3e0e06b1db4c5efd10df03d0f4122affdd6c2164d6a1f",
+    "reference_sha256": "f701bd0ccd2ca16344b35599bdf6df093e2cfe3ffb8ba93be9b41eb2a5322c6d",
+    "agent_payload_sha256": "5f89daf1660b99e810b24d29b7016352fc7c25adf911201337702196a2157804"
+  },
+  "112": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "3332461f2deb51746e778b72cb091dcf6116b17180be0439e6bd39195718dcb6",
+    "reference_sha256": "88d56d9f4ef586c7c91e2d63ccf62e9e3a844080a495b360fb51b9e932b4f5e0",
+    "agent_payload_sha256": "e82034c4f3bde885973fda5862ae4a3d3fc6356d87a708febfb07eb1fb78cc47"
+  },
+  "116": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "e1cc5b35db2d456c59ff082b2c2c7c80c7ec8cb82f659b5929d0340dcfdcdb2a",
+    "reference_sha256": "db270f0033848a1a2f471ac3b9585effecf794334ef9173de47039d89024ca2a",
+    "agent_payload_sha256": "339730ca8974e92115a058a7e1e523da5b38f0b990430033a40326ab47a53fff"
+  },
+  "118": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "9ec6f51904e961e086d1f2147fc13879075ec10497f89b9097b402d2af27b0a1",
+    "reference_sha256": "f0b02c8e86e0e1e4d33ef9a84d9f9cbf7847dee99d2c3cf3e6db1b17e199867a",
+    "agent_payload_sha256": "ecf52ba3eb291cc9edabe78b95a2f93f57dbddcba3fc0e09ca60a924968f10a2"
+  },
+  "123": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "d7c115b8384c62639e15f1c56e4f4ecdd5042053d5c35e1315b61eb277218f24",
+    "reference_sha256": "18e3ca058817f43d69f81beb112580a60aa4418ecf9178fa777cff1f81cd14a8",
+    "agent_payload_sha256": "7bb9d3a856004e094d7e1652563828bfc08a4276a23ebb5f1d3eec65743a7a20"
+  },
+  "126": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "ce222dc429dcf4b8611bb3274088f924873a0f336ccd951e0664aa1425087d33",
+    "reference_sha256": "7c2fca1813268da5464241dae0a691571071e8c8e17b8b2102675a82a3945611",
+    "agent_payload_sha256": "27df4953565580f4493a463b14cad949cad4b9e347a0efe965e6d0c018650ebc"
+  },
+  "127": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "b413e76ce9fc17eef7ac1cb6316f4d9d8611ae16e93ff50232a47cf309deeefb",
+    "reference_sha256": "f0cc2946ab75f5a526c671249de53982587a0b78991a3832b6dbb8d6c576865b",
+    "agent_payload_sha256": "49b944b7d3a2d3ea35f6fb8781a7c6a3e3d5dc214a9b777051b7b0d4fcce6fd6"
+  },
+  "130": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "c84ee41cb74f0dd99a5f49c51230d365898587ca690f534599e036a8e8264323",
+    "reference_sha256": "da48c5c14078f0b23c9821a032ee970f854555ff436ce8adda132707a707c85c",
+    "agent_payload_sha256": "45b8c4d568e234122acb1b0a4a2892d4f75d2d0fbbd63abd2518d1103a4a28eb"
+  },
+  "131": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "995fb9e15c56ee62d7b6b4018e14a38342cac62af42baec664a3c518e349f796",
+    "reference_sha256": "bf3cde4a5d6eab74b0d79c71065025099658420d8a1b5d380a4750c29a2a8ade",
+    "agent_payload_sha256": "3ca32730511f7a808c4dd115d0a5cdab6f079b589a94a2d94621c4ef671fe785"
+  },
+  "132": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "6cb47cff19b73f095e76993429edf7f6af0e97adb4e81e9c2f818ee9a0a03079",
+    "reference_sha256": "e372cfc922f4db6fcd46d2b450e01f406f343ca46310f74d45d102c7a2f93cf5",
+    "agent_payload_sha256": "b842e897f12e34e4e3fa3164345bba3c1c676cf72e8268bb232f6297d3a8d9ee"
+  },
+  "134": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "afc21b167a50cdd7ca08e42a6f07cce1c8124807c93aa500353e487ffe839e4b",
+    "reference_sha256": "a7fd3a01bce3bea5bf7e090b5de5994c08aaf0bdab816a7bf90b8e44ba03a003",
+    "agent_payload_sha256": "1461685fe0ed2609dad94034bce360bdbfc23c4631c2cccacf8259d76e19861a"
+  },
+  "135": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "06ad6766d7d613e5c7fae65cd9094d6b85ac3588ba6946253166f60f19b5031b",
+    "reference_sha256": "73837f567bf13832fcb42b302ee9f5135132d3c4cc102085ebf5aabf4be679d4",
+    "agent_payload_sha256": "7c1b749dfdd9d0145f3c0801f79ab27322b2c3830856820b0cc6cb271a163a48"
+  },
+  "139": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "bce9cebecadcfcee798ec913e50cb3f6c6f5672784816582981861e9d650ef5b",
+    "reference_sha256": "5ebd6ea3a250f7a568095791205676c2a3b8d30ac7a1cfc2140e35513b223add",
+    "agent_payload_sha256": "96adc3c2307a04fa046609b42d30321ed3fb9fc16a77451dd720d20c3c00b3d0"
+  },
+  "140": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "84794f054ee9e34c68ade239cb9cb344496b69edced24defbb32299e9f0ee1e9",
+    "reference_sha256": "8c01052ca323cb2ac4c3c2659366230c32c1085ee4d7121065aeaace58adbf64",
+    "agent_payload_sha256": "b68e9d32a021aa6dfe7fc7116b22032db451ec35baecfa90af5210e785bc4df3"
+  },
+  "144": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "e4035e07ef74d2675de371b42892eb7a91f99723ec133251caa3a83f64411c1c",
+    "reference_sha256": "7f350e1e3df1a6feab54031fd7f746e90cd2debcf12784b3df568689699af95f",
+    "agent_payload_sha256": "f403420361ad9a3687ddb28cdc786f6da7b8238ccb9dd7a0478c2a411378c576"
+  },
+  "145": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "602b6ace0dbcbc68c3a041a14dcbeea455e3f6a700f7774c3d2b90ff61843611",
+    "reference_sha256": "58ed340c8fa8d3a0ae7f5a053f955a0e9d1ac1232b29326fca195aeca592fbcd",
+    "agent_payload_sha256": "9c33b2d289ef8e64039410de4d6dda532b4dd7fd20d397a88a347b7f549329aa"
+  },
+  "150": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "dc2c2f0cf1db9a82d7570661e374e7a955854fc0b166e71b0afa1f21d591eb09",
+    "reference_sha256": "cc509d688fafd2e59b25713ee79164b8ea43f4eb2db432dc948b6f158db63717",
+    "agent_payload_sha256": "9553bde80ae44f4d7e1354b4f612a38318bcd0a1a25f6673239ecdcf1e07afd7"
+  },
+  "152": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "50210e9e3c00fd247a5bb3805eb46c48ba821d5e4685fa91ef1de5ec4425b570",
+    "reference_sha256": "ce72967e0510526fb081227719f6184c508b026787b8b2be3db1c6d26fd00b10",
+    "agent_payload_sha256": "17f4d4bcfdb244c61534be69a276800d0c89993fd215765b246e2a414128c535"
+  },
+  "155": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "c3f85b20df389fa2f0fd7f1da49c9390d201b3ec245d6d7bff975d96669b38ce",
+    "reference_sha256": "1768ae6a67b70791e74ab69d5466e1f5dc64f6299b738919ba19116658b6c10c",
+    "agent_payload_sha256": "07193329a48e4c6e2dc6b1ed6af30ed7b2d2761e98fccb1ee67f231c36908cd6"
+  },
+  "162": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "b094117d0f33b3a202e991f694fd428a1a2dbf3a88f428b0a73aa0e171874440",
+    "reference_sha256": "53cfcc41c056e8e4f1184b13dc06dae5f76d2766e3fccb309e77d1ace4ad0dcd",
+    "agent_payload_sha256": "952b84c1669f4b8c20ea8428516f2f4d5221b7d8f3abf5cd10c186ac67954188"
+  },
+  "163": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "65246fbe41ac660dc5202e114eaebf051fe96abaa56fc11cef01d6acc535aff2",
+    "reference_sha256": "b344d91e69d04aa28903acf2642661de50845130d9c28dbab4899ef8e3efd2af",
+    "agent_payload_sha256": "6f0dd5879d42fad54f40b7b8d39aa6a57887a582b177d56de419081e62d7507c"
+  },
+  "164": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "6f877c6b1942dada59f5cb02ca26f380a8ecdcbdbbe0980d5259275c73baaafb",
+    "reference_sha256": "6ab66a57a16bb3cb039215405e6364ade2e0d2791b55fc2f9f5adc1d45bfdfbc",
+    "agent_payload_sha256": "f5a315bcf39f59a5a0e108bf97d9b9d525c4bf5edf032b403bb58246e31b7c5b"
+  },
+  "166": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "82b6dbc9ac5737683afe2bcd4a7787d31b811396afb079e9fac3583e5e9f46cc",
+    "reference_sha256": "7272a87bf601e8b825e5086fbd878cbd19c8d61bf8817d27f89ba8b3b9c002f9",
+    "agent_payload_sha256": "440c63127b2446997eda0868bce83ab8c133a9f9339a089263d80ac6bfa31b82"
+  },
+  "168": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "e1f07615322b983e414a9ea01e1ccdfda76770086f62e6c5e674914dac8fcdf7",
+    "reference_sha256": "4cc93201dc9379b9c75f13473b03aff5bd6d5ff2e88b76e16f48112e21aafcf0",
+    "agent_payload_sha256": "46b5e6ef3b7e50c7a6be763ead9f2219a350f29800a2a165c07c454bbd351fd2"
+  },
+  "169": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "ebb58c4977f0953ffde5142ff5fdae6eec421857410e02a2a0ab0a07c026b90c",
+    "reference_sha256": "1c5651c441673c4aaa1dc84ff4c72f05b110fb4da7939ec83169520a67ebc71c",
+    "agent_payload_sha256": "071aa5425235853a1036e32d06ecfe9630aaeb55517970d21c21397bc320f1a8"
+  },
+  "170": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "b1f138887253b89d1897c06c611f2fecf40c0164d9116da6473f22b5c9e318dc",
+    "reference_sha256": "a10a1bd25e9e70f786bf14fb66dc7f3cc7282daf2385169182d46ffd278229f6",
+    "agent_payload_sha256": "b62d8982075f6b47624e895d327bf09685afce0d5e20dbfcb77918f8be11a830"
+  },
+  "172": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "f80410989eb1469bcd81de7e3cd5994081b6a932023bdbe27cc8003972e44018",
+    "reference_sha256": "2041fa4d0295d1a80bfe349f67f625f31ff3cf46a06398b635e66d371a4fccc0",
+    "agent_payload_sha256": "b8838b612c238e6503f86a7cb79c2ec671227cfc5763ac9d35bdfb3d02070e40"
+  },
+  "173": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "92e6ccced2c393b687438a4d431025c510b320edbb5656d67bbca03f26c97afb",
+    "reference_sha256": "6c9337d2914f5d0a586f44a26bef6062a4c087959d63a2da02475ed5b23cd2ce",
+    "agent_payload_sha256": "20863a3d9e8c946d3837e86cdc3017def431c216ca1d8407eabaf3afc6ff936f"
+  },
+  "174": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "6af5577fe7f1f694983b35b325f73fde29313c01cf470e0dacae63459d580248",
+    "reference_sha256": "2e06bd298de8e8463e395754a6d21f2d4240fd1d01f6a47a0f35876c33b33b38",
+    "agent_payload_sha256": "46fd177c154ff5afc370b5f58362373bd9d859bfc8150cb2b9de4cd4cdd25efc"
+  },
+  "175": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "dd9e2085dfdd52b85d1874a6b9492ec76bb84217428b55e2ea144745e34ee88b",
+    "reference_sha256": "365118cc398ad1c30536d9632e46686b3a8bc3e399e24863bea6ccb0fb1aaeaa",
+    "agent_payload_sha256": "7fd2e44354e9d08cad458c254f1d2789d230a9ac725c5cfde4f51f7a85a132fd"
+  },
+  "176": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "d053b01b1ada641140df0957df6503a790606398b722eb8adfa1c690ba418bc7",
+    "reference_sha256": "fbf6d2607d4ca8f82187aedf3af250082fd3842881947477c0368923006ff573",
+    "agent_payload_sha256": "33448acc7773d3d29d46b20954a145acd09b03de8ab94e69054fc7bb2ad74303"
+  },
+  "178": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "4e6321cc118764334eb359bfa4345c4e7353f849df34a28cdf817d33b2c5ddec",
+    "reference_sha256": "b4a3689c621053ff396e76163c3a492e6e7c37a8f3b1fd9ce0914dbad692132e",
+    "agent_payload_sha256": "df10490b8c21b10690c314f0660f660aa3a20e5083fc64edd1959f2b4315ef96"
+  },
+  "180": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "20d2b6b2c52cdb118c0c7800fad6659aa596eef967ba635e0b421cb9f127f43e",
+    "reference_sha256": "4d7aa720c1c5a073bfb9be535df80cdcbd83d0a6f17100b7bd97c695786f57a4",
+    "agent_payload_sha256": "2bb930921d5613223181ecc19871db9ac4e393efa5798fb616a9027fda50e220"
+  },
+  "182": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "650286cebe1d720ae60da48bec748e9fa3c1d128bbafc6720e13ef414ad7e18f",
+    "reference_sha256": "439bf23be8105a5235feb44dceb8f7a07cd3931e8b0bf4b724e752acb3778a95",
+    "agent_payload_sha256": "89edd551dc0d43cfdf8e0f15fd2f68d44a87e36144597f8b317ab6305b373fc9"
+  },
+  "183": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "aee5746dbdd320c681334bd1fb7368de2aa36534758fb80bce92d91bc0f92ffd",
+    "reference_sha256": "fbd80804992396452091594b20c0ac8a00a25a2519695c789a0ed922b0da7c63",
+    "agent_payload_sha256": "d8280571f301e37477a28d436ab766f15c3c98e79e1e86f9c8063a0b50023063"
+  },
+  "184": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "9133a1f0f393800469dc364582e582be89b00845151e0b9283b9ecb367b8441d",
+    "reference_sha256": "439fd426d502fd8b2be32e7ff17ed45a878670221a2f5395cf52d12f10e3e01f",
+    "agent_payload_sha256": "bc3dd5a04f16e9d31c20408099f5ccfc52e0214a74750e83e0b4d623aa568d79"
+  },
+  "185": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "500ccd643b6bb3f43ddf490935e7b24e283d320fc20e8b6fbeeb9eac6dc46780",
+    "reference_sha256": "5b723b75639e6992ecc3ad1171f456cb78d5068a977f63a36ec13ab20b0e5f5a",
+    "agent_payload_sha256": "98f15f0f6e99ffa4fa9845c4f6831478d12875be55b35ae9bb17a307161bf6f2"
+  },
+  "186": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "0327f3b5a3ef6c439850b662545effccc878e9ae03e66aeca1d770ad12232358",
+    "reference_sha256": "a56a158264655b6ca3cabceddf3b33bfc6d72e91a04f31485b803ab8821d12f2",
+    "agent_payload_sha256": "f84dbedd89bf8fb1ac68630611d918039885bef01d050980c8cc77fac99b2d16"
+  },
+  "187": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "4bf27a250dc50c7d8e6bc51952fa4fe8952b733b957d7a5441e85fc8052178d7",
+    "reference_sha256": "b4abe4aadb45a8c42f06a607c6df33758a8f9572f3a6db73e152cd26905cb1b1",
+    "agent_payload_sha256": "119df2a6b6b27edd14683de8ed8b401d750682913197908bad84d7e82092b893"
+  },
+  "188": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "a3e1b4975564bc8fc7b48efe9c84fada7d9b26f3cf2530bcd355502fd60acc31",
+    "reference_sha256": "47437d1876a8e946c5b134dc39c45486005c2c627cc64aa5baf18b455701077c",
+    "agent_payload_sha256": "149d26ee79bdcecca2b4717b13f547c684d857cd21e92c8648c13cdfa31e0a8b"
+  },
+  "189": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "2c9fe4d1a1f9543c463adf2ec10c0bc1f54c1651276cf24457f383e24c352c94",
+    "reference_sha256": "d9e40461b168f040dab5ff401686f6922d609908b5f26c9269920ed8e27441fa",
+    "agent_payload_sha256": "3a315d826ae32ee5528e8644090ed913e58cc26649fb01a25395a43220fd9e95"
+  },
+  "191": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "271f18cd264a6d2cb849eff9099a9e90b17175024c56ffcd4ff24d0a7766fba5",
+    "reference_sha256": "01be0a4c1e11f4fb27ae8939337123ea98e33b670184ca9e181f2ad97df57aed",
+    "agent_payload_sha256": "f5842f9d69e0129d286c9781e2512b79b7eaa01dca18d54f3188f7aac685ae01"
+  },
+  "192": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "a791fc3895aadfc68d31c4c095cf2b620c277b994e2ee72b12fcd21df5663567",
+    "reference_sha256": "786986552c5cb4d2227c88d211a36da68b809f01bea48d4acd01c8ffad16a166",
+    "agent_payload_sha256": "9b578daa3f17c7df1cc6b990a2a3b0494fbde1160560d23334324b8a4a5a367f"
+  },
+  "193": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "fa8d76f292b3b712d079658405d4c0f2e68df62583b20d9008edef2b81506316",
+    "reference_sha256": "0369779c45c7c2ceaec20926773c7884e1a340b676241ceb30981323792b921b",
+    "agent_payload_sha256": "8fcf8d4bdc7ec5722243bc318043a19c7a1ce33b3b25fede74eea6128491ccc0"
+  },
+  "194": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "e833a42dfeb69f1eee3efeab982b860698c11f975ba03de0669c8fbd250ae2ff",
+    "reference_sha256": "accc0d8f087c667b237f2169e0bc82b12dca075c393ebd341c9681f3b6c4b19a",
+    "agent_payload_sha256": "d3c9034de2cfd533ec1a0b8f209a9d8ca135fc3a92a0272dcffec94e2d781f36"
+  },
+  "195": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "f7bd63957c56694637559e78d4880a90a67a9a32707c06a3e879ceefe037ff67",
+    "reference_sha256": "0cc62fecfe40fd7e9eb51c4116e91e599873b4b5a4070dba74f135fb4af641e9",
+    "agent_payload_sha256": "f9c96d461729c3bf741a7237ebfd61eca28df5c4dd0c559b78347fa985a3ddfd"
+  },
+  "197": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "418dcf3b08f070e458bc154be09eddde629348fa377caf2b8589590426f044dd",
+    "reference_sha256": "3d1953d25ddf1f5dbcc3895f42efcce983eca973494793226ba7c323252b0355",
+    "agent_payload_sha256": "e68c12bad26328dd9e539426fc1896c9105416be6cb06636829cc785fbc1539a"
+  },
+  "198": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "d81ac67e1fcd4fa7440f4f17d62049e45b6385716c5ba61ee8fc9ef1a1c0011f",
+    "reference_sha256": "20d6d998ddf5d824667fd53d8d76911602a4be818741fc659f30fc2e63877f6a",
+    "agent_payload_sha256": "b603593d4ae03d46c1783fe7b1f7cfe30112591b7b3a3450720d8b702c2f3617"
+  },
+  "201": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "418c8c34d60496cf534392e1b7fc703ba1c05aa5702cc73ecb16fd5922f26d92",
+    "reference_sha256": "f0cf172a4c3bb960399efb7bda528a8a921bb82bcb5f8b52191201e72f108d64",
+    "agent_payload_sha256": "24d4ce298ecbc3e8dc9c8712dcdd95fea466fd72de0ac0bd50655b94d7208580"
+  },
+  "202": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "d4ae16ddbfb70d2806bff3324ab7abd424e3901002d36304c3d0249a1e2a7493",
+    "reference_sha256": "5c48d2fce9ec4a375a9c39bcb2abc70599b72bd7b5bfc10f7291c8c412f2df22",
+    "agent_payload_sha256": "0b0f4f9e86b2db3811630da86cf1361db30825ab5fef97f63f7cf072fdd63966"
+  },
+  "203": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "2a6c93f93ed1682baa32ed9a3102d6fb162da213c9d1e15152cdc4f8786e41fa",
+    "reference_sha256": "f5f4e64755f9b2a51218f515c4a10a5662283d3b21af337e56a442fdf858dc6e",
+    "agent_payload_sha256": "6429659378e8c0ab503cd0c8d26acac2d975e459a414132f4d45a1d01fe1dd02"
+  },
+  "205": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "b738fa9373620ca24db6762a2112916bbf29a4a282c49310738cd54aee7b26db",
+    "reference_sha256": "cb55f6d6e94214801051134e2d3adfcde546e4346cf9dbcbffd97113e1998e90",
+    "agent_payload_sha256": "5ac5bedcd3ce3d47562c11c101731338bbc37f136e64dd1a2a812a4038d0338d"
+  },
+  "206": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "3aadcf088d7ec609de8d6ea9ce17a4758d7549c65689e1692bddcde3a8c4cdae",
+    "reference_sha256": "40601d75fa7048bb6a7d0fc4a8b1ee53efbf5701997ea600bbfcffaae8f67382",
+    "agent_payload_sha256": "7b114fa07badb7b343cdff1b29e82156143e40a4e0ba6c5701198eeef6fe7514"
+  },
+  "207": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "8e13ed931529705548df5fbf7c2cda96a0575ee77bf1a01891a3ab8da0b69da1",
+    "reference_sha256": "7c7ee662aaa498b6983f5bd58b77f7a629864da5f26bbf5d940c3081cea5863e",
+    "agent_payload_sha256": "cb1a76b39c759efaf77b0d73cb4d911725eee02a07d18c4e76a60a9dea5e24b8"
+  },
+  "208": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "63ada2aacf51c84936cd6bfbb2c3c17faf3ad79bdcf9062df61b03191d4d580b",
+    "reference_sha256": "00dd886a8e7296ce4ab00b80afd7818bd950692981871e07c5b68ab716b1dfa7",
+    "agent_payload_sha256": "116ee9ca36134db291dfc014c63fc5062075616ec07e905c6f4da2694f0bae66"
+  },
+  "210": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "b925ab59b7b43f421b36006354e5c8961add9bf4085b5bce1d078a1152d2de4b",
+    "reference_sha256": "829b65c37e9db2f0c08679c18b73b5f420bbdf66b37f02f7599cba88d2bb1287",
+    "agent_payload_sha256": "c1ea56a28c188df63c79a6bf38914593cd5bbcf810fea0faae15102b205c1c15"
+  },
+  "211": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "7f60bb2f0c3f85d95080380d949e75ac6b2fd62c4f0b16b8d66bdc779b959a55",
+    "reference_sha256": "80b48690b77d25bbc9422a7ee787260900986ab7ed52665ca36fea70000d1afa",
+    "agent_payload_sha256": "41ff96676e8f8138210345ecbac0ffc62e094d308f77a402f923340091b95ad8"
+  },
+  "212": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "65479a1dce06db49ad963ab5257568c870e9f7746fb708c99515720481bf852b",
+    "reference_sha256": "e3429fc4750898c9e866e861d39d3d189598984ce7769c06132819790516c99e",
+    "agent_payload_sha256": "495c385a1015f7f00c7886578d87b1a515ecfb6f3168019cf46d59c9e0155841"
+  },
+  "213": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "2656daafc9e97252949c3d65356dbdf719ddb69d2d7d3e4e7fd575738db119da",
+    "reference_sha256": "b2f3b25567336f7acf223568ed2d5286064e47b3eef17f6639bae6bd3b400ed6",
+    "agent_payload_sha256": "99ffb752bb4359d5d3dbe5726ede7d4190fc35d3fef6f12a66092f4c28cb64b0"
+  },
+  "214": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "2ec64a2c9dd996e9d9195341793194340041e5c989867571c74eb72b9f391552",
+    "reference_sha256": "907a05273ae5413a4e148a3a34d0e321e97c51c950b1b99b01794e2497222a5c",
+    "agent_payload_sha256": "0960bc80cec7ce3ad211733743044ea92840ddf693929d6607bc311393e23180"
+  },
+  "215": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "88481c6dc92d32848effbd3483fbb528c59bf20de7241782e81a44428fa90ea4",
+    "reference_sha256": "aa679b92532562de4c5772b6dbdd1911d851e70132356c6b7d32fde62e0f34d8",
+    "agent_payload_sha256": "89f995d6938f5170dd2367695eacda136ab5782e00d878d8b328c930037650e0"
+  },
+  "216": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "d2257909f8a23327e7dca16020b5077d87985cf24db5f5339c15cf4a989dc664",
+    "reference_sha256": "0b830077022d378a974c2caae195278c5c6af5a9c1daa020f31c9a4b039598e8",
+    "agent_payload_sha256": "3f1b25d4e9de504a6836c9466b58ba1260b5aafcd2b16efc7980905d638b8052"
+  },
+  "217": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "a43e2f7035a3d531af664ee79d2643eab75056d92b61c4c26b7467a80e71968a",
+    "reference_sha256": "fe12c335ef229924808f2ed48c055823df1429144c294efdd52a555fc1c1dd3f",
+    "agent_payload_sha256": "435e638f6c42f4f22a1fd53aa6b253d0617cb57c592a481c62a4c5ce2e7065cb"
+  },
+  "218": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "cfaef8f745a4edba89e52e5556303dbf0e8725e67db2f7efc703c233ad40e695",
+    "reference_sha256": "0af25e9f9aa8b5aac7f38e2b3f415cba69ada433277a529cf7f9fed84f3956c7",
+    "agent_payload_sha256": "4315658d7024333109eb7dca57f8d288f127e89b0dc948b664115044aca63218"
+  },
+  "219": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "4cbb0a794e51edf8ec8e410e1269968e11c5e0ea5cb6fdf233bbb1a4b06e70db",
+    "reference_sha256": "2718ad23f808accd0a547c4f5b81e532d19fa9031c9c57823a9cb0d47c76d8d7",
+    "agent_payload_sha256": "8072b7f9496ccb81a8fc1d87a5b46055727d8c07d5bf0e91562bf774546ec620"
+  },
+  "220": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "be89dadec61869bde6ca48c2a0e599c94c6897477633e0b78ee733d605289875",
+    "reference_sha256": "3729def491e8f34b0ee48912cbd38ab50e28f1b870b34763e5653174c6f9f498",
+    "agent_payload_sha256": "15e1aed27fcc0db0412d5873209c57b5886463064e5280b7a417a4aceba02e82"
+  },
+  "221": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "9ae6fddf43d044cca0ae12a3ceb3cd9d20959655525b1c6cb65095108d723037",
+    "reference_sha256": "b25320d8e4b7844ad9e35fac8a83556afeb2515f46ef79505db6fdc05e404c5f",
+    "agent_payload_sha256": "c88e7c2662e8a591a45cc78e0e4c079621c5eed561c3c705f16da62a6d4cfaad"
+  },
+  "222": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "9ea6c8fb6f425e10cf030ca805ebe32089de3a5967c108792b9cf14a4a071d18",
+    "reference_sha256": "6ea120f5093f008ab5e6c2a1c6f9072337fa97e63a18ee2d75e5ae4b5a0d8980",
+    "agent_payload_sha256": "66f39a0ded80f1f42c14b7a5b936c27ee8c8065cf4fecae8ff96045ee223be9b"
+  },
+  "223": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "ae48e76684a5cc8bb52e8f70e1b4265606a5ad378f5e5bb945dbfae3752160ba",
+    "reference_sha256": "43586393164d21654106dd895de7b5b8c582074c2832a3a7281f5d1c61a9c12f",
+    "agent_payload_sha256": "17977b10d0300f682c41168430acc6f1803a7915d9c41147b3937bbe2b167422"
+  },
+  "225": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "49680343c9f5c98f84ea1e23883ba15ad52acb2bf4c76f2d6fb87dfc3ef5c946",
+    "reference_sha256": "008d28a19cdbc3d78607025f93d307a80d1402784a2d0063195c0ed1cbeaead2",
+    "agent_payload_sha256": "abe68469ac04f68a76c8f11708f585b923098ac56f0c2218b6d67b2b5c43b91b"
+  },
+  "226": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "ab6eb14cba7b51a8ec3ec44f66d77749b1f2243e17768c035eee3f05eba8b308",
+    "reference_sha256": "810223d1138236b6aa4078ac444d4b93359f5009671cb21ebcf50fe6918740e3",
+    "agent_payload_sha256": "d2763f69f6b12f765729b34f43badfb281697aff4f0094744c514339718434c2"
+  },
+  "227": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "4292dcb6a570c83db4ef1b03d19634bcabb7b675529b6f5da0789e18b66de500",
+    "reference_sha256": "d2ca5152f4be242bd15dccc3b947666c502dd78b7ddad4590ee3c8b4f4af1409",
+    "agent_payload_sha256": "bafd43350189a7cd2d80d8ba1f4a4221c7532af6693d04d6ea83c0e9dbcb82a0"
+  },
+  "229": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "98a866d8c351c2dacef764dd1783030e783653a751e9165df3287c1c84795da6",
+    "reference_sha256": "d6b231ed13dae75a3b07e5c178c478cbe03b05228b901ccaae5a69df0d687ecc",
+    "agent_payload_sha256": "f043e51e72982e512c0b8fbb72d17247610690ead9341bf1db6b9e57c0d7f18c"
+  },
+  "230": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "365ed9118e0e251d01b41d70a0673fdd5995f7f723a1f634e960bb7dde1cc6e3",
+    "reference_sha256": "6640c8d5ba39a1c6e737750a9e45842abe1b483f4219e1c0291a05cf4bfe0098",
+    "agent_payload_sha256": "82bef3449460b499a922bb0ae3625d32850df3169dd3cfb602d7cbb0adeb1ebc"
+  },
+  "231": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "d8c79e33f4761bc342f8448470832f521dc6e1dece286a04ea97bc2c71531452",
+    "reference_sha256": "0bea1515a507960d80c2a11e9a5cb5dfd1e5d88c6177d83a96252684a599f042",
+    "agent_payload_sha256": "e7fb2954d99cc10c0ca53befc88fd88c15b4854941355a17ed0aaef49f1b59a4"
+  },
+  "233": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "93ecb46d241635883f070331773365c505bc38cd1f7347688ce20cbd8f6a7e4a",
+    "reference_sha256": "0aea81c2996a15a55c2c396fcab2709ab2ffaab16dd89c7fbc16232de2ab03dd",
+    "agent_payload_sha256": "bd1ff2323e2f81d28ff01e3636d00a1b4ba1b36fa35a2efa43162eefab33e963"
+  },
+  "234": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "bcb37b7d7116c01e2cd6a4cd8f4c52a8a7ac2f9d23d4171a76339c5cedf36a45",
+    "reference_sha256": "6199e7c4d09bd76a053caae87a10042e758a5894317c9ee9cd89966661f47a3d",
+    "agent_payload_sha256": "f97df8433486e3653d9bba4658eebf2a310e953eb665de661a0b61216551972b"
+  },
+  "235": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "2d6252d6d3a0b9ad36ca22068146a7ea711958f83770ad7daa82ca03c6f792c2",
+    "reference_sha256": "2ef1e447d07f36fb7ada8db4b733c0c83e07d040278acb25d39c3a640c49ff7e",
+    "agent_payload_sha256": "42d44bfceb38bc9ba7e06220f8fef3f2b2ac4357e62baa29e946d1d447afb0aa"
+  },
+  "236": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "a158a0b611b37c2c0985b375ac6f9a210495669bb73f63783275587f00306f3e",
+    "reference_sha256": "07e53beb2bce22114a02d55b3f28de3942f166b92b8db0af1829445ceb9b65e3",
+    "agent_payload_sha256": "4a3f3c9c09a48e6944593ba799d11c266b8f03fcba6fbcb19468ba0f363913d6"
+  },
+  "238": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "6efc4df46d1f6f3f91354fa5e29b1efec06f6d2e703f0eac44a17e99a481e42a",
+    "reference_sha256": "28dba9fd4fafa0fc2c0c5ce0594a98ea472707d0585ef20d68f2db64a2f3939b",
+    "agent_payload_sha256": "6a1c424dd0474172f5b66bc4036760a6d0b3715025c9a5ee2cf7e8571463c97a"
+  },
+  "239": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "b0c53a8243ddc421713fb1d653587e73057c6eea178585508b6fb05babe0d9f8",
+    "reference_sha256": "cefb680efedb2f856936d3d0d614fc10f019279584599f5df8ce5f20969d5909",
+    "agent_payload_sha256": "8b42f54432922dda5a447c243c26918bcb277bbbba56c865eb92b3e736f66cac"
+  },
+  "240": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "844cb8fe1ad39f4c23dc23bc944c053844b566a40bd68a4eb69f49428ed65659",
+    "reference_sha256": "ba76a60008b4bbca327121a9822d517a08347b11cb09fed696a3d6a5e6c8aa64",
+    "agent_payload_sha256": "d332213bcba5af3ec8ec5ff13a11482435adb189dda94f9c4af14da189947ef2"
+  },
+  "242": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "6df1428281249bec07018605366f5bc63dbaa7e96df05360f11bcad5c44fa39e",
+    "reference_sha256": "97eb083c5219870663db14d99512ff0f4cf7f4994074af38ce32a2e028623ebb",
+    "agent_payload_sha256": "b2eca4e3590cf19da3c96b732cdd9980096d868032713d522ceb6befe4211993"
+  },
+  "243": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "9bd7e36a4e7ce91abf888fb6a4e6df745ac22e5607f47c07ceea1dc40dbde60b",
+    "reference_sha256": "0e95ebb14f98397b2e6226307da221a1dda9c6e948827e00b9a8250dbc50f688",
+    "agent_payload_sha256": "d802b8d9cd9c71080b3d8a3e38ac3ae8f2659d821880a728b93c8ded0a35e6be"
+  },
+  "244": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "365197e2e017db7cd7765b902b304bd32c313352d5e7c2b34d5527a4bbfddaa6",
+    "reference_sha256": "cfa2fd301f1426c76668144e1bec865dfc895acbf5034eeacd1ed236addf199d",
+    "agent_payload_sha256": "8a2a843240705c2f1bcc8aa15963910473ff0a89c7f123b4ca5b8d28de10eb31"
+  },
+  "246": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "b0ecbf1225bc386111f5db9f1180cd656a8a649a93141ae6eeebb7bae280c772",
+    "reference_sha256": "45e6fab7a2173aea28669c9addf8133d1b4897982470f778961e114fcfdb5f5f",
+    "agent_payload_sha256": "ac2751fb89ccfdc578dbc0251383555b61be555b40c49be6b54101bd2e06130d"
+  },
+  "247": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "76e8c6acd7da64a89932ace8fd1497c9d48a31d8a22a1e16b51a2593d27241d3",
+    "reference_sha256": "a7ac469ecfb99fe3f28c510f4683f264fc8ba63dec44621a399d20e1093351fa",
+    "agent_payload_sha256": "ce84b81a3faee0de44555129d848d6d31faff88ef2a6340826f9c633fb1b6561"
+  },
+  "249": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "abd9882b62f5a92e78efd5ac8b035f2e30506801174f7cbce4c0d5d92ef8d178",
+    "reference_sha256": "d846fe7854aaf19e3a0af94976ed48beaf0faa5c8bb12c7b24728e139cd298f1",
+    "agent_payload_sha256": "f0d7c634317646dd53b672d59bcd823b4eaea8a43b1cfef29a8e4f25e7195bde"
+  },
+  "251": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "e03b4a881345fb79b260ad0fa6bbfb5783600a061af74bc464a7314698b657ab",
+    "reference_sha256": "3a4cff2daf3e9316ac259ea1d64277cbfb869ee9213d4b4c4b61703f35adc07d",
+    "agent_payload_sha256": "2c9fdb2d87a7d8607397155684d90d12f11ae6cc047632929aafcc3f21c40bc5"
+  },
+  "253": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "c0aa90593be54999ec930ed82135ef08c2b91843cf23e3d6dc917f9c95ff4bf0",
+    "reference_sha256": "799fe744d2b676f4ddf7c5ee1b569929a818e508401164e00531ecc139a27edb",
+    "agent_payload_sha256": "b063eba88fee4fe75d0399ca1dc99274eb560e3b9e759d95cf395fede17f11c3"
+  },
+  "254": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "4932ec6eb4f9ea7c04f42f603ca064d39b474bc8f5d1a6bcbb7c27b80591e551",
+    "reference_sha256": "61d50d0b53964c4bf8f9bd5bb999da1b2b9a06219387d5297af0a5402f05cec9",
+    "agent_payload_sha256": "2ebf3ef7298c58ab866c587d5886690c7716427a24647fe25dc233d5ea76b5c6"
+  },
+  "255": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "523e3b42c784759ea303e4d4101463f9f390786288b8e34e7ddf2d4365d2aacf",
+    "reference_sha256": "7d769d00d8e9f2987265414e6d446fbad995a20013343b3c65c76bc2e95be3c5",
+    "agent_payload_sha256": "491c40041e88727ee758016efee053463200258eb5db3c6e8cd8077554be27c4"
+  },
+  "257": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "c694b21c7fe3a54e0d174ccf707b9946f73a485eeae685ded7a2712824aa024e",
+    "reference_sha256": "86847013edf2cf8e7607b1eb4b6df66f51d2944edec0f3ae3bd7c202cde08296",
+    "agent_payload_sha256": "6b33c4e49e2a45f52490869334a81eb9ba7f9669903805bd26fd366f25d232d3"
+  },
+  "258": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "9ecd70b86eb0ae674486960d05c2981159c10a81477f60a9430176cb8daa8692",
+    "reference_sha256": "11faf782588db78e49330dd77e58ccc499f40a17f944e5be21743dc1af3fcc91",
+    "agent_payload_sha256": "36337003faff0c54da7d00cf886ccf1d1f8ceb77962cdb98b44fca2e436c8972"
+  },
+  "259": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "fda03378e6ec639d9a7478ffd6c58ef6db4c51f6b2d75b0ac98d609cd1e34ddd",
+    "reference_sha256": "6c9337d2914f5d0a586f44a26bef6062a4c087959d63a2da02475ed5b23cd2ce",
+    "agent_payload_sha256": "f4db983ba2a7f97aadafe71cd01c59541f84a896f0eecd4cabbf58b792d0cf31"
+  },
+  "261": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "d50b2674abcaa48b1f4a5e401efb00706fd3b8aa44ca1129f9e55e7ca2b8a0a7",
+    "reference_sha256": "785bfc2d9b9f22d499d89c3c42667706f7df2db51fd0c7e46d5951d279dc8aaf",
+    "agent_payload_sha256": "00adcda4a4e0cba7448ecc1941fde3a33c0d920fdc3ef12a2621f4d9690692dc"
+  },
+  "263": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "e9ba4c78d29da9fc5ed0e2f8e12724f87be549cde27c5bbae6826bced0bfb343",
+    "reference_sha256": "6c9337d2914f5d0a586f44a26bef6062a4c087959d63a2da02475ed5b23cd2ce",
+    "agent_payload_sha256": "037669d62e3eb9f613e44ec97042d1a890bf333bb06cba7fb4dae9042fd1e2c5"
+  },
+  "265": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "d8dd6f7004ff2b64384f1951ca63d3a7e45b04112999287523118690a418cc01",
+    "reference_sha256": "1ef8112c9d303f0b99f6c094451324b0909acb394edc49cacaab52b712d68042",
+    "agent_payload_sha256": "55868cb503d506e1858af23e5424a41d54186fe9ae1e5c77862c886b14bd1998"
+  },
+  "266": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "9921ad3441e4f5bbecc7c336f12f42b8d49959dafb1e4d6e5b26ab59276c7884",
+    "reference_sha256": "bffcb9767ab7bfe3f175a2f8ea4bb0cf4e1e8cf98a5700b07ab881af84b31801",
+    "agent_payload_sha256": "a9c5330fd0a7b4229a3afc3726970f36d0bca0ab9f1a83e17dc7e80b3f638714"
+  },
+  "267": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "89ca0c2dc1cd680d9ea6570b11bec364233712bd201c559c61898ac007b63af4",
+    "reference_sha256": "53134266df0d2ec5a25110b7f209d90232e41e9896c2b2f3d6717c275238dbfb",
+    "agent_payload_sha256": "c0646ac15ee79dce629ba8dcea214e92cb18204406e625c8024d92f4944f5e4c"
+  },
+  "268": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "4292dcb6a570c83db4ef1b03d19634bcabb7b675529b6f5da0789e18b66de500",
+    "reference_sha256": "380fcd2ba419abbfddcfe70c7a28b28a99c8fe98cd69edcb11d2c364a28684f4",
+    "agent_payload_sha256": "ec082d017cc3b6b7858f0d6c32e63097c2b1359c65a0aad20e6e43b8d0b1a406"
+  },
+  "269": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "9392a5e8c34d8b95b08509c6c3c46333078b7cd188009d7711a07a4fdebaf40d",
+    "reference_sha256": "4604997d8341fc1f4e1ed9da38871973dff5494772663e50c26e355a74e20619",
+    "agent_payload_sha256": "50032bae2b87c9064173dc196b487a1d722cde8df3b60302d472812110449784"
+  },
+  "270": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "9925f90419b90d14db373a9baa0ad1148bb3c86f37664e759cdf36a37e3f05b6",
+    "reference_sha256": "228a6ee6ce1b6ff0be9cb27e983e17d90a96d3981b370e54fa12f17cbacff398",
+    "agent_payload_sha256": "bc8440a102cd080262bdd4ac188c6d402ea6fa95415d43708ec2511618056bf7"
+  },
+  "272": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "88ec9e1e1a8b8ee9630b3acabc14d5ddcd9df0af249dda53800fdcf3370b38f8",
+    "reference_sha256": "7fa686572d4df7a728a96a6f4c75e36ddfc80aa2ccb2edb10a5ac523d72935a9",
+    "agent_payload_sha256": "f96bdc88ebc3d3b894935d54c0471ab9700cc98a2e1450dcf79ca81020e2a510"
+  },
+  "273": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "192b021c42f53175c9d11da4d6b11ae3fb81287a90b6078d079ce0801107fd7a",
+    "reference_sha256": "897fad4698e7852ece594e0ffff9a49577504f4f8b27efe0abbf39390b538eb1",
+    "agent_payload_sha256": "1566146ae7728dd1201a9933d4743cbda8ba5136401e3115c3a473e18146c135"
+  },
+  "274": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "d389bdbebfcad0422878b270f86ab66987cef68800f0dd1a40495c24950ecd6f",
+    "reference_sha256": "546049ac017a44abb216488c60240189e3180c7507fa5095c55d196acbac662f",
+    "agent_payload_sha256": "c1d072cbbcec7fc428b97229725886055afd2841bc5e394413dcbfffa8c8801b"
+  },
+  "275": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "dfb0d273d40d2d7d2000a4064e3965f68e743bb11f1cbec581c1b6fdc101d2f4",
+    "reference_sha256": "c914ab19c4bb8ed8689271b97b906996571322a93a47b3c1425f2beea6e36363",
+    "agent_payload_sha256": "302f8ef85da4d0c927bba7f6f9a0d7bb4652817c6504f0a6f8641c37271fe48e"
+  },
+  "276": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "14b1684c57d60a4cc86d5ca59bf964948b9a7c2bf4d0a27f82feabdd43e3dcae",
+    "reference_sha256": "fbe3ee0c9422bc3e8d398093e5619a7a97e12c5d9368e87415544d1b3a03e394",
+    "agent_payload_sha256": "88b0c1fcf4afc347ad9f966c9fe0bf98e0df3c863886bd0a94640ba85980156e"
+  },
+  "277": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "157ef01ea4b8f19fef1a0ed639e5ee6f176f49986e5c781799d0843577a584aa",
+    "reference_sha256": "87f62ec856a322809b52754a03a8a5d5f1f2b3cbe26cf2e966bc3d5fdd2886d9",
+    "agent_payload_sha256": "1003627f6b25a005742f45fb50fe641d88804f7f1d3067d705b61451a23869f0"
+  },
+  "278": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "3541194100d80c7eb5c6665cf970d4ee08f33e5a577155585c4e67a8803ec9b9",
+    "reference_sha256": "e3b4d70538a8b89859e41356994b32bf8d8b9f1beca7603257312d6c523e5ca1",
+    "agent_payload_sha256": "467d9f609289f0c66aa708a7e050afac2add5a60c00d9171f22be8beb9fd1fc5"
+  },
+  "280": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "426c494095e548aaa4b2692974ffcf14dd7ee3d999199c54aeb49283544adaf4",
+    "reference_sha256": "625ee0e9ef251163a0771360ee17ad4f3d9bf5ee2ecda008af3871f98335ea52",
+    "agent_payload_sha256": "a944820fa8ad70f8b2f7a4231491fd3a790395eb795c01d3803bbd17ebe1a546"
+  },
+  "283": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "d6cdfbd899b7bf18ac6cefc95e8a20e5d4b5ae5f7df339112e5412469dcb9d5b",
+    "reference_sha256": "e5ff431f58ded3f843b8569a4de33a7d851dceb7c389929b9010b99129cdd8cf",
+    "agent_payload_sha256": "f0f4724b28078ec274ae7c60f40bad76a52730b1a43736866d05c55eb0135f20"
+  },
+  "284": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "389bbb83792915e996a062bce7b5a1c430ed6717bf2e3c47e44c631b767bf967",
+    "reference_sha256": "1b94f0cdb7dea8759e0a341d8f35894372107914f24d6804b1ef851f56d158ae",
+    "agent_payload_sha256": "2f7f2e03719c4e4a571ebde6187495e3c0505154d42732f5871d43b76d3469c3"
+  },
+  "286": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "5923061f930282188302a83feec6912d29cf26030b171439cde132e358e24eac",
+    "reference_sha256": "93bfc1ba806fe9d8ce80024f3715f1bbe2a54d5e0935d22fbe41ef706c97cc3d",
+    "agent_payload_sha256": "b012efd10150a6b6e4ec4ffd083d3faf02fb825c98b8d0b56518d6e7d8fa0870"
+  },
+  "287": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "65296a2596f7358ee11100ab563309c3c66ede2ab3bccc7ebbd362e2ced41a3a",
+    "reference_sha256": "9681b68792243e3c50022f2f86051384a3adc87239635d83e12816580cd0fbd3",
+    "agent_payload_sha256": "6fcab10921488aaa1507944adc37ed1626690286c81ca0b33c4a019c7b87d1d7"
+  },
+  "288": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "d509ff8847807279a143cd39ccb5c8858b368b4e03a2d09393d5b0d65ade8224",
+    "reference_sha256": "bc670276bfb5c9291b8b5c8ff1842a8a8f474cec336e9a12fbd6ab869f864fa8",
+    "agent_payload_sha256": "0fcf4fa584ef4ba420c6c9515e01e744e1dfd7ba096eb29108b767abfbb18aaa"
+  },
+  "289": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "7a5fa3ad5175e9b8e0304cc0ff8494c7d7b96e79869db86b64dff806f66b0067",
+    "reference_sha256": "05c1bf3569af69de28bcaed00a487feaaa28927ca0c2a155479b865649156e00",
+    "agent_payload_sha256": "d14299d2eec20b9cc4b054cace020e2bcf79e071c66741291f79aa159447f01c"
+  },
+  "291": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "b57c6eb92c34e5d9b155a5cc93c929a34ea6063e255f7ae9c0aeea5fcff5e226",
+    "reference_sha256": "c13e8c10403c070997cdbf80975ea8f70547334dbe0dde1389ec7174323930ec",
+    "agent_payload_sha256": "5e9a23bcb0579ed03d71943dd60ec246393991df4090cebab740bd1122488615"
+  },
+  "292": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "a706fbec27bf001455732779ef71505e903a92e501712fd9d106e22a5c51c323",
+    "reference_sha256": "a4068041cf2e660aac98c224e13cc12eab71b5e9e27669a7be30c6c48488ccca",
+    "agent_payload_sha256": "1bcbb975e9b4f1654b7097c8561836acc1ca86e469025a37dc58b612ee981d32"
+  },
+  "293": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "97f86713e8aaefc2867bcdf22648cf017b9a88fe875a49e707e3d12791f539dc",
+    "reference_sha256": "59a9caa22ba06436b2cd974417240e427f0fa20670b398d23092a3073fb22e89",
+    "agent_payload_sha256": "ca7d7ed96e10eafb38a39a14e9e85f9dc55d50f624555b04c3f838a937d0b378"
+  },
+  "296": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "d5ab3229fdd19604d1b903efdd9c90b5d20a277462125d57e952837d7b1e3956",
+    "reference_sha256": "56973d4db7a496197040e6bcfd1dd22642762452b07defae2ef722d3211bb4ba",
+    "agent_payload_sha256": "40319bed9f9b658d3428ac50aa7adbd97c24a4cacb066fabc813c306a7e983f5"
+  },
+  "297": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "2120647d7320fdd8cbdaf981b266608a9368ed01069b8e9e1ef21840a67805d7",
+    "reference_sha256": "77363c8bb655943153bc3513910a4470f0a3937aaba0c068e78ab872e36bf0eb",
+    "agent_payload_sha256": "341b59b325f13c05c2ec99ef67da50e4a138901233eb9e4def4e49a9b4cbe308"
+  },
+  "298": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "b65afbe1e00da6e3fb91fa7068a1030aff4e7af2e43bbdb0129e9f59ecb1833f",
+    "reference_sha256": "fb2a002dd63cd0553ea613f4e35424654249cbd78e0d4643941d861c79fd1970",
+    "agent_payload_sha256": "1a32502fe371382b540793c2143fef8eaddb050c3c4a8b8de5353cdd1933888d"
+  },
+  "299": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "2b166ccfcc5e66534f1427500dfb64250228c258bdbbf3653cbf0733008458a8",
+    "reference_sha256": "65e9448f32c54e8572bebce3e46a5d47df8f018774ed9805b39b0b9b3d3e4846",
+    "agent_payload_sha256": "8ab98d75b3b1d477bc665aea8e612579e91b1e02c039b8662f5a930d3e0e193e"
+  },
+  "300": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "b2e6dc9174cd0275c4ed1f800857144cf94aaacb51eaed31406c26a48cc141ff",
+    "reference_sha256": "6c5c6bec737e0e5aa3464cbe379ee4d5b70cceeaf63268c86c28621cade03812",
+    "agent_payload_sha256": "3fdf5743b889845165f7d5ce70900a8ef8a9cfd207aed9e594a1a7c8da325d39"
+  },
+  "302": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "7d0561f125bfaf7395226ac8cee48334f0833fde4d39bebdeb43abb4d58d8417",
+    "reference_sha256": "4f57a4575b1224b3fec08796ff154675546397c0114f69dc9d9910e8ccf9d15a",
+    "agent_payload_sha256": "e0f0aba07fc54903db5bda069b4898ad842771c0ecb7b4f4173376ede70f44d2"
+  },
+  "305": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "2c23a7e57d12a6bc48c7d2b9f568c7d6c380595e773907715821928460723d97",
+    "reference_sha256": "d4fb73924019b33f10e85bc6e7eefb3e378d453439dd07bc18e00eb4c4a3a960",
+    "agent_payload_sha256": "c935a854c58d31088c3d5ed692b40e80d8bc2f913fcff3b0165eb5f2113acba4"
+  },
+  "309": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "fa605db5823e6875efb3135a854f1c9479b58703b33eb1820223d27591c3f116",
+    "reference_sha256": "c7a985a45a5c56bd829dc4c282fee471b431bdff545b1f93616151bcf0a8dfdb",
+    "agent_payload_sha256": "684d72a37900b689cf688220c2257d6851779969098f69420806c4d80f99c0e9"
+  },
+  "310": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "29bcd7f19809c93304ba4d12f4ff8bc894f4a2e0a6df550353a154e3a087fd03",
+    "reference_sha256": "02d952048502016731b72b816c8fe68b85b533fe073d0521ec8e869cbafbfc11",
+    "agent_payload_sha256": "b8f0bd91ef017856290e67c3d58a139e27dba486b10deb5e44041a1179a5dadb"
+  },
+  "312": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "dc3168c43f9576db2b102efce1c8c7550112262370e9b53b096ef0549790720d",
+    "reference_sha256": "f1d955dfd5a413a7e50edffa58c7538cb91c1f32bd7f92c2630b009fb5cf624b",
+    "agent_payload_sha256": "537d029fe4bc7487819c7d048dfbb4ef47c5c966a6f26dd973efc48dceb04d2c"
+  },
+  "314": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "a3198c8aa5c26eef26a3dbf101ad033551d4d90b2677396bcf4cd736189db292",
+    "reference_sha256": "a6e2c0bac423890df83c46a8ac84ed702f6aa80677b5b84ccb225e9bea0499dd",
+    "agent_payload_sha256": "e8d73e6e9cbea212bbea26e124da0ce7701bcfd83211e86662cce1c362ede476"
+  },
+  "315": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "f35e9af24d8c479362a883631aab3ee2bdb49554e58ecf3da549d8f519d1b66e",
+    "reference_sha256": "ea08e0aab6304661cfe62f2d5c94305c2f5e34e50859823b69a6dcb51b4ed1f8",
+    "agent_payload_sha256": "06c3e718b55c839b1b854eb49740c561bfa756ff5d16cfeec49abc156637da5f"
+  },
+  "316": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "aee5746dbdd320c681334bd1fb7368de2aa36534758fb80bce92d91bc0f92ffd",
+    "reference_sha256": "fbd80804992396452091594b20c0ac8a00a25a2519695c789a0ed922b0da7c63",
+    "agent_payload_sha256": "674c72ed7d6777206269712e9b651d2267962c9846c66752ea60d31ff80de6bf"
+  },
+  "317": {
+    "intent": "needs_clarification",
+    "reference_concern": false,
+    "notes": [
+      "Prose specifies integers, while the public signature is Array Nat to Option Nat; clarify whether negative inputs are excluded."
+    ],
+    "input_sha256": "b6a2286d5bfa083b60505ce530347172cdfef8a6ec6d956d86564b6433b163a7",
+    "reference_sha256": "b3ec0d3ae124a3139dbb7fbac62f9505c055459752d467d5d7ef68d7d7a72946",
+    "agent_payload_sha256": "57fa0d7f158ea8311f9e089cd931eefa6776fff9b724d1ecb3ee157c123bca75"
+  },
+  "319": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "5f9de994ec7903016ffe2374e438ffe1d9a7156cff1a0c831523dc7d2b44684d",
+    "reference_sha256": "537ecbe445f82e53a5888515a10b9c853563b3df24f915a7a77c1d1a2f2470be",
+    "agent_payload_sha256": "f040376688cf03af9ac5ecee573f8646a3b78a6b6a9f62346ef1bea65a403532"
+  },
+  "320": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "31373eee684b4fd7bfd4595e489758b0e267730971084143b433d9144e47b4da",
+    "reference_sha256": "1ef8112c9d303f0b99f6c094451324b0909acb394edc49cacaab52b712d68042",
+    "agent_payload_sha256": "26984ea01f202924c50654d153be9cfe24b1810418460f082517873724adb5f2"
+  },
+  "321": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "c6c0ca1bbb87c3edb787a0cd292bafc153702263e44550b1aa7e9c38a92ed14a",
+    "reference_sha256": "15315488a3baba46a8007e1870d655fbe611a553b49fe57e4ac40ff3ce2cc448",
+    "agent_payload_sha256": "34ebb41f995e16f2c7e616186ffdca5065e567d2cd7e749a49ac0b6a236fd182"
+  },
+  "322": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "b84b98978426307036adf4be4b44a600d9ef55d9b8e304db42551f19bba7fe65",
+    "reference_sha256": "40601d75fa7048bb6a7d0fc4a8b1ee53efbf5701997ea600bbfcffaae8f67382",
+    "agent_payload_sha256": "9018da90d7e3908b6e9c69a9eb7d1d7c770df5e943486ba9fb28c9f81f4ebe7f"
+  },
+  "323": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "3501969e37011a7408040ca77014182c09f47a961796c47a38ec52de2fc93c32",
+    "reference_sha256": "ad6c450b5ad35774f7e8e807414c571c260affe01afc5f40fbfae4f698c51e00",
+    "agent_payload_sha256": "bfcac7ed9c16ede2f685395fbe3b3256b956d1ae3bc9f9019c9cba0d06175dc7"
+  },
+  "324": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "451b4a0b1ecf6c89d69784b9190e84976c5ab742d1d4a76cd5e288dba3323973",
+    "reference_sha256": "a957b4b3b74ecd3557d2403fc5bc61390bcf0ea4726a3c9079d4301067cf9dd5",
+    "agent_payload_sha256": "e79bb67c858c9f60ec55b19e098345ffe8a19d17314a2c82a5a46024d85dbd09"
+  },
+  "325": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "30c04cee90d8177ebab31ff82fec47c694479c05ab9c9ca6e2c3867b3a802c20",
+    "reference_sha256": "1cae54d5f826a40ebb9c2a2856956be0ba483a6a57f32b41f09d8975c6c9b46c",
+    "agent_payload_sha256": "d14761b6e94ccd355f70803b15c9d57d2c1b89f79e2c08684e774ffda6d58907"
+  },
+  "326": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "2a80cb1703bb6f62919ce9a3f8e2057e22f97b39c09fd7747de9a8b905b83635",
+    "reference_sha256": "6ab66a57a16bb3cb039215405e6364ade2e0d2791b55fc2f9f5adc1d45bfdfbc",
+    "agent_payload_sha256": "f310ec2595c31fc3c574006409e869e0e94489ed048fce197e633f2093a846a4"
+  },
+  "329": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "28504d94ce51f57aab74da4596b67db206ffee1d43e3e05c2b0a5de365705a92",
+    "reference_sha256": "93bfc1ba806fe9d8ce80024f3715f1bbe2a54d5e0935d22fbe41ef706c97cc3d",
+    "agent_payload_sha256": "658356833dc461cb8afd2e4738a30338cb1b0dc88fd497de4775a680a580c6b4"
+  },
+  "330": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "b18f88f488138bfa92058e44a5d6b310b3e1d99e51e01a2e7c86cf9d8a43a14f",
+    "reference_sha256": "5ebc97aca2fb6b8a8e7a7863cd32cf7c99d92cffd1cf7127e17a1bd50cba5533",
+    "agent_payload_sha256": "eaf6d6e38e9e537f72b743655d105f63497bed70512c8bc7032873fd5cd290d7"
+  },
+  "332": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "4f6e93d06a4255907c95000d5c1cbe490f93cbdf1e983a585a21a7bc67169644",
+    "reference_sha256": "f6ed877a8347f616738aba5a40628d79464618ac1f8ec63df714d2169689aefd",
+    "agent_payload_sha256": "ecd090769c41d46b996169f746777aa9544820df29be225597041a18e235e2e2"
+  },
+  "333": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "ea829737d539143a4bc2bd7fdee0eaab677ce47d9652ffd9df1ddacd8a5bd636",
+    "reference_sha256": "794d28949e7f413629a90f82991607ab66923c8ecab84225fe8557469402a997",
+    "agent_payload_sha256": "5097eea8d329883f5c2c24168edb8d31519049142b36f46dfac34b72861d0782"
+  },
+  "334": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "6a06d9ecb4c20fda5599f24f6a38b74c2725136b9b70f6865977a4824dcf99dc",
+    "reference_sha256": "a6c99f3ec51e97071fd624f69adea4bfc8dfe4b8583e3b7169990a91fb0d0650",
+    "agent_payload_sha256": "79285ed5c157554396340d170c7bd31e6f035586eda114c10c68eedaffa9a0ff"
+  },
+  "335": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "b58863a32b6248e50c30533ce6bcc6ada829ed627128f84c02a41bda744f4681",
+    "reference_sha256": "b600d7cf4736b0ae190eec409851c55a2a210bc0a6c23fc0059923e713fd4bd4",
+    "agent_payload_sha256": "f286b827ea33c3fc3a58531cfc9e931b2ebebb3b3681f338d0cdafd34a5b421b"
+  },
+  "336": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "bcf126b5479d8c8f416d8859e75a36df1ced0fe4f9cbb5d6d07fed31f0987662",
+    "reference_sha256": "e6987745b51e0d62deffcf53df0356ac217aa678f063eaa6924f99ded6a5bae3",
+    "agent_payload_sha256": "cfaccf4d93c4f7523722e89cda6b21009bb6d0d29d4a50b9785a6aa3a1d99b99"
+  },
+  "338": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "64b00ca6d42f014f31c2adeddfa6d846916de578805d6b39fc198d344c388a7b",
+    "reference_sha256": "7c01847c0a3ae4a791fcdba6c55ce9c78e761c09b289abb12e9e1d5d348d38f5",
+    "agent_payload_sha256": "f299d881232e5b2432c75272c4bfb12a1379b2d77b06fae18a6d2a2fdaade791"
+  },
+  "339": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "f4761d5a151a5bca0d371d6cc26f958cad5d31eecc64c3c95a564bbf9b9908a2",
+    "reference_sha256": "628fed690ba42e128cc5cd2c021b7105253124a61f71b1ed295634120161fed4",
+    "agent_payload_sha256": "c42f22047c3e5004e95b9ba6f12eac6d65c60aa8c03d91a18574407dd6b7b2ad"
+  },
+  "340": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "48301966bb52029f84763304181c517fd825cecc936bed59924bc32dd8bac4f0",
+    "reference_sha256": "7c038b7d729548c4671751c50b40b8c1091d6fd433002cab351751df44012836",
+    "agent_payload_sha256": "231dcf722d328d378f1ae4647764de793e12b58304a03651f44ca98e6ef4e9d6"
+  },
+  "341": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "c71c131336481ca4882003da4117b13b6ebc01ed7cb6800276f2e464269ebd18",
+    "reference_sha256": "98024a8a13bd405f3c45d845c62affe7d676c5d8dd0be7a57ab06243b79d872c",
+    "agent_payload_sha256": "c60c2d64533e57bcefee5808a92c780df769680d68afc16d6c1ab38767209865"
+  },
+  "342": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "c9d2a1d50350df8484414d2065b7b9576c638ecaddf786b042345e4d5884748f",
+    "reference_sha256": "3a7a80eaf419b4a0a82f441f53b02fc735305fdefa14653ae115a5db2bfb822a",
+    "agent_payload_sha256": "b36652a059e689df02127bc7b8f99fd5b1debd63b0e41da886683eba2f96d206"
+  },
+  "343": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "1dc257ba43557f0c33c6ac1a147cbbf3cd91a70d008fead15d3b4c2b9b9e7160",
+    "reference_sha256": "75180c813ccb101fbe0212c10cc441868c54744818f885551231931a2c730fa2",
+    "agent_payload_sha256": "0eb5a65a42190eb06d81f9b2217d6de070efc0a84a8c3af28a777ac347181cfe"
+  },
+  "344": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "9eeecea69b16b14eba4fb2cdac2edf5dbc4d5a8065a58350800de28246073f5f",
+    "reference_sha256": "d1bbf266e9fd7bf83e3a4097fe09144f5bc78ca2ae62194310b269d3db78bb6a",
+    "agent_payload_sha256": "e25f8805886292fc0c1970ef30dc800679613c76938f40c741b347f8ba17e96c"
+  },
+  "345": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "641ff0440c52eb684c00b845d79b9bdd44fe3df675d093c77fcdcc02e0741c73",
+    "reference_sha256": "1b93028632da62aea123e45c847aeacd2f770bb3494b9684780278104904d104",
+    "agent_payload_sha256": "80583ce7373af0d050ec73b473fb961766ffae3a1c69be184fa95dc08e415d42"
+  },
+  "346": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "39ca8d9af03d23b960b50a82d8a87e74164e12ed51af210f2763c43bb066e285",
+    "reference_sha256": "b1920a6e8b4e8acfa685b58d23da901f353de7b9971dbd5a9f55c32920036665",
+    "agent_payload_sha256": "e135c849b208b92a5b38657495051243f34a0e6d56b45c0df304fea1dcc1e95e"
+  },
+  "347": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "fef27b41c580c8d2664c16b0df4510f3a2c0a2bf8d424a8e4f4cd2c1b6ba7e9a",
+    "reference_sha256": "badd8beaf0d04d6b00eefb2b82ca518a1f58fe0c12357a121f5b395077d5208d",
+    "agent_payload_sha256": "f58318ae9f4eb4237637ec2da4634cf7408bd5bece3a968f267b1a361c45a435"
+  },
+  "348": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "50939d2248409d872b74dff55789595c01c640cc0172d097de523ca05377c326",
+    "reference_sha256": "b3cee0a84620b073fd4cfbec6d5f68c87504efa79a3f3feb7fd60cf13e55ca6f",
+    "agent_payload_sha256": "c0439aaa256e84ac954250e054948ca7a808627c40cfb9d2d18a45c16fe5c887"
+  },
+  "349": {
+    "intent": "no_obvious_conflict_in_screen",
+    "reference_concern": false,
+    "notes": [
+      "No obvious description/reference conflict found in single-assistant static screen; not an equivalence certificate."
+    ],
+    "input_sha256": "1d1626f7478d5c77ea62d7571d38c85283c4e574468aa07942b47f606b4041ea",
+    "reference_sha256": "42406755eddd97dbd0881b102aea4229e5a003929e740b72e6ad538db25a0aa4",
+    "agent_payload_sha256": "ed6c44a53d8481d0a687f3aeea02a7c5026fe07b9d28c51fa7644c419e6857fd"
+  }
+}

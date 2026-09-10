@@ -1,0 +1,16 @@
+
+
+@[reducible, simp]
+def replaceChars_precond (s : String) (oldChar : Char) (newChar : Char) : Prop :=
+  True
+
+
+
+@[reducible, simp]
+def replaceChars_postcond (s : String) (oldChar : Char) (newChar : Char) (result: String) (h_precond : replaceChars_precond (s) (oldChar) (newChar)) :=
+  let cs := s.toList
+  let cs' := result.toList
+  result.length = s.length ∧
+  (∀ i, i < cs.length →
+    (cs[i]! = oldChar → cs'[i]! = newChar) ∧
+    (cs[i]! ≠ oldChar → cs'[i]! = cs[i]!))

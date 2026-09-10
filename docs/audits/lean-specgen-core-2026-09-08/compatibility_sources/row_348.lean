@@ -1,0 +1,26 @@
+import Mathlib
+
+def generatedSpec (c : Char) : List Char :=
+  match c with
+  | '2' => ['a', 'b', 'c']
+  | '3' => ['d', 'e', 'f']
+  | '4' => ['g', 'h', 'i']
+  | '5' => ['j', 'k', 'l']
+  | '6' => ['m', 'n', 'o']
+  | '7' => ['p', 'q', 'r', 's']
+  | '8' => ['t', 'u', 'v']
+  | '9' => ['w', 'x', 'y', 'z']
+  | _ => []
+
+True
+
+if digits.isEmpty then
+    result = []
+  else if digits.toList.any (λ c => ¬(c ∈ ['2','3','4','5','6','7','8','9'])) then
+    result = []
+  else
+    let expected := digits.toList.map digitToLetters |>.foldl (λ acc ls => acc.flatMap (λ s => ls.map (λ c => s ++ String.singleton c)) ) [""]
+    result.length = expected.length ∧ result.all (λ s => s ∈ expected) ∧ expected.all (λ s => s ∈ result)
+
+def problem_spec (digits : String) (result : List String) : Prop :=
+  generatedSpec (fun (_ : String) => result) digits

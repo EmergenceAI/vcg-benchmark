@@ -1,0 +1,19 @@
+import Mathlib
+
+def problem_spec
+-- function signature
+(impl: String → String → Bool)
+-- inputs
+(a b: String) :=
+-- spec
+let spec (result: Bool) :=
+(b.length = 0 → result) ∧
+(0 < b.length →
+result ↔ ((b.length ≤ a.length) ∧
+  (∃ i : Nat, i < b.length ∧
+  let b_rotation := b.drop i ++ b.take i;
+  a.containsSubstr b_rotation)));
+-- program terminates
+∃ result, impl a b = result ∧
+-- return value satisfies spec
+spec result
