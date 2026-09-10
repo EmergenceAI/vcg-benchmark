@@ -5,6 +5,11 @@ agents. It supports Dafny and Lean 4 SpecGen, Lean 4 ProofGen, black-box
 subprocess agents, paper-grounded metrics, dataset audits, JSON/Markdown
 reports, and static HTML dashboards.
 
+The primary research target is the fidelity of generated specifications to
+natural-language intent. The [intent-gap evaluation contract](docs/INTENT_GAP_EVALUATION.md)
+maps current metrics to the evidence they provide and identifies the remaining
+requirements for assessing that fidelity.
+
 Language tools and research metric implementations are optional. Missing
 infrastructure is reported as an unavailable metric with a structured reason
 instead of aborting the whole run.
@@ -31,20 +36,24 @@ Lean SpecGen metric definitions and VERINA evaluator semantics are in
 
 ## Setup
 
-Python 3.13 or newer is required.
+Install Python 3.13+ and Git, clone this repository, then run:
 
 ```bash
-/opt/homebrew/bin/python3.13 -m venv .venv
-.venv/bin/python -m pip install -e .
-
-dafny --version
-lean --version
-lake --version
+python3.13 scripts/bootstrap_external_tools.py --dev --verify
 ```
 
-Lean checking prefers `~/lean-workspaces/mathlib-v4.20-global` or
-`~/lean-workspaces/mathlib-global`, then falls back to bare `lean --json`.
-Pass `--lean-workspace` to force a specific Lake workspace.
+On Windows use `py -3.13 scripts/bootstrap_external_tools.py --dev --verify`.
+This creates `.venv`, installs the tested Python dependency versions, clones
+pinned external tools, installs project-local Lean 4.20 through elan, downloads
+the matching Mathlib cache, and verifies isolated warm Lean checks. It does not
+make model API calls. Add `--with-leanaide` to build its separate Lean 4.22
+environment, or `--with-leanflow` to install that optional agent.
+
+The CLI discovers `.runtime/elan` and `.external-tools/mathlib-v4.20.0` automatically.
+Existing explicit runtime environment settings and `--lean-workspace` remain
+supported. See [fresh-machine setup](docs/SETUP.md) for prerequisites, partial
+setup commands, memory requirements, and verification, and
+[Git synchronization](docs/GIT_WORKFLOW.md) for Windows/server collaboration.
 
 ## CLI
 
@@ -123,7 +132,7 @@ resumable; refresh is scoped to the supplied `--out-dir`.
 For `scripts/run_lean_specgen_comparison.sh`, set
 `LEAN_REFRESH_GENERATION_CACHE=1` to refresh both agent generation caches.
 
-Run the bundled LeanAide-versus-prompted-Claude comparison with:
+Run the bundled LeanAide-versus-one-pass-model comparison with:
 
 ```bash
 scripts/run_lean_specgen_comparison.sh
@@ -204,10 +213,32 @@ is unavailable.
 
 ## Agent Protocol
 
-For each task, the harness writes one JSON object to agent stdin. Important
-fields are `task_id`, `backend`, `language`, `stage`, `input`, `reference`,
-`output`, and `metadata`. In task payloads, `output` is a compatibility alias
-for `reference`.
+The loader returns an `EvalTask` containing an `agent_task: AgentTask`, the
+reference answer, provenance, and private evaluation metadata. Evaluators use
+`EvalTask`; both sequential and batched runners pass only `AgentTask` to agents.
+`SubprocessAgent.run` rejects `EvalTask` rather than serializing private data.
+
+The `agent-task-v2` stdin payload contains `task_id`, `backend`, `language`,
+`stage`, `input`, `source_dataset`, `source_id`, `metadata`, and the optional
+runner-owned `generation_max_tokens` control. It never includes `reference`
+or the former `output` alias. Source identifiers are routing fields.
+
+Metadata is deny-by-default: VERINA receives only its typed signature (with
+nested parameter fields explicitly selected), CLEVER its function signature,
+and VeriCoding its output-kind hint. Unknown metadata, tests, rejected inputs,
+QA annotations, and evaluator workspace paths stay private. Public context
+already present in `input` is preserved. New sources or context fields require
+an explicit review and addition to `agent_metadata` in `tasks.py`.
+
+This is a breaking agent protocol change. Use `eval_task.agent_task.to_json()`
+for agent input, and `eval_task.to_json()` only for private evaluation records.
+The changed task fingerprints invalidate older checkpoints/generation caches;
+use a new run directory for experiments under this boundary. Existing results
+are not retroactively certified as leakage-free.
+
+This boundary controls harness-supplied data, not filesystem/network access.
+Upstream adapters still use their source repositories; isolating tool-using
+agents from local dataset answers requires a separate sandbox policy.
 
 Agents may print raw source text or JSON:
 
@@ -247,6 +278,33 @@ Every result includes `metric_details` with availability, failure reasons,
 diagnostics, raw adapter output, and assembled ProofGen source where relevant.
 
 ## Optional Integrations
+
+### Reproducible local setup
+
+External repositories and their immutable Git revisions are recorded in
+`external-tools.toml`. Recreate all checkouts under `.external-tools`, create
+the project-local `.venv`, install this project with its upstream SpecGen
+dependencies, and install the CLEVER packages with:
+
+```bash
+python scripts/bootstrap_external_tools.py
+```
+
+Use `--tools-only` to update only the pinned repositories or `--venv-only` to
+create/update only the Python environment. The external repositories, virtual
+environment, and evaluation caches are intentionally ignored by Git; the TOML
+manifest and bootstrap script are the tracked reproduction record.
+
+On Windows, run upstream VERINA commands in UTF-8 mode so its dataset loader
+does not use the legacy system code page:
+
+```powershell
+$env:PYTHONUTF8 = "1"
+```
+
+The bootstrap intentionally omits CLEVER's unused `matplotlib==3.9.0` reporting
+dependency and ITP's `editdistance` extension, which has no Python 3.13 Windows
+wheel. Those packages are not exercised by the SpecGen adapters.
 
 - LeanInteract BEq+: install or clone the official implementation and set
   `VCG_LEANINTERACT_REPO`; override with `--lean-beq-command` or
@@ -296,34 +354,74 @@ Multiple result paths compare agents in one view. The dashboard writes
 
 ## Baseline Agents
 
-- `scripts/claude_vertex_agent.py`: one-pass Dafny SpecGen through Claude on
-  Vertex AI.
+- `scripts/claude_vertex_agent.py`: one-pass Dafny SpecGen through the
+  configured model provider (the historical filename is retained).
 - `scripts/claude_vertex_lean_agent.py`: stage-aware Lean SpecGen and ProofGen
-  through Claude on Vertex AI.
+  through the configured model provider (the historical filename is retained).
 - `scripts/leanaide_agent.py`: benchmark protocol bridge for a LeanAide HTTP
   server, defaulting to `http://127.0.0.1:7654` and `translate_def`.
 - `scripts/leanaide_vertex_server.py`: local LeanAide server wrapper backed by
-  Claude on Vertex AI.
+  the configured model provider (the historical filename is retained).
 
-The Vertex scripts use `gcloud auth print-access-token`. Configure
-`ANTHROPIC_VERTEX_PROJECT_ID`, `VCG_CLAUDE_VERTEX_REGION`, and
-`ANTHROPIC_DEFAULT_SONNET_MODEL` as needed. `VCG_CLAUDE_VERTEX_REGION`
-defaults to `us-east5`; it deliberately overrides Claude Code's possible
-`ANTHROPIC_VERTEX_REGION=global`, which is not a valid regional Anthropic
-publisher `rawPredict` endpoint.
+### Model provider configuration
 
-### Upstream VERINA and CLEVER SpecGen
+OpenAI is the default model provider for all bundled generation agents. Keep
+the API key outside the repository and expose it through the standard
+`OPENAI_API_KEY` environment variable:
+
+```bash
+# Current shell only (recommended for ad-hoc runs)
+export OPENAI_API_KEY='your-api-key'
+
+# Optional overrides
+export OPENAI_MODEL='gpt-5.6'
+export OPENAI_REASONING_EFFORT='medium'
+```
+
+In PowerShell, set the current process environment without writing the secret
+to a repository file:
+
+```powershell
+$env:OPENAI_API_KEY = 'your-api-key'
+$env:OPENAI_MODEL = 'gpt-5.6'
+```
+
+For persistent local use, store the key in an OS credential manager or secret
+manager and inject it into the process. Do not commit it to `.env`, shell
+scripts, configuration files, or run metadata. `OPENAI_BASE_URL` may select a
+compatible gateway; it defaults to `https://api.openai.com/v1`.
+
+The retained Claude-on-Vertex configuration can still be selected explicitly:
+
+```bash
+export VCG_LLM_PROVIDER='claude_vertex'
+export ANTHROPIC_VERTEX_PROJECT_ID='your-project'
+export VCG_CLAUDE_VERTEX_REGION='us-east5'
+export ANTHROPIC_DEFAULT_SONNET_MODEL='claude-sonnet-4-6'
+```
+
+That legacy path uses `GOOGLE_OAUTH_ACCESS_TOKEN` or
+`gcloud auth print-access-token`. `VCG_LLM_PROVIDER` accepts `openai` (the
+default) or `claude_vertex`.
+
+### Upstream VERINA, CLEVER, and LeanFlow SpecGen
 
 Two source-restricted adapters execute benchmark-author code instead of local
 prompt rewrites:
 
 - `scripts/verina_vertex_specgen_agent.py` invokes VERINA's upstream DSPy
-  generator, standard demonstrations, cleaners, Lean renderer, and native
-  `vertex_ai` provider.
+  generator, standard demonstrations, cleaners, and Lean renderer. It uses the
+  configured provider, defaulting to OpenAI.
 - `scripts/clever_vertex_specgen_agent.py` invokes CLEVER's upstream
   `SpecGeneratorTool` and reads its published system and few-shot prompt files.
-  Only its Bedrock/OpenAI model transport is replaced by the Claude Vertex
+  Only its model transport is replaced by the configured OpenAI/Claude Vertex
   message bridge.
+- `scripts/leanflow_specgen_agent.py` preserves LeanFlow's upstream document
+  formalization workflow. It turns each task into a disposable project-local
+  TeX source, invokes `leanflow workflow formalize`, and returns every new or
+  changed Lean source through the same JSON subprocess interface. Unlike the
+  one-shot generators, this is a stateful agent workflow and is expected to be
+  substantially slower per item.
 
 Exact repositories, commits, and entry points are pinned in
 `upstream-specgen-lock.json`. Revision drift is rejected unless
@@ -336,11 +434,14 @@ git clone https://github.com/trishullab/clever.git .external-tools/clever
 git -C .external-tools/clever checkout 7d0e80f5b35383126148267c8bfbbd6fe8ff2309
 git clone https://github.com/trishullab/clever-prover.git .external-tools/clever-prover
 git -C .external-tools/clever-prover checkout 99593c2e983a233e51e6f1d3a29b8b5224050e4b
+git clone https://github.com/epfl-lara/LeanFlow.git .external-tools/LeanFlow
+git -C .external-tools/LeanFlow checkout d4eccaa6628c718030cd0d641a87c93a3b781157
 
 .venv/bin/pip install dspy==3.1.2 prefect==3.4.1 litellm loguru 'google-cloud-aiplatform>=1.92.0'
 .venv/bin/pip install -e .external-tools/clever --no-deps
 .venv/bin/pip install 'copra-theorem-prover>=1.4.0' 'itp-interface>=1.4.0' 'dataclasses-json==0.5.7'
 .venv/bin/pip install -e .external-tools/clever-prover --no-deps
+.venv/bin/pip install -e .external-tools/LeanFlow
 ```
 
 The final `--no-deps` avoids CLEVER's unrelated `matplotlib==3.9.0` reporting
@@ -358,12 +459,31 @@ pin, which lacks a Python 3.13 wheel; the SpecGen path does not use matplotlib.
   --out-dir .eval-runs/clever-upstream-vertex \
   --agent-name clever-upstream-vertex --agent-version 99593c2 \
   --agent .venv/bin/python scripts/clever_vertex_specgen_agent.py
+
+.venv/bin/vcg-bench run \
+  --backend lean --stage specgen --source-dataset sunblaze-ucb/verina \
+  --max-cases 1 --out-dir .eval-runs/leanflow-openai-smoke \
+  --agent-name leanflow-upstream --agent-version d4eccaa \
+  --agent .venv/bin/python scripts/leanflow_specgen_agent.py
 ```
 
-VERINA retains upstream defaults of 10,000 output tokens and temperature 1.0;
-CLEVER retains 5,000 and 0.75. Adapter-specific overrides are
-`VERINA_VERTEX_MAX_TOKENS`, `VERINA_VERTEX_TEMPERATURE`,
-`CLEVER_VERTEX_MAX_TOKENS`, and `CLEVER_VERTEX_TEMPERATURE`.
+LeanFlow is routed to the benchmark's OpenAI configuration by mapping
+`OPENAI_BASE_URL`, `OPENAI_API_KEY`, and `OPENAI_MODEL` to its `custom`
+OpenAI-compatible provider. `VCG_LEANFLOW_MODEL` overrides the model. Advanced
+users can select another native LeanFlow provider with
+`VCG_LEANFLOW_PROVIDER` and `VCG_LEANFLOW_MODEL`; that explicit route is not
+the benchmark's retained Claude-on-Vertex transport. The default disposable
+project is LeanFlow's upstream `DocFormalizationDemo`; set
+`VCG_LEANFLOW_TEMPLATE_PROJECT` to a prepared compatible project to reuse a
+local Lake cache. `LEANFLOW_AGENT_TIMEOUT_SEC` defaults to 1800 seconds.
+
+VERINA retains an output budget of 10,000 tokens and CLEVER retains 5,000.
+Their upstream temperatures are recorded but are not sent to current OpenAI
+reasoning models unless `OPENAI_SEND_TEMPERATURE=1`; Claude Vertex retains the
+original temperatures of 1.0 and 0.75. Adapter-specific overrides are
+`VERINA_MAX_OUTPUT_TOKENS`, `VERINA_TEMPERATURE`,
+`CLEVER_MAX_OUTPUT_TOKENS`, and `CLEVER_TEMPERATURE`. The former
+`*_VERTEX_*` names remain supported as fallbacks.
 
 To evaluate CLEVER's exact upstream prompt/tool/parser on VERINA, use the
 separately named cross-dataset adapter. It changes only the input signature

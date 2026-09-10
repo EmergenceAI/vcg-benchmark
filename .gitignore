@@ -6,3 +6,9 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 .external-tools/
+.runtime/
+.env
+.env.*
+!.env.example
+.credentials/
+*.key
