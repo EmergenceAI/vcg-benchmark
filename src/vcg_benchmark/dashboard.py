@@ -33,35 +33,131 @@ METRIC_DIRECTIONS.update(
 
 _KNOWN_AGENT_PRESENTATION = {
     "claude-vertex": (
-        "Claude",
-        "Single-pass prompted Claude baseline over Vertex AI. It has no retrieval or verifier-guided refinement; the harness retries only transient transport/provider failures.",
+        "Prompted",
+        [
+            "Single-pass prompted baseline through the configured model provider.",
+            "No retrieval, tool loop, or verifier-guided refinement.",
+            "Harness retries only transient transport/provider failures.",
+            "Uses benchmark normalization before metric evaluation.",
+        ],
     ),
     "leanaide": (
         "LeanAide",
-        "LeanAide translation pipeline using its translate_def endpoint, endpoint-specific normalization, and candidate selection. Its specialized Lean translation machinery can help syntax and signature fidelity, while extra pipeline constraints can narrow outputs.",
+        [
+            "Calls LeanAide's translate_def endpoint.",
+            "Applies endpoint-specific normalization and candidate recovery.",
+            "Uses specialized Lean translation machinery for syntax/signature fidelity.",
+            "Pipeline constraints can narrow generated outputs.",
+        ],
     ),
     "verina-upstream-vertex": (
         "VERINA",
-        "Upstream VERINA DSPy SpecGen with the benchmark authors' published demonstrations, structured pre/postcondition fields, cleaners, and Lean renderer. Few-shot task structure may improve behavioral alignment; generation remains verifier-independent.",
+        [
+            "Runs upstream VERINA DSPy SpecGen.",
+            "Uses published demonstrations and structured pre/postcondition fields.",
+            "Applies upstream cleaners plus a Lean renderer.",
+            "Few-shot generation is verifier-independent.",
+        ],
     ),
     "clever-upstream-on-verina": (
         "CLEVER",
-        "Upstream CLEVER SpecGeneratorTool with its published system and few-shot prompts, connected to VERINA through a signature adapter. Its specification-focused examples may improve logical structure, while cross-dataset adaptation can introduce mismatch.",
+        [
+            "Runs upstream CLEVER SpecGeneratorTool.",
+            "Uses published system and few-shot prompts.",
+            "Adapts outputs to VERINA signatures with a signature adapter.",
+            "Specification-focused examples; no verifier-guided repair loop.",
+        ],
+    ),
+    "clever-upstream-vertex": (
+        "CLEVER",
+        [
+            "Runs upstream CLEVER SpecGeneratorTool.",
+            "Uses published system and few-shot prompts.",
+            "Uses the benchmark task signature directly for CLEVER-source rows.",
+            "Specification-focused examples; no verifier-guided repair loop.",
+        ],
+    ),
+    "leanflow": (
+        "LeanFlow",
+        [
+            "Runs LeanFlow's document formalization workflow.",
+            "Builds source-linked formalization context before generation.",
+            "Uses LeanFlow parsing and output extraction.",
+            "Records metered provider usage when available.",
+        ],
+    ),
+    "prompted_baseline": (
+        "Prompted",
+        [
+            "Single-pass stage-aware Lean prompt.",
+            "No retrieval, tool loop, or verifier-guided refinement.",
+            "Harness retries only transient transport/provider failures.",
+            "Uses benchmark normalization before metric evaluation.",
+        ],
     ),
 }
 
+_KNOWN_AGENT_ALIASES = {
+    "clever": "clever-upstream-on-verina",
+    "clever-upstream": "clever-upstream-on-verina",
+    "prompted-model": "prompted_baseline",
+    "prompted-baseline": "prompted_baseline",
+    "verina": "verina-upstream-vertex",
+    "verina-upstream": "verina-upstream-vertex",
+}
 
-def _agent_presentation(name: str) -> tuple[str, str]:
+
+def _agent_presentation(name: str) -> tuple[str, list[str]]:
     """Return a compact plot label and evidence-safe architectural description."""
     normalized = name.strip().lower()
-    if normalized in _KNOWN_AGENT_PRESENTATION:
-        return _KNOWN_AGENT_PRESENTATION[normalized]
+    presentation_key = _KNOWN_AGENT_ALIASES.get(normalized, normalized)
+    if presentation_key in _KNOWN_AGENT_PRESENTATION:
+        return _KNOWN_AGENT_PRESENTATION[presentation_key]
     words = [word for word in name.replace("_", "-").split("-") if word]
     abbreviation = "".join(word[0].upper() for word in words[:5]) or "Agent"
     return (
         abbreviation,
-        "Benchmark agent. No architecture-specific description is registered in this dashboard build.",
+        [
+            "Benchmark agent registered from result metadata.",
+            "No architecture-specific description is registered in this dashboard build.",
+            "Uses benchmark normalization before metric evaluation.",
+        ],
     )
+
+
+def _model_display_name(model: str) -> str:
+    """Return a compact human label for the generation model."""
+    raw = model.strip()
+    if not raw:
+        return ""
+    normalized = raw.lower()
+    known = {
+        "gpt-5.6": "GPT-5.6",
+        "gpt-5.6-sol": "GPT-5.6 Sol",
+        "gpt-5.6-terra": "GPT-5.6 Terra",
+        "gpt-5.6-luna": "GPT-5.6 Luna",
+        "claude-fable": "Claude Fable",
+        "claude-sonnet-4-5": "Claude Sonnet 4.5",
+        "claude-sonnet-4-6": "Claude Sonnet 4.6",
+    }
+    if normalized in known:
+        return known[normalized]
+    if normalized.startswith("gpt-"):
+        return "GPT-" + raw[4:].replace("-", " ").title()
+    if normalized.startswith("claude-"):
+        return "Claude " + raw[7:].replace("-", " ").title()
+    return raw
+
+
+def _agent_display_name(name: str) -> str:
+    """Return a human-facing agent name without legacy transport tags."""
+    cleaned = (
+        name.strip()
+        .replace("_vertex", "")
+        .replace("-vertex", "")
+        .replace("_", " ")
+    )
+    return cleaned or name
 
 
 def _result_path(path: Path) -> Path:
@@ -260,12 +356,16 @@ def build_dashboard_payload(rows: list[dict[str, Any]]) -> dict[str, Any]:
         if suffix > 1:
             abbreviation = f"{abbreviation}{suffix}"
         runtime = agent_runtime[name]
+        model_label = _model_display_name(str(runtime["model"]))
         agents.append(
             {
                 "name": name,
+                "display_name": _agent_display_name(name),
                 "abbreviation": abbreviation,
-                "description": description,
+                "description": " ".join(description),
+                "description_bullets": description,
                 "model": runtime["model"],
+                "model_label": model_label,
                 "generation_retries": runtime["generation_retries"],
             }
         )
@@ -731,8 +831,8 @@ def _html_grid_template(payload: dict[str, Any], title: str) -> str:
     }}
     .agent-key-grid {{
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-      gap: 10px 16px;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 16px 24px;
     }}
     .agent-key-item {{
       display: grid;
@@ -749,12 +849,22 @@ def _html_grid_template(payload: dict[str, Any], title: str) -> str:
     .agent-key-title {{
       font-size: 12px;
       font-weight: 750;
+      line-height: 1.25;
     }}
-    .agent-key-description {{
+    .agent-key-title .model {{
+      color: var(--muted);
+      font-weight: 650;
+    }}
+    .agent-key-bullets {{
       color: var(--muted);
       font-size: 11px;
-      line-height: 1.4;
-      margin-top: 2px;
+      line-height: 1.35;
+      margin: 5px 0 0 0;
+      padding-left: 13px;
+    }}
+    .agent-key-bullets li {{
+      margin: 1px 0;
+      padding-left: 1px;
     }}
     .toolbar {{
       display: flex;
@@ -1037,15 +1147,19 @@ def _html_grid_template(payload: dict[str, Any], title: str) -> str:
     document.getElementById('group-count').textContent = payload.groups.length;
     document.getElementById('agent-key-grid').innerHTML = payload.agents.map(agent => {{
       const color = agentColor(agent.name);
-      const operational = [
-        agent.model ? `Model: ${{agent.model}}` : '',
+      const displayName = agent.display_name || agent.name;
+      const modelName = agent.model_label || agent.model || '';
+      const labelModel = modelName ? ` <span class="model">(${{escapeHtml(modelName)}})</span>` : '';
+      const bullets = [
+        modelName ? `Generation model: ${{modelName}}` : '',
+        ...(agent.description_bullets || [agent.description]).filter(Boolean),
         `Observed generation retries: ${{agent.generation_retries}}`,
-      ].filter(Boolean).join(' · ');
+      ].filter(Boolean);
       return `<div class="agent-key-item">
         <span class="agent-swatch" style="background:${{color.stroke}}"></span>
         <div>
-          <div class="agent-key-title">${{escapeHtml(agent.abbreviation)}} — ${{escapeHtml(agent.name)}}</div>
-          <div class="agent-key-description">${{escapeHtml(agent.description)}} ${{escapeHtml(operational)}}</div>
+          <div class="agent-key-title">${{escapeHtml(agent.abbreviation)}} — ${{escapeHtml(displayName)}}${{labelModel}}</div>
+          <ul class="agent-key-bullets">${{bullets.map(item => `<li>${{escapeHtml(item)}}</li>`).join('')}}</ul>
         </div>
       </div>`;
     }}).join('');

@@ -284,7 +284,7 @@ class CoreTests(unittest.TestCase):
             {
                 "backend": "dafny",
                 "source_dataset": "test",
-                "agent": {"name": "claude", "version": "v1"},
+                "agent": {"name": "clever", "version": "v1", "model": "gpt-5.6-sol"},
                 "metrics": {
                     "typecheck_ok": True,
                     "gted": 0.5,
@@ -294,7 +294,7 @@ class CoreTests(unittest.TestCase):
             {
                 "backend": "dafny",
                 "source_dataset": "test",
-                "agent": {"name": "claude", "version": "v1"},
+                "agent": {"name": "clever", "version": "v1", "model": "gpt-5.6-sol"},
                 "metrics": {
                     "typecheck_ok": False,
                     "gted": 1.0,
@@ -312,9 +312,11 @@ class CoreTests(unittest.TestCase):
             payload["table_rows"][0]["metrics"]["signal_coverage_cell"],
             {"TS": 1, "SO": 1},
         )
-        self.assertEqual(payload["metrics"][0]["series"][0]["agent"], "claude")
-        self.assertEqual(payload["agents"][0]["name"], "claude")
-        self.assertEqual(payload["agents"][0]["abbreviation"], "C")
+        self.assertEqual(payload["metrics"][0]["series"][0]["agent"], "clever")
+        self.assertEqual(payload["agents"][0]["name"], "clever")
+        self.assertEqual(payload["agents"][0]["abbreviation"], "CLEVER")
+        self.assertEqual(payload["agents"][0]["model_label"], "GPT-5.6 Sol")
+        self.assertIn("SpecGeneratorTool", payload["agents"][0]["description"])
         self.assertTrue(payload["agents"][0]["description"])
         metric_types = {metric["name"]: metric["type"] for metric in payload["metrics"]}
         metric_directions = {metric["name"]: metric["direction"] for metric in payload["metrics"]}
