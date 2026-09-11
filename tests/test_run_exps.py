@@ -11,10 +11,13 @@ import run_exps
 class ExperimentTests(unittest.TestCase):
     def test_selection_and_cross_dataset_adapter(self):
         pairs, skipped = run_exps.plan_pairs(list(run_exps.AGENTS), list(run_exps.SOURCES))
-        self.assertEqual(len(pairs), 7)
+        self.assertEqual(len(pairs), 9)
         self.assertEqual(len(skipped), 1)
         cross = next(p for p in pairs if p['agent'] == 'clever' and p['source'] == 'verina')
         self.assertEqual(cross['script'], 'clever_vertex_verina_specgen_agent.py')
+        leanflow = [p for p in pairs if p['agent'] == 'leanflow']
+        self.assertEqual({p['source'] for p in leanflow}, {'verina', 'clever'})
+        self.assertTrue(all(p['script'] == 'leanflow_specgen_agent.py' for p in leanflow))
 
     def test_unknown_names_fail(self):
         with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):

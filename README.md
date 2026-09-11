@@ -555,6 +555,10 @@ Resuming reuses successful generations without repeating API calls.
 
 ### Selected experiment runs
 
+LeanFlow is available as `--agents leanflow` on both sources after installing
+the optional LeanFlow dependencies (`--with-leanflow` during setup). For a small
+standalone trial: `python run_exps.py --agents leanflow --sources verina --sample-cases 1 --generation-workers 1`.
+
 Activate the project virtual environment (with upstream agent dependencies and
 Lean tools installed), configure the provider credentials, then run:
 

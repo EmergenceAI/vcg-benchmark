@@ -15,6 +15,7 @@ sys.path.insert(0, str(ROOT / "src"))
 
 SOURCES = {"verina": "sunblaze-ucb/verina", "clever": "amitayusht/clever"}
 AGENTS = {
+    "leanflow": "leanflow_specgen_agent.py",
     "leanaide": "leanaide_agent.py",
     "verina": "verina_vertex_specgen_agent.py",
     "clever": "clever_vertex_specgen_agent.py",
