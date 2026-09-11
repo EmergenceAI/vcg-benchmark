@@ -21,6 +21,8 @@ from typing import Any
 
 import yaml
 
+from leanflow_usage import summarize_usage
+
 from llm_provider import model_name, openai_api_key, openai_config, provider_name
 from upstream_agent_common import emit_error, env, require_upstream_repo, require_revision
 
@@ -193,9 +195,11 @@ def run(task: dict[str, Any]) -> dict[str, Any]:
         )
         child_env["LEANFLOW_HOME"] = str(project / ".leanflow-home")
         child_env.setdefault("LEANFLOW_NATIVE_PARALLEL_AGENTS", "1")
+        usage_path = project / "benchmark-usage.jsonl"
+        child_env["VCG_LEANFLOW_USAGE_PATH"] = str(usage_path)
         command = [
             sys.executable,
-            "-m",
+            str(Path(__file__).with_name("leanflow_metered.py")),
             "leanflow_cli.main",
             "workflow",
             "--provider",
@@ -208,26 +212,34 @@ def run(task: dict[str, Any]) -> dict[str, Any]:
             "--prompt",
             formalization_prompt(),
         ]
-        completed = subprocess.run(
-            command,
-            cwd=project,
-            env=child_env,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            capture_output=True,
-            timeout=timeout,
-            check=False,
-        )
+        try:
+            completed = subprocess.run(
+                command,
+                cwd=project,
+                env=child_env,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                capture_output=True,
+                timeout=timeout,
+                check=False,
+            )
+        except subprocess.TimeoutExpired:
+            return {"output": "", "error": "LeanFlow timeout", "metadata": {
+                "model": model, "usage": summarize_usage(usage_path, model)}}
+        usage = summarize_usage(usage_path, model)
         output, generated_files = collect_generated_lean(project, before)
         if completed.returncode != 0:
             detail = (completed.stderr or completed.stdout).strip()[-4000:]
-            raise RuntimeError(f"LeanFlow exited {completed.returncode}: {detail}")
+            return {"output": "", "error": f"LeanFlow exited {completed.returncode}: {detail}",
+                    "metadata": {"model": model, "usage": usage}}
         if not output:
-            raise RuntimeError("LeanFlow completed without generating or changing a Lean source file")
+            return {"output": "", "error": "LeanFlow completed without generating or changing a Lean source file",
+                    "metadata": {"model": model, "usage": usage}}
         return {
             "output": output,
             "metadata": {
+                "usage": usage,
                 "adapter": ADAPTER_VERSION,
                 "method": "leanflow-upstream-document-specgen",
                 "provider": provider,

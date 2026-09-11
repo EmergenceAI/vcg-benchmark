@@ -608,3 +608,16 @@ successful generation checkpoints when the agent/model identity matches.
 Omitting `--out-dir` creates a new experiment with no cached candidates.
 Changing provider/model, generation settings, agent code, or command/interpreter
 paths can invalidate generation reuse; adding an agent alone does not.
+
+LeanFlow records native agent input/output tokens and estimated Sol costs in
+`generation-attempts.jsonl`, including failed attempts. Summarize a run with:
+
+```sh
+python scripts/leanflow_usage.py .eval-runs/my-experiment
+```
+
+This reports recorded native usage, not a complete bill: auxiliary calls and
+responses without usage can be absent. Sol estimates use $4/M input and $20/M
+output (standard uncached pricing verified September 11, 2026); other models
+have no assumed price. No spend cap is enforced. Existing unmetered runs cannot
+be reconstructed from these records.

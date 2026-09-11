@@ -350,6 +350,7 @@ def _generate_with_retries(
             "error": output.error,
             "http_status": int(http_match.group(1)) if http_match else None,
             "latency_sec": output.latency_sec,
+            "usage": output.metadata.get("usage"),
             "max_tokens": budget,
             "timestamp": datetime.now(timezone.utc).isoformat(),
         }
