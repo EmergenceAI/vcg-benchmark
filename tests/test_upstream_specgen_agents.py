@@ -111,6 +111,11 @@ class UpstreamAgentContractTests(TestCase):
         self.assertIn("formalize", command)
         self.assertIn("def generated := 2", result["output"])
         self.assertEqual(result["metadata"]["provider"], "custom")
+        self.assertEqual(result["metadata"]["api_mode"], "codex_responses")
+        self.assertEqual(
+            invoked.call_args.kwargs["env"]["VCG_LEANFLOW_API_MODE"],
+            "codex_responses",
+        )
 
     def test_wrong_source_is_rejected_before_provider_call(self) -> None:
         from upstream_agent_common import read_task

@@ -469,7 +469,11 @@ pin, which lacks a Python 3.13 wheel; the SpecGen path does not use matplotlib.
 
 LeanFlow is routed to the benchmark's OpenAI configuration by mapping
 `OPENAI_BASE_URL`, `OPENAI_API_KEY`, and `OPENAI_MODEL` to its `custom`
-OpenAI-compatible provider. `VCG_LEANFLOW_MODEL` overrides the model. Advanced
+OpenAI-compatible provider. The adapter forces LeanFlow's existing
+`codex_responses` API mode for this route because current OpenAI reasoning
+models do not support function tools plus `reasoning_effort` on Chat
+Completions. `VCG_LEANFLOW_API_MODE=chat_completions` is available only for a
+compatible custom gateway. `VCG_LEANFLOW_MODEL` overrides the model. Advanced
 users can select another native LeanFlow provider with
 `VCG_LEANFLOW_PROVIDER` and `VCG_LEANFLOW_MODEL`; that explicit route is not
 the benchmark's retained Claude-on-Vertex transport. The default disposable

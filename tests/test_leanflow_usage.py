@@ -3,13 +3,27 @@ from pathlib import Path
 import sys
 import tempfile
 import unittest
+from types import SimpleNamespace
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from leanflow_metered import install_meter
+from leanflow_metered import install_api_mode_override, install_meter
 from leanflow_usage import summarize_usage, summarize_experiment
 
 
 class UsageTests(unittest.TestCase):
+    def test_api_mode_override_changes_resolved_runner_environment(self):
+        workflow = SimpleNamespace(
+            resolve_workflow_request=lambda *args, **kwargs: SimpleNamespace(child_env={})
+        )
+        install_api_mode_override(workflow, "codex_responses")
+        plan = workflow.resolve_workflow_request("/formalize docs/task.tex")
+        self.assertEqual(plan.child_env["LEANFLOW_NATIVE_API_MODE"], "codex_responses")
+
+    def test_api_mode_override_rejects_unknown_transport(self):
+        workflow = SimpleNamespace(resolve_workflow_request=lambda: None)
+        with self.assertRaisesRegex(ValueError, "VCG_LEANFLOW_API_MODE"):
+            install_api_mode_override(workflow, "responses-ish")
+
     def test_meter_records_each_call_once_and_prices_it(self):
         class Counter:
             def record_usage(self, **kwargs):

@@ -195,6 +195,11 @@ def run(task: dict[str, Any]) -> dict[str, Any]:
         )
         child_env["LEANFLOW_HOME"] = str(project / ".leanflow-home")
         child_env.setdefault("LEANFLOW_NATIVE_PARALLEL_AGENTS", "1")
+        if provider_name() == "openai" and provider == "custom":
+            # LeanFlow's custom route defaults to Chat Completions. OpenAI
+            # reasoning models require function tools + reasoning effort on
+            # Responses, which LeanFlow already implements as codex_responses.
+            child_env.setdefault("VCG_LEANFLOW_API_MODE", "codex_responses")
         usage_path = project / "benchmark-usage.jsonl"
         child_env["VCG_LEANFLOW_USAGE_PATH"] = str(usage_path)
         command = [
@@ -244,6 +249,7 @@ def run(task: dict[str, Any]) -> dict[str, Any]:
                 "method": "leanflow-upstream-document-specgen",
                 "provider": provider,
                 "model": model,
+                "api_mode": child_env.get("VCG_LEANFLOW_API_MODE", "upstream-default"),
                 "upstream_commit": revision,
                 "expected_upstream_commit": UPSTREAM_COMMIT,
                 "generated_files": generated_files,
