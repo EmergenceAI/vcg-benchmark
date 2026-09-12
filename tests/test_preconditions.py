@@ -29,7 +29,7 @@ class PreconditionTests(unittest.TestCase):
     def test_harness_preserves_multiline_precondition_and_unfolds_decidability(self, run):
         def inspect_source(source, **kwargs):
             self.assertIn('  x > 0 ∧\n    x < 3', source)
-            self.assertIn('by unfold candidatePre; infer_instance', source)
+            self.assertIn('by dsimp [candidatePre]; vcg_decidable', source)
             self.assertNotIn('result', source)
             return result(True, '"VCG_PRE:true"')
         run.side_effect = inspect_source

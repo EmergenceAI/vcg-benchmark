@@ -21,6 +21,7 @@ def compute_fast_metrics(
     lean_workspace: Any = None,
     timeout_sec: float = 30.0,
     include_verina: bool = True,
+    lean_import: str = "Mathlib",
 ) -> dict[str, Any]:
     """Compute cheap metrics and the test-based VERINA metric family."""
     started = time.monotonic()
@@ -42,6 +43,7 @@ def compute_fast_metrics(
         prediction,
         lean_workspace=lean_workspace,
         timeout_sec=timeout_sec,
+        lean_import=lean_import,
     )
     result.update(
         {
@@ -55,7 +57,8 @@ def compute_fast_metrics(
     )
     result["metric_details"].update(verina.details)
     recall, detail = evaluate_precondition_recall(
-        task, prediction, lean_workspace=lean_workspace, timeout_sec=timeout_sec
+        task, prediction, lean_workspace=lean_workspace, timeout_sec=timeout_sec,
+        lean_import=lean_import,
     )
     result["required_input_recall"] = recall
     result["metric_details"]["required_input_recall"] = detail

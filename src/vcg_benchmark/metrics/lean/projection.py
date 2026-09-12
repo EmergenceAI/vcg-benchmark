@@ -63,5 +63,9 @@ def project_specgen_artifact(
         )
     except (KeyError, TypeError, ValueError) as exc:
         return SpecGenProjection(False, reason=f"verina_projection_error:{exc}")
+    # Source-preserving behavioral extraction no longer renames declarations.
+    # Do not create a duplicate canonical name for legacy structural adapters.
+    if re.search(r"(?m)^\s*(?:noncomputable\s+)?def\s+problem_spec\b", canonical):
+        return SpecGenProjection(False, reason="projection_entrypoint_name_collision")
     canonical = re.sub(r"(?m)^def\s+candidate\b", "def problem_spec", canonical)
     return SpecGenProjection(True, canonical.strip(), f"verina_{role}_predicate")

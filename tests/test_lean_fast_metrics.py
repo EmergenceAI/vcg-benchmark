@@ -94,8 +94,8 @@ class LeanFastMetricTests(unittest.TestCase):
         self, run: Mock
     ) -> None:
         run.return_value = SimpleNamespace(
-            compile_ok=False,
-            diagnostics=[SimpleNamespace(line=7, severity="error", message="negative case failed")],
+            compile_ok=True,
+            diagnostics=[SimpleNamespace(line=7, severity="information", message='"VCG_POS:0:true"\n"VCG_NEG:0:true"\n"VCG_NEG:1:false"')],
         )
         result = evaluate_verina_tests(
             verina_task(), "result == x + 1", lean_workspace=None, timeout_sec=10
@@ -112,6 +112,18 @@ class LeanFastMetricTests(unittest.TestCase):
         self.assertEqual(evidence["failed_positive_indices"], [])
         self.assertEqual(len(evidence["failed_negative_indices"]), 1)
 
+    @patch("vcg_benchmark.metrics.lean.verina.analyze_lean")
+    def test_evaluator_errors_and_missing_results_are_unknown(self, run):
+        for ok, message, line in [(False, "unknown identifier", 2),
+                                  (False, "failed to synthesize Decidable", 99),
+                                  (True, '"VCG_POS:0:true"', 99)]:
+            with self.subTest(message=message):
+                run.return_value = SimpleNamespace(compile_ok=ok, diagnostics=[
+                    SimpleNamespace(line=line, severity="error" if not ok else "information", message=message)])
+                result = evaluate_verina_tests(verina_task(), "result = x + 1", lean_workspace=None, timeout_sec=10)
+                self.assertIsNone(result.balanced_accuracy)
+                self.assertEqual(result.soundness_status, "unavailable")
+
     def test_verina_accepts_lean_encoded_array_and_list_metadata(self) -> None:
         self.assertEqual(_lean_literal("#[1, -2]", "Array Int"), "#[1, -2]")
         self.assertEqual(_lean_literal("[1, -2]", "List Int"), "[1, -2]")
@@ -125,9 +137,9 @@ class LeanFastMetricTests(unittest.TestCase):
             parameter_types=["Nat"],
             return_type="Nat",
         )
-        self.assertIn("def generatedSpec", source)
+        self.assertIn("def problem_spec", source)
         self.assertIn("def candidate", source)
-        self.assertIn("generatedSpec (fun (_ : Nat) => result) x", source)
+        self.assertIn("problem_spec (fun (_ : Nat) => result) x", source)
 
     def test_verina_metrics_are_unavailable_without_metadata(self) -> None:
         task = verina_task()
