@@ -42,7 +42,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--agents", type=csv_names, default="baseline,clever,verina")
     parser.add_argument("--sources", type=csv_names, default="verina,clever")
     parser.add_argument("--metrics", type=csv_names, default="typecheck,fast,verina,beq,gted",
-                        help="default: typecheck,fast,verina,beq,gted; explicitly select all or leanscorer to enable LeanScorer")
+                        help="default/all: typecheck,fast,verina,beq,gted; LeanScorer is not needed for this experiment")
     limits = parser.add_mutually_exclusive_group()
     limits.add_argument("--sample-cases", type=positive, default=None,
                         help="sample rows per source; default: all rows")
@@ -106,7 +106,7 @@ def main(argv=None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
     args.agents = list(dict.fromkeys("prompted_baseline" if a == "baseline" else a for a in args.agents))
-    metric_names = {"typecheck", "fast", "verina", "beq", "gted", "leanscorer"}
+    metric_names = {"typecheck", "fast", "verina", "beq", "gted"}
     if args.metrics == ["all"]:
         selected_metrics = metric_names
     else:
@@ -133,6 +133,7 @@ def main(argv=None) -> int:
         samples[source] = [task.task_id for task in tasks]
     plan = {"pairs": pairs, "skipped": skipped, "sample_task_ids": samples,
             "seed": args.seed, "metrics": sorted(selected_metrics),
+            "excluded_metrics": {"leanscorer": "not_needed_for_this_experiment"},
             "workers": {name: getattr(args, f"{name}_workers") for name in
                         ("generation", "validation", "typecheck", "beq", "gted")}}
     manifest = args.out_dir.resolve() / "experiment-plan.json"

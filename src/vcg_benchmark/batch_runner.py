@@ -118,6 +118,7 @@ def _detail_placeholder(reason: str) -> dict[str, Any]:
 
 
 _INTENTIONAL_UNAVAILABLE_REASONS = {
+    "not_needed_for_this_experiment",
     "disabled_by_configuration",
     "excluded_by_metric_profile",
 }
@@ -978,7 +979,7 @@ def run_batched_lean_specgen(
         gted.update({task_id: {"task_id": task_id, **record} for task_id, record in new.items()})
     publish_results("gted")
 
-    missing = [] if common_metrics_only else [
+    missing = [] if common_metrics_only or disable_leanscorer else [
         item for item in items
         if item.task.task_id not in leanscorer
         or (not disable_leanscorer and leanscorer[item.task.task_id].get("value") is None)
@@ -999,11 +1000,11 @@ def run_batched_lean_specgen(
         leanscorer.update(
             {task_id: {"task_id": task_id, **record} for task_id, record in new.items()}
         )
-    if common_metrics_only:
+    if common_metrics_only or disable_leanscorer:
         leanscorer = {
             item.task.task_id: {
                 "value": None,
-                "detail": _detail_placeholder("excluded_by_metric_profile"),
+                "detail": _detail_placeholder("not_needed_for_this_experiment" if disable_leanscorer else "excluded_by_metric_profile"),
             }
             for item in items
         }

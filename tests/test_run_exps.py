@@ -57,6 +57,15 @@ class ExperimentTests(unittest.TestCase):
         self.assertEqual(args.metrics, ['typecheck', 'fast', 'verina', 'beq', 'gted'])
         self.assertFalse(args.allow_permanent_generation_failures)
 
+    def test_all_selection_excludes_leanscorer(self):
+        with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stdout(io.StringIO()), patch(
+            'vcg_benchmark.reports.run_benchmark'
+        ) as run, patch('vcg_benchmark.dashboard.write_dashboard'):
+            run_exps.main(['--agents', 'baseline', '--sources', 'verina', '--metrics', 'all',
+                           '--phase', 'metrics', '--sample-cases', '1', '--out-dir', tmp])
+            self.assertNotIn('leanscorer', run.call_args.kwargs['metric_groups'])
+            self.assertTrue(run.call_args.kwargs['disable_leanscorer'])
+
     def test_generation_failure_override_is_forwarded(self):
         with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stdout(io.StringIO()), patch(
             'vcg_benchmark.reports.run_benchmark'

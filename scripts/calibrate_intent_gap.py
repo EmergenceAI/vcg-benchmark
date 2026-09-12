@@ -14,6 +14,7 @@ from pathlib import Path
 
 from vcg_benchmark.metrics.lean.fast import compute_fast_metrics
 from vcg_benchmark.tasks import EvalTask
+from vcg_benchmark.lean_session import LeanSessionPool, bind_session_pool
 
 
 def calibration_task() -> EvalTask:
@@ -59,6 +60,8 @@ def main() -> int:
     parser.add_argument("--lean-bin-dir", type=Path, help="directory containing the matching Lean and Lake executables")
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--timeout-sec", type=float, default=60)
+    parser.add_argument("--transport", choices=["lsp", "cli"], default="lsp")
+    parser.add_argument("--lean-import", default="Mathlib", help="Explicit evaluation import; Std suffices for these integer controls")
     args = parser.parse_args()
     if args.lean_bin_dir:
         os.environ["PATH"] = str(args.lean_bin_dir.resolve()) + os.pathsep + os.environ.get("PATH", "")
@@ -78,15 +81,38 @@ def main() -> int:
     }
     task = calibration_task()
     rows = []
-    for name, candidate, expected_values in CONTROLS:
-        metrics = compute_fast_metrics(
-            task, candidate, lean_workspace=args.lean_workspace, timeout_sec=args.timeout_sec
-        )
-        expected = dict(zip(SCORE_NAMES, expected_values))
-        matched = all(metrics.get(key) == value for key, value in expected.items())
-        rows.append({"control": name, "candidate": candidate, "expected": expected,
-                     "expectations_met": matched, "metrics": metrics})
-        print(f"{name}: {'PASS' if matched else 'FAIL/UNAVAILABLE'}", flush=True)
+    options = {"init_timeout_sec": 120}
+    if args.lean_bin_dir:
+        executable = args.lean_bin_dir.resolve() / ("lean.exe" if os.name == "nt" else "lean")
+        paths = [args.lean_workspace.resolve()/'.lake/build/lib/lean']
+        paths += sorted(args.lean_workspace.resolve().glob('.lake/packages/*/.lake/build/lib/lean'))
+        options.update(command=[str(executable), '-j2', '--server'],
+                       env={"LEAN_PATH": os.pathsep.join(map(str,paths))})
+        environment['lean_search_paths'] = list(map(str,paths))
+    environment['transport'] = args.transport
+    environment['lean_import'] = args.lean_import
+    if args.transport == 'cli':
+        if not args.lean_bin_dir:
+            parser.error('--transport cli requires --lean-bin-dir')
+        from compiler_runtime import CompilerPool
+        runtime = CompilerPool(args.lean_workspace, executable, args.out.parent/(args.out.stem + '_sources'))
+    else:
+        runtime = LeanSessionPool(**options)
+    with runtime as pool:
+        bind_session_pool(pool)
+        try:
+            for name, candidate, expected_values in CONTROLS:
+                metrics = compute_fast_metrics(
+                    task, candidate, lean_workspace=args.lean_workspace, timeout_sec=args.timeout_sec,
+                    lean_import=args.lean_import,
+                )
+                expected = dict(zip(SCORE_NAMES, expected_values))
+                matched = all(metrics.get(key) == value for key, value in expected.items())
+                rows.append({"control": name, "candidate": candidate, "expected": expected,
+                             "expectations_met": matched, "metrics": metrics})
+                print(f"{name}: {'PASS' if matched else 'FAIL/UNAVAILABLE'}", flush=True)
+        finally:
+            bind_session_pool(None)
     report = {"schema_version": 1, "scope": "synthetic finite-test calibration only",
               "environment": environment,
               "task": task.to_json(), "lean_workspace": str(args.lean_workspace.resolve()),

@@ -345,7 +345,7 @@ class BatchRunnerTests(unittest.TestCase):
             self.assertEqual(typecheck.call_count, 1)
             self.assertEqual(beq.call_count, 1)
             self.assertEqual(gted.call_count, 1)
-            self.assertEqual(leanscorer.call_count, 1)
+            self.assertEqual(leanscorer.call_count, 0)
 
     def test_refresh_discards_generation_and_metric_checkpoints(self) -> None:
         tasks = [lean_task(1)]
