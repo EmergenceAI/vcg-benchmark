@@ -320,11 +320,15 @@ class CoreTests(unittest.TestCase):
         self.assertTrue(payload["agents"][0]["description"])
         metric_types = {metric["name"]: metric["type"] for metric in payload["metrics"]}
         metric_directions = {metric["name"]: metric["direction"] for metric in payload["metrics"]}
+        metric_groups = {metric["name"]: metric["id"] for metric in payload["metrics"]}
         self.assertEqual(metric_types["typecheck_ok"], "boolean")
         self.assertEqual(metric_types["gted"], "numeric")
         self.assertEqual(metric_types["signal_coverage_cell"], "categorical")
         self.assertEqual(metric_directions["gted"], "higher")
         self.assertEqual(metric_directions["typecheck_ok"], "")
+        self.assertEqual(metric_groups["typecheck_ok"], "compiler")
+        self.assertEqual(metric_groups["signal_coverage_cell"], "signal_coverage")
+        self.assertEqual(metric_groups["gted"], "gted")
 
         with tempfile.TemporaryDirectory() as tmp:
             run_dir = Path(tmp) / "run"
@@ -340,7 +344,7 @@ class CoreTests(unittest.TestCase):
             self.assertEqual(len(loaded), 2)
             self.assertTrue(html_path.is_file())
             html = html_path.read_text(encoding="utf-8")
-            self.assertIn("SpecGen Metrics Dashboard", html)
+            self.assertIn("Lean SpecGen evaluation", html)
             self.assertIn("metrics-grid", html)
             self.assertIn("Comparison table", html)
             self.assertIn("table-panel", html)
@@ -348,6 +352,7 @@ class CoreTests(unittest.TestCase):
             self.assertIn("payload.table_columns", html)
             self.assertIn("drawViolinSvg", html)
             self.assertIn("drawPercentages", html)
+            self.assertIn("metric-group-heading", html)
             self.assertIn("agent-key-grid", html)
             self.assertIn("colorWheel", html)
             self.assertIn("agentInfo(item.agent).abbreviation", html)

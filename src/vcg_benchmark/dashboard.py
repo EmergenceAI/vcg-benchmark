@@ -30,6 +30,84 @@ METRIC_DIRECTIONS.update(
     }
 )
 
+METRIC_GROUPS = (
+    {
+        "id": "compiler",
+        "title": "Compiler typecheck",
+        "description": "Lean elaboration and type validity.",
+        "metrics": {"typecheck_ok"},
+    },
+    {
+        "id": "verina_tests",
+        "title": "Behavioral tests (Verina examples · Lean Post2Exe)",
+        "description": "Executable positive and negative postcondition examples.",
+        "metrics": {
+            "positive_test_recall",
+            "negative_test_rejection",
+            "behavioral_balanced_accuracy",
+            "verina_pass_at_1",
+            "soundness_status",
+            "completeness_status",
+        },
+    },
+    {
+        "id": "required_inputs",
+        "title": "Required-input tests",
+        "description": "Finite precondition acceptance on bundled inputs.",
+        "metrics": {"required_input_recall"},
+    },
+    {
+        "id": "reference_similarity",
+        "title": "Reference similarity",
+        "description": "Text and logical-atom comparisons with the reference specification.",
+        "metrics": {"normalized_exact_match", "signature_f1", "logical_atom_f1"},
+    },
+    {
+        "id": "beq",
+        "title": "BEq semantic equivalence",
+        "description": "Equivalence check against the reference.",
+        "metrics": {"beq"},
+    },
+    {
+        "id": "gted",
+        "title": "GTED structural distance",
+        "description": "Tree-edit comparison with the reference.",
+        "metrics": {"gted"},
+    },
+    {
+        "id": "signal_coverage",
+        "title": "Signal coverage",
+        "description": "Coverage of benchmark specification signals.",
+        "metrics": {"signal_coverage_cell"},
+    },
+    {
+        "id": "runtime",
+        "title": "Evaluation runtime",
+        "description": "Time recorded by the evaluator.",
+        "metrics": {"evaluation_time_sec"},
+    },
+)
+
+_METRIC_GROUP_BY_NAME = {
+    name: group for group in METRIC_GROUPS for name in group["metrics"]
+}
+_METRIC_GROUP_ORDER = {group["id"]: index for index, group in enumerate(METRIC_GROUPS)}
+
+
+def _metric_group(name: str) -> dict[str, str]:
+    group = _METRIC_GROUP_BY_NAME.get(name)
+    if group is None:
+        return {
+            "id": "other",
+            "title": "Other metrics",
+            "description": "Metrics without a registered evaluation-method group.",
+            "order": len(METRIC_GROUPS),
+        }
+    return {
+        **{key: str(group[key]) for key in ("id", "title", "description")},
+        "order": _METRIC_GROUP_ORDER[group["id"]],
+    }
+
 
 _KNOWN_AGENT_PRESENTATION = {
     "claude-vertex": (
@@ -296,6 +374,8 @@ def build_dashboard_payload(rows: list[dict[str, Any]]) -> dict[str, Any]:
         )
         runtime["generation_retries"] += int(agent.get("generation_retry_count", 0) or 0)
         for name, raw_value in (row.get("metrics") or {}).items():
+            if name == "leanscorer":
+                continue
             # Nested dictionaries are diagnostic detail payloads; only scalar
             # top-level metrics are plotted.
             if isinstance(raw_value, dict):
@@ -309,6 +389,7 @@ def build_dashboard_payload(rows: list[dict[str, Any]]) -> dict[str, Any]:
     metrics = [
         {
             "name": name,
+            **_metric_group(name),
             "type": _metric_type(values) if values else "numeric",
             "direction": METRIC_DIRECTIONS.get(name, ""),
             "count": len(values),
@@ -896,6 +977,29 @@ def _html_grid_template(payload: dict[str, Any], title: str) -> str:
       gap: 10px;
       align-items: stretch;
     }}
+    .metric-group-heading {{
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      padding: 14px 2px 2px;
+      border-bottom: 1px solid var(--line);
+    }}
+    .metric-group-heading h2 {{
+      margin: 0;
+      font-size: 16px;
+    }}
+    .metric-group-heading p {{
+      margin: 0;
+      color: var(--muted);
+      font-size: 12px;
+    }}
+    .metric-group-heading .group-count {{
+      margin-left: auto;
+      color: var(--muted);
+      font-size: 11px;
+      white-space: nowrap;
+    }}
     .card {{
       min-height: 218px;
       padding: 10px;
@@ -1356,7 +1460,21 @@ def _html_grid_template(payload: dict[str, Any], title: str) -> str:
         grid.innerHTML = '<div class="empty">No metrics match the current filters.</div>';
         return;
       }}
-      grid.innerHTML = metrics.map(metric => {{
+      const groups = new Map();
+      for (const metric of metrics) {{
+        const key = metric.id;
+        if (!groups.has(key)) groups.set(key, {{group: metric, metrics: []}});
+        groups.get(key).metrics.push(metric);
+      }}
+      grid.innerHTML = Array.from(groups.values())
+        .sort((left, right) => left.group.order - right.group.order)
+        .map(({{group, metrics: members}}) => `
+        <div class="metric-group-heading" data-metric-group="${{escapeHtml(group.id)}}">
+          <h2>${{escapeHtml(group.title)}}</h2>
+          <p>${{escapeHtml(group.description)}}</p>
+          <span class="group-count">${{members.length}} metric${{members.length === 1 ? '' : 's'}}</span>
+        </div>
+        ${{members.map(metric => {{
         const numericSeries = metric.series.map(item => ({{
           ...item,
           values: item.values.filter(value => typeof value === 'number')
@@ -1379,7 +1497,8 @@ def _html_grid_template(payload: dict[str, Any], title: str) -> str:
           ${{visualization}}
           ${{footer}}
         </article>`;
-      }}).join('');
+      }}).join('')}}
+      `).join('');
     }}
 
     typeSelect.addEventListener('change', renderGrid);
@@ -1396,7 +1515,7 @@ def write_dashboard(
     *,
     result_paths: Iterable[Path],
     out_dir: Path,
-    title: str = "SpecGen Metrics Dashboard",
+    title: str = "Lean SpecGen evaluation",
 ) -> Path:
     """Write a static dashboard and return its HTML path.
 
