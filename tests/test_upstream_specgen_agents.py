@@ -14,6 +14,28 @@ if str(SCRIPTS) not in sys.path:
 
 
 class UpstreamAgentContractTests(TestCase):
+    def test_clever_duplicate_signatures_are_disambiguated_by_public_prompt(self) -> None:
+        import clever_vertex_specgen_agent as agent
+
+        signature = "def correct_bracketing(brackets: str) -> Bool"
+        angle_prompt = signature + '\n"""brackets is a string of < and >."""'
+        paren_prompt = signature + '\n"""brackets is a string of ( and )."""'
+        angle_brackets = SimpleNamespace(
+            problem_id=56,
+            problem_spec_metadata=SimpleNamespace(function_signature=signature),
+            problem_spec_nl=angle_prompt,
+        )
+        parens = SimpleNamespace(
+            problem_id=61,
+            problem_spec_metadata=SimpleNamespace(function_signature=signature),
+            problem_spec_nl=paren_prompt,
+        )
+        selected = agent.match_upstream_problem(
+            [angle_brackets, parens],
+            {"source_id": signature, "input": angle_prompt},
+        )
+        self.assertEqual(selected.problem_id, 56)
+
     def test_lock_records_exact_revisions(self) -> None:
         lock = json.loads((ROOT / "upstream-specgen-lock.json").read_text())
         self.assertEqual(lock["schema_version"], 1)
