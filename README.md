@@ -502,6 +502,17 @@ shape and records `signature_adapter=clever-verina-signature-v1`:
   --agent .venv/bin/python scripts/clever_vertex_verina_specgen_agent.py
 ```
 
+The reverse comparison is available too: `verina_vertex_specgen_agent.py`
+remains VERINA's native entry point and shared generation core, while
+`verina_vertex_clever_specgen_agent.py` adapts CLEVER's public description and
+function signature into VERINA's input shape. It uses VERINA's pinned
+demonstrations, generator, parser, and renderer; references and test cases are
+not passed to the agent. This minimal adapter currently accepts CLEVER
+signatures in `def name(arg : Type, ...) -> Type` form and records
+`signature_adapter=verina-clever-public-signature-v1`. The experiment runner
+selects both cross-dataset adapters automatically for `--agents clever,verina
+--sources clever,verina`.
+
 ## Repository Map
 
 ```text

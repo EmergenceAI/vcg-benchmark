@@ -71,13 +71,11 @@ def plan_pairs(agents: list[str], sources: list[str]):
     pairs, skipped = [], []
     for source in sources:
         for agent in agents:
-            if agent == "verina" and source != "verina":
-                skipped.append({"agent": agent, "source": source,
-                                "reason": "VERINA upstream requires native VERINA inputs"})
-                continue
             script = AGENTS[agent]
             if agent == "clever" and source == "verina":
                 script = "clever_vertex_verina_specgen_agent.py"
+            if agent == "verina" and source == "clever":
+                script = "verina_vertex_clever_specgen_agent.py"
             pairs.append({"agent": agent, "source": source, "script": script})
     return pairs, skipped
 
