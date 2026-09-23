@@ -1,0 +1,25 @@
+import Mathlib
+
+def problem_spec (N : Nat) (chords : List (List Nat)) (result : Bool) : Prop :=
+  let sortedChords := chords.map (fun chord =>
+      let a := chord[0]!
+      let b := chord[1]!
+      if a > b then [b, a] else [a, b]
+    )
+
+    let rec hasIntersection (chord1 : List Nat) (chord2 : List Nat) : Bool :=
+      let a1 := chord1[0]!
+      let b1 := chord1[1]!
+      let a2 := chord2[0]!
+      let b2 := chord2[1]!
+      (a1 < a2 && a2 < b1 && b1 < b2) || (a2 < a1 && a1 < b2 && b2 < b1)
+
+    let rec checkAllPairs (chords : List (List Nat)) : Bool :=
+      match chords with
+      | [] => false
+      | x :: xs =>
+        if xs.any (fun y => hasIntersection x y) then true
+        else checkAllPairs xs
+
+    ((List.Pairwise (fun x y => !hasIntersection x y) sortedChords) → ¬ result) ∧
+    ((sortedChords.any (fun x => chords.any (fun y => hasIntersection x y))) → result)

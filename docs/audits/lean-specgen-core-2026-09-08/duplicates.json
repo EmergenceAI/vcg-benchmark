@@ -1,0 +1,193 @@
+{
+  "exact_groups": [
+    {
+      "kind": "exact_input",
+      "rows": [
+        183,
+        316
+      ]
+    },
+    {
+      "kind": "exact_input",
+      "rows": [
+        227,
+        268
+      ]
+    },
+    {
+      "kind": "exact_source_id",
+      "rows": [
+        8,
+        9
+      ]
+    },
+    {
+      "kind": "exact_source_id",
+      "rows": [
+        55,
+        60
+      ]
+    },
+    {
+      "kind": "exact_source_id",
+      "rows": [
+        114,
+        115
+      ]
+    },
+    {
+      "kind": "exact_reference",
+      "rows": [
+        164,
+        326
+      ]
+    },
+    {
+      "kind": "exact_reference",
+      "rows": [
+        173,
+        259,
+        263
+      ]
+    },
+    {
+      "kind": "exact_reference",
+      "rows": [
+        183,
+        316
+      ]
+    },
+    {
+      "kind": "exact_reference",
+      "rows": [
+        206,
+        322
+      ]
+    },
+    {
+      "kind": "exact_reference",
+      "rows": [
+        265,
+        320
+      ]
+    },
+    {
+      "kind": "exact_reference",
+      "rows": [
+        286,
+        329
+      ]
+    }
+  ],
+  "lexical_candidates": [
+    {
+      "rows": [
+        7,
+        28
+      ],
+      "trigram_jaccard": 0.3939,
+      "status": "candidate_requires_review"
+    },
+    {
+      "rows": [
+        32,
+        36
+      ],
+      "trigram_jaccard": 0.4762,
+      "status": "candidate_requires_review"
+    },
+    {
+      "rows": [
+        39,
+        42
+      ],
+      "trigram_jaccard": 0.6667,
+      "status": "candidate_requires_review"
+    },
+    {
+      "rows": [
+        55,
+        60
+      ],
+      "trigram_jaccard": 0.7241,
+      "status": "candidate_requires_review"
+    },
+    {
+      "rows": [
+        181,
+        259
+      ],
+      "trigram_jaccard": 0.3669,
+      "status": "candidate_requires_review"
+    },
+    {
+      "rows": [
+        183,
+        316
+      ],
+      "trigram_jaccard": 1.0,
+      "status": "candidate_requires_review"
+    },
+    {
+      "rows": [
+        198,
+        254
+      ],
+      "trigram_jaccard": 0.4396,
+      "status": "candidate_requires_review"
+    },
+    {
+      "rows": [
+        227,
+        268
+      ],
+      "trigram_jaccard": 1.0,
+      "status": "candidate_requires_review"
+    },
+    {
+      "rows": [
+        239,
+        330
+      ],
+      "trigram_jaccard": 0.7636,
+      "status": "candidate_requires_review"
+    },
+    {
+      "rows": [
+        310,
+        323
+      ],
+      "trigram_jaccard": 0.4211,
+      "status": "candidate_requires_review"
+    }
+  ],
+  "demonstrations": [
+    {
+      "method": "VERINA upstream",
+      "source_id": "verina_basic_15",
+      "rows": [
+        187
+      ],
+      "policy": "exclude from scored tasks for this adapter"
+    },
+    {
+      "method": "VERINA upstream",
+      "source_id": "verina_basic_44",
+      "rows": [
+        293
+      ],
+      "policy": "exclude from scored tasks for this adapter"
+    },
+    {
+      "method": "CLEVER upstream",
+      "prompt_sha256": "deb117017d3b641ed00d900d71fc614a32cf44b49828e4d751af398a76f45ccf",
+      "example_names": [
+        "find_magnitude",
+        "coins_won",
+        "is_square"
+      ],
+      "exact_input_matches": [],
+      "policy": "exact match scan only; related task families reviewed separately"
+    }
+  ]
+}

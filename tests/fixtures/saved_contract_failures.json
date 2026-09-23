@@ -1,0 +1,70 @@
+[
+  {
+    "agent": "verina",
+    "task_id": "specgen:lean:sunblaze-ucb/verina:verina_advanced_68:161",
+    "prediction": "@[reducible, simp]\ndef runLengthEncoder_precond (input : String) : Prop :=\n  -- !benchmark @start precond\n  \u2200 c \u2208 input.toList, c.isDigit = false\n  -- !benchmark @end precond\n\n@[reducible, simp]\ndef runLengthEncoder_postcond (input : String) (result: String) (h_precond : runLengthEncoder_precond (input)) : Prop :=\n  -- !benchmark @start postcond\n  \u2203 runs : List (Char \u00d7 Nat),\n      (\u2200 run \u2208 runs, 0 < run.2) \u2227\n      (\u2200 i, i + 1 < runs.length \u2192\n        (runs[i]!).1 \u2260 (runs[i + 1]!).1) \u2227\n      input.toList =\n        runs.flatMap (fun run => List.replicate run.2 run.1) \u2227\n      result.toList =\n        runs.flatMap (fun run => run.1 :: (toString run.2).toList) \u2227\n      (result = \"\" \u2194 input = \"\")\n  -- !benchmark @end postcond",
+    "signature": {
+      "name": "runLengthEncoder",
+      "parameters": {
+        "param_name": [
+          "input"
+        ],
+        "param_type": [
+          "String"
+        ]
+      },
+      "return_type": "String"
+    }
+  },
+  {
+    "agent": "clever",
+    "task_id": "specgen:lean:sunblaze-ucb/verina:verina_advanced_68:161",
+    "prediction": "def generated_spec\n-- function signature\n(impl: String \u2192 String)\n-- inputs\n(input: String) : Prop :=\n(\u2200 c \u2208 input.toList, c.isDigit = false) \u2192\nlet rec validRuns : List (Char \u00d7 Nat) \u2192 Prop\n  | [] => True\n  | p :: rest =>\n      p.2 > 0 \u2227\n      (match rest with\n       | [] => True\n       | q :: _ => p.1 \u2260 q.1 \u2227 validRuns rest)\nlet output := impl input\n\u2203 runs : List (Char \u00d7 Nat),\n  validRuns runs \u2227\n  input.toList = runs.flatMap (fun p => List.replicate p.2 p.1) \u2227\n  output =\n    runs.foldl\n      (fun acc p => acc ++ String.singleton p.1 ++ toString p.2)\n      \"\" \u2227\n  (output \u2260 \"\" \u2194 input \u2260 \"\")",
+    "signature": {
+      "name": "runLengthEncoder",
+      "parameters": {
+        "param_name": [
+          "input"
+        ],
+        "param_type": [
+          "String"
+        ]
+      },
+      "return_type": "String"
+    }
+  },
+  {
+    "agent": "prompted_baseline",
+    "task_id": "specgen:lean:sunblaze-ucb/verina:verina_advanced_68:161",
+    "prediction": "def IsDigit (c : Char) : Prop :=\n  '0'.toNat \u2264 c.toNat \u2227 c.toNat \u2264 '9'.toNat\n\ndef AllNonDigits : List Char \u2192 Prop\n  | [] => True\n  | c :: cs => \u00ac IsDigit c \u2227 AllNonDigits cs\n\ndef InputValid (input : String) : Prop :=\n  AllNonDigits input.toList\n\ndef RunsHaveValidFields : List (Char \u00d7 Nat) \u2192 Prop\n  | [] => True\n  | (c, count) :: runs =>\n      \u00ac IsDigit c \u2227 0 < count \u2227 RunsHaveValidFields runs\n\ndef AdjacentRunCharactersDistinct : List (Char \u00d7 Nat) \u2192 Prop\n  | [] => True\n  | [_] => True\n  | (c, _) :: (d, count) :: runs =>\n      c \u2260 d \u2227 AdjacentRunCharactersDistinct ((d, count) :: runs)\n\ndef ValidRuns (runs : List (Char \u00d7 Nat)) : Prop :=\n  RunsHaveValidFields runs \u2227 AdjacentRunCharactersDistinct runs\n\ndef expandRuns : List (Char \u00d7 Nat) \u2192 List Char\n  | [] => []\n  | (c, count) :: runs =>\n      List.replicate count c ++ expandRuns runs\n\ndef renderRuns : List (Char \u00d7 Nat) \u2192 String\n  | [] => \"\"\n  | (c, count) :: runs =>\n      String.singleton c ++ toString count ++ renderRuns runs\n\n/--\nEach run contributes one non-digit character followed by one non-empty decimal\ncount field. A count field may contain multiple digits.\n-/\ndef AlternatesCharactersAndCounts (output : String) : Prop :=\n  \u2203 runs : List (Char \u00d7 Nat),\n    ValidRuns runs \u2227 output = renderRuns runs\n\ndef DecodesTo (output input : String) : Prop :=\n  \u2203 runs : List (Char \u00d7 Nat),\n    ValidRuns runs \u2227\n    output = renderRuns runs \u2227\n    expandRuns runs = input.toList\n\ndef problem_spec (impl : String \u2192 String) : Prop :=\n  \u2200 input : String,\n    InputValid input \u2192\n      let output := impl input\n      AlternatesCharactersAndCounts output \u2227\n      DecodesTo output input \u2227\n      (output \u2260 \"\" \u2194 input \u2260 \"\")",
+    "signature": {
+      "name": "runLengthEncoder",
+      "parameters": {
+        "param_name": [
+          "input"
+        ],
+        "param_type": [
+          "String"
+        ]
+      },
+      "return_type": "String"
+    }
+  },
+  {
+    "agent": "leanaide",
+    "task_id": "specgen:lean:sunblaze-ucb/verina:verina_advanced_68:161",
+    "prediction": "def problem_spec (impl : String \u2192 String) (input : String) : Prop :=\n  (\u2200 c \u2208 input.toList, c.isDigit = false) \u2192\n    \u2203 runs : List (Char \u00d7 Nat),\n      (\u2200 r \u2208 runs, 0 < r.2) \u2227\n      (\u2200 q \u2208 runs.zip (runs.drop 1), q.1.1 \u2260 q.2.1) \u2227\n      input.toList = runs.flatMap (fun r => List.replicate r.2 r.1) \u2227\n      impl input =\n        runs.foldl\n          (fun acc r => acc ++ String.singleton r.1 ++ toString r.2) \"\" \u2227\n      (impl input \u2260 \"\" \u2194 input \u2260 \"\")",
+    "signature": {
+      "name": "runLengthEncoder",
+      "parameters": {
+        "param_name": [
+          "input"
+        ],
+        "param_type": [
+          "String"
+        ]
+      },
+      "return_type": "String"
+    }
+  }
+]

@@ -136,7 +136,7 @@ def main() -> int:
             },
         }
         if not args.baseline_only:
-            refreshed = agent.run(task)
+            refreshed = agent.run(task.agent_task)
             row["refreshed"] = {
                 **asdict(refreshed),
                 **(

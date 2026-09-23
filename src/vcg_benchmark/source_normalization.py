@@ -7,7 +7,9 @@ import json
 import re
 from typing import Any, Callable
 
-NORMALIZATION_VERSION = "source-normalization-v1"
+from .tasks import agent_metadata
+
+NORMALIZATION_VERSION = "source-normalization-v2"
 
 
 @dataclass(frozen=True)
@@ -33,15 +35,6 @@ class NormalizedTask:
         return asdict(self)
 
 
-def _safe_json(value: Any, fallback: Any) -> Any:
-    if not isinstance(value, str):
-        return value
-    try:
-        return json.loads(value)
-    except json.JSONDecodeError:
-        return fallback
-
-
 def _passthrough(dataset: str, source_id: str, text: str, metadata: dict[str, Any]) -> NormalizedTask:
     return NormalizedTask(dataset, source_id, behavioral_text=text.strip(),
                           structured_metadata=dict(metadata),
@@ -50,14 +43,11 @@ def _passthrough(dataset: str, source_id: str, text: str, metadata: dict[str, An
 
 def _clever(dataset: str, source_id: str, text: str, metadata: dict[str, Any]) -> NormalizedTask:
     signature = str(metadata.get("function_signature") or text.splitlines()[0]).strip()
-    tests = _safe_json(metadata.get("test_cases"), [])
-    examples = tuple(x for x in tests if isinstance(x, dict)) if isinstance(tests, list) else ()
     return NormalizedTask(
         dataset, source_id, source_signature=signature,
         return_type="Bool" if re.search(r"->\s*bool\b", signature, re.I) else "",
         behavioral_text="\n".join(text.splitlines()[1:]).strip().strip('"') or text.strip(),
-        examples=examples,
-        structured_metadata={"function_signature": signature, "test_cases": list(examples)},
+        structured_metadata={"function_signature": signature},
         boolean_convention=(
             "For Boolean results state `impl args = decide (proposition)`."
             if re.search(r"->\s*(?:bool|Bool)\b", signature)
@@ -74,14 +64,11 @@ def _verina(dataset: str, source_id: str, text: str, metadata: dict[str, Any]) -
         {"name": str(name), "type": str(kind)}
         for name, kind in zip(params.get("param_name", []), params.get("param_type", []))
     )
-    tests = metadata.get("tests") if isinstance(metadata.get("tests"), dict) else {}
-    rejected = metadata.get("reject_inputs") if isinstance(metadata.get("reject_inputs"), dict) else {}
     return NormalizedTask(
         dataset, source_id, source_signature=json.dumps(signature, sort_keys=True),
         binders=binders, return_type=str(signature.get("return_type", "")),
         behavioral_text=text.strip(),
-        examples=({"expected_cases": tests, "rejected_cases": rejected},),
-        structured_metadata={"signature": signature, "tests": tests, "reject_inputs": rejected},
+        structured_metadata={"signature": signature},
         adapter="verina", warnings=(() if signature else ("missing formal signature metadata",)),
     )
 
@@ -123,5 +110,6 @@ def normalize_task(task: dict[str, Any], *, variant: str = "experimental") -> No
     """Normalize public inputs without inspecting reference/output fields."""
     dataset = str(task.get("source_dataset", ""))
     metadata = task.get("metadata") if isinstance(task.get("metadata"), dict) else {}
+    metadata = agent_metadata(dataset, metadata)
     adapter = ADAPTERS.get(dataset, _passthrough) if variant != "baseline" else _passthrough
     return adapter(dataset, str(task.get("source_id", "")), str(task.get("input", "")), metadata)

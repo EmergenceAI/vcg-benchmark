@@ -1,0 +1,13 @@
+{
+  "returncode": 0,
+  "stdout": "{\"severity\":\"warning\",\"pos\":{\"line\":14,\"column\":9},\"kind\":\"Lean.Linter.deprecatedAttr\",\"keepFullRange\":false,\"isSilent\":false,\"fileName\":\"C:\\\\Users\\\\sriji\\\\OneDrive - The Ohio State University\\\\Internship_Summer_2026\\\\vcg-benchmark\\\\docs\\\\audits\\\\lean-specgen-core-2026-09-08\\\\reference_counterexamples.lean\",\"endPos\":{\"line\":14,\"column\":23},\"data\":\"`List.get!` has been deprecated: Use `a[i]!` instead.\",\"caption\":\"\"}\n{\"severity\":\"warning\",\"pos\":{\"line\":14,\"column\":26},\"kind\":\"Lean.Linter.deprecatedAttr\",\"keepFullRange\":false,\"isSilent\":false,\"fileName\":\"C:\\\\Users\\\\sriji\\\\OneDrive - The Ohio State University\\\\Internship_Summer_2026\\\\vcg-benchmark\\\\docs\\\\audits\\\\lean-specgen-core-2026-09-08\\\\reference_counterexamples.lean\",\"endPos\":{\"line\":14,\"column\":40},\"data\":\"`List.get!` has been deprecated: Use `a[i]!` instead.\",\"caption\":\"\"}\n",
+  "stderr": "",
+  "version": "4.20.0",
+  "elapsed_seconds": 69.68694300000061,
+  "command": [
+    "C:\\Users\\sriji\\OneDrive - The Ohio State University\\Internship_Summer_2026\\vcg-benchmark\\.external-tools\\lean-runtime\\lean-4.20.0-windows\\bin\\lean.exe",
+    "--json",
+    "C:\\Users\\sriji\\OneDrive - The Ohio State University\\Internship_Summer_2026\\vcg-benchmark\\docs\\audits\\lean-specgen-core-2026-09-08\\reference_counterexamples.lean"
+  ],
+  "source_sha256": "9a9b498784cdfd5b8b26430b475f20fa84b84409ec4793e2d32b104770e6d01f"
+}

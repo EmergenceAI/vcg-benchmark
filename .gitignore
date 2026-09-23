@@ -1,8 +1,14 @@
-.venv/
-.eval-runs/
+/.venv
+/.eval-runs
 __pycache__/
 *.py[cod]
 *.egg-info/
 .pytest_cache/
 .ruff_cache/
-.external-tools/
+/.external-tools
+/.runtime
+.env
+.env.*
+!.env.example
+.credentials/
+*.key

@@ -1,0 +1,93 @@
+{
+  "rows": 350,
+  "corpus_sha256": "acdf7817a2d846dffba45d7116190aedf00c8a5fc2ad16e0741eea44369037c3",
+  "by_source": {
+    "amitayusht/clever": {
+      "intent_review": {
+        "no_obvious_conflict_in_screen": 116,
+        "needs_clarification": 45
+      },
+      "context_status": {
+        "lean_signature_convention_not_supplied": 145,
+        "missing_source_helpers": 16
+      },
+      "reference_alignment": {
+        "concern": 86,
+        "not_certified": 75
+      },
+      "source_spec_text_matches_export": {
+        "true": 141,
+        "false": 20
+      },
+      "source_postcondition_body_present": {
+        "null": 161
+      },
+      "source_precondition_body_present": {
+        "null": 161
+      }
+    },
+    "sunblaze-ucb/verina": {
+      "intent_review": {
+        "needs_clarification": 26,
+        "no_obvious_conflict_in_screen": 163
+      },
+      "context_status": {
+        "no_missing_task_aux_detected": 188,
+        "missing_source_helpers": 1
+      },
+      "reference_alignment": {
+        "concern": 28,
+        "not_certified": 161
+      },
+      "source_spec_text_matches_export": {
+        "true": 127,
+        "false": 62
+      },
+      "source_postcondition_body_present": {
+        "true": 174,
+        "false": 15
+      },
+      "source_precondition_body_present": {
+        "true": 185,
+        "false": 4
+      }
+    }
+  },
+  "compatibility_compilation": {
+    "passed": 290,
+    "failed": 60
+  },
+  "native_compilation": {
+    "amitayusht/clever": {
+      "native_compilation": {
+        "passed": 157,
+        "failed": 4
+      },
+      "upstream_native_compilation": {
+        "passed": 161
+      }
+    },
+    "sunblaze-ucb/verina": {
+      "native_compilation": {
+        "passed": 189
+      },
+      "upstream_native_compilation": {
+        "passed": 189
+      }
+    }
+  },
+  "upstreams": {
+    "clever": {
+      "head": "7d0e80f5b35383126148267c8bfbbd6fe8ff2309",
+      "tracked_changes": ""
+    },
+    "verina": {
+      "head": "d12090a87619cbfcc43b83a8cb08f6deda1ecea8",
+      "tracked_changes": ""
+    },
+    "clever-prover": {
+      "head": "99593c2e983a233e51e6f1d3a29b8b5224050e4b",
+      "tracked_changes": ""
+    }
+  }
+}

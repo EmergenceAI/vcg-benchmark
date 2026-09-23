@@ -7,14 +7,13 @@ from dataclasses import dataclass
 import json
 from pathlib import Path
 import re
-import subprocess
-import tempfile
 import textwrap
 import time
 from typing import Any
 
-from ...lean import _lean_command, default_lean_workspace, strip_markdown_fence
-from ...tasks import SpecGenTask
+from ...lean import analyze_lean, strip_markdown_fence
+from ...tasks import EvalTask
+from .contracts import extract_contract, ContractError, LEAN_HELPER
 
 @dataclass(frozen=True)
 class VerinaEvaluation:
@@ -28,7 +27,10 @@ class VerinaEvaluation:
 
 
 def _unavailable(reason: str, raw: dict[str, Any] | None = None) -> VerinaEvaluation:
-    detail = {"available": False, "reason": reason, "raw": raw or {}}
+    detail = {"available": False, "reason": reason, "raw": {
+        "metric_implementation": "lean_post2exe_v1", "execution_coverage": 0.0,
+        **(raw or {}),
+    }}
     return VerinaEvaluation(
         None, None, None, "unavailable", "unavailable", None,
         {
@@ -81,11 +83,11 @@ def _lean_literal(value: Any, type_name: str) -> str:
                 return literal
         if not isinstance(value, (list, tuple)):
             raise ValueError(f"expected sequence for {type_name}")
-        return "[" + ", ".join(_lean_literal(item, inner) for item in value) + "]"
+        return ("#[" if outer == "Array" else "[") + ", ".join(_lean_literal(item, inner) for item in value) + "]"
     raise ValueError(f"unsupported Lean test type: {type_name}")
 
 
-def _test_payload(task: SpecGenTask) -> tuple[list[str], list[str], str, str] | None:
+def _test_payload(task: EvalTask) -> tuple[list[str], list[str], str, str] | None:
     signature = task.metadata.get("signature")
     tests = task.metadata.get("tests")
     if not isinstance(signature, dict) or not isinstance(tests, dict):
@@ -132,100 +134,48 @@ def _postcondition_body(prediction: str) -> str:
     return postcondition.strip() if separator else precondition.strip()
 
 
-def _candidate_source(
-    prediction: str,
-    *,
-    binders: str,
-    parameter_names: list[str],
-    parameter_types: list[str],
-    return_type: str,
-) -> str:
-    """Build an executable predicate from either a body or complete SpecGen declaration."""
-    artifact = strip_markdown_fence(prediction).strip()
-    artifact = re.sub(r"^\s*import\s+[^\n]+\n?", "", artifact, flags=re.MULTILINE).strip()
-    declaration = re.match(
-        r"\s*(?:noncomputable\s+)?def\s+([A-Za-z_][A-Za-z0-9_'.]*)\b",
-        artifact,
-    )
-    if declaration:
-        renamed = (
-            artifact[:declaration.start(1)]
-            + "generatedSpec"
-            + artifact[declaration.end(1):]
-        )
-        implementation_binders = " ".join(
-            f"(_ : {kind})" for kind in parameter_types
-        )
-        implementation = (
-            f"(fun {implementation_binders} => result)"
-            if implementation_binders
-            else "result"
-        )
-        arguments = " ".join(parameter_names)
-        application = f"generatedSpec {implementation} {arguments}".strip()
-        return (
-            f"{renamed}\n\n"
-            f"def candidate {binders} (result : {return_type}) : Prop :=\n"
-            f"  {application}\n"
-        )
-    body = _postcondition_body(artifact)
-    helpers = ""
-    if re.match(r"^(?:noncomputable\s+)?def\s+", body):
-        sections = re.split(r"\n\s*\n(?=\S)", body)
-        if len(sections) > 1:
-            helpers = "\n\n".join(sections[:-1]).strip() + "\n\n"
-            body = sections[-1].strip()
-    return (
-        f"{helpers}"
-        f"def candidate {binders} (result : {return_type}) : Prop :=\n"
-        f"{textwrap.indent(body, '  ')}\n"
-    )
-
-
-def _failed_candidate_evaluation(
-    reason: str, raw: dict[str, Any]
-) -> VerinaEvaluation:
-    """Score an ill-typed/incompatible generated specification as an evaluated failure."""
-    payload = {"evaluation_failure": reason, **raw}
-    detail = {"available": True, "reason": "", "raw": payload}
-    return VerinaEvaluation(
-        0.0,
-        0.0,
-        0.0,
-        "refuted",
-        "refuted",
-        0.0,
-        {
-            name: dict(detail)
-            for name in (
-                "positive_test_recall", "negative_test_rejection",
-                "behavioral_balanced_accuracy", "soundness_status",
-                "completeness_status", "verina_pass_at_1",
-            )
-        },
-    )
+def _candidate_source(prediction: str, *, binders: str, parameter_names: list[str],
+                      parameter_types: list[str], return_type: str) -> str:
+    contract = extract_contract(prediction, parameter_names, parameter_types, return_type)
+    return contract.post_source(binders, return_type)
 
 
 def evaluate_verina_tests(
-    task: SpecGenTask,
+    task: EvalTask,
     prediction: str,
     *,
     lean_workspace: Path | None,
     timeout_sec: float,
+    lean_import: str = "Mathlib",
 ) -> VerinaEvaluation:
     """Evaluate all bundled VERINA positive and negative examples in one Lean run."""
+    def unavailable(reason, raw=None):
+        tests = task.metadata.get("tests", {})
+        cases = []
+        for kind, key in [("positive", "expected"), ("negative", "unexpected")]:
+            groups = tests.get(key, []) if isinstance(tests, dict) else []
+            if isinstance(groups, list):
+                for input_index, outputs in enumerate(groups):
+                    if isinstance(outputs, list):
+                        cases.extend({"kind": kind, "input_index": input_index, "output_index": i,
+                                      "status": "unavailable", "reason": reason} for i, _ in enumerate(outputs))
+        return _unavailable(reason, {"case_outcomes": cases, **(raw or {})})
     try:
         payload = _test_payload(task)
     except (KeyError, TypeError, ValueError) as exc:
-        return _unavailable(f"invalid_verina_test_metadata:{exc}")
+        return unavailable(f"invalid_verina_test_metadata:{exc}")
     if payload is None:
-        return _unavailable("missing_verina_test_metadata")
+        return unavailable("missing_verina_test_metadata")
     positives, negatives, binders, return_type = payload
     if not positives or not negatives:
-        return _unavailable("verina_requires_positive_and_negative_tests")
+        return unavailable("verina_requires_positive_and_negative_tests")
 
     signature = task.metadata["signature"]
     parameters = signature["parameters"]
+    try:
+        contract = extract_contract(prediction, parameters["param_name"], parameters["param_type"], return_type)
+    except ContractError as exc:
+        return unavailable(str(exc), {"original_candidate": prediction, "stage": "extraction"})
     candidate_source = _candidate_source(
         prediction,
         binders=binders,
@@ -233,58 +183,57 @@ def evaluate_verina_tests(
         parameter_types=[str(kind) for kind in parameters["param_type"]],
         return_type=return_type,
     )
-    source_lines = ["import Mathlib", "", *candidate_source.rstrip().splitlines(), ""]
+    if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_.]*", lean_import):
+        raise ValueError("lean_import must be a module name")
+    source_lines = [f"import {lean_import}", "", *candidate_source.rstrip().splitlines(), LEAN_HELPER, ""]
     unfold_names = ["candidate"]
     if re.search(r"^\s*def\s+generatedSpec\b", candidate_source, re.MULTILINE):
         unfold_names.append("generatedSpec")
-    proof = f"by unfold {' '.join(unfold_names)}; native_decide"
+    # A failed proof is not a counterexample. Evaluate a decidable proposition
+    # explicitly; unavailable decidability and elaboration errors stay unknown.
+    instance = "by dsimp [" + ", ".join(["candidate", *contract.definitions]) + "]; vcg_decidable"
+    if contract.dependent:
+        proof = " (by dsimp [" + ", ".join(contract.definitions) + "] <;> decide)"
+        positives = [e + proof for e in positives]
+        negatives = [e + proof for e in negatives]
     positive_lines: list[int] = []
     negative_lines: list[int] = []
     for expression in positives:
         positive_lines.append(len(source_lines) + 1)
-        source_lines.append(f"example : {expression} := {proof}")
+        source_lines.append(f'#eval "VCG_POS:{len(positive_lines)-1}:" ++ toString (@decide ({expression}) ({instance}))')
     for expression in negatives:
         negative_lines.append(len(source_lines) + 1)
-        source_lines.append(f"example : ¬ ({expression}) := {proof}")
+        source_lines.append(f'#eval "VCG_NEG:{len(negative_lines)-1}:" ++ toString (@decide (¬ ({expression})) ({instance}))')
     source = "\n".join(source_lines) + "\n"
-    workspace = lean_workspace or default_lean_workspace()
     started = time.monotonic()
-    with tempfile.TemporaryDirectory(prefix="vcg-verina-") as tmp:
-        path = Path(tmp) / "VerinaEval.lean"
-        path.write_text(source, encoding="utf-8")
-        command, cwd = _lean_command(path, workspace)
-        if not command:
-            return _unavailable("lean_not_found")
-        # Human-readable stdout is easier to parse than JSON diagnostics here.
-        command = [part for part in command if part != "--json"]
-        try:
-            proc = subprocess.run(
-                command, cwd=cwd, text=True, capture_output=True,
-                timeout=timeout_sec, check=False,
-            )
-        except subprocess.TimeoutExpired:
-            return _unavailable(f"timeout_after_{timeout_sec:g}_sec")
+    analysis = analyze_lean(source, role="prediction", lean_workspace=lean_workspace,
+                            timeout_sec=timeout_sec)
+    if analysis.compile_ok is None:
+        return unavailable(analysis.skipped_reason)
     elapsed = time.monotonic() - started
-    diagnostic_text = proc.stdout + "\n" + proc.stderr
-    error_lines = {
-        int(match.group(1))
-        for match in re.finditer(r"\.lean:(\d+):\d+:\s+error:", diagnostic_text)
-    }
+    diagnostic_text = "\n".join(d.message for d in analysis.diagnostics)
+    error_lines = {d.line for d in analysis.diagnostics if d.severity == "error" and d.line is not None}
     first_case_line = min(positive_lines + negative_lines)
     harness_error = any(line < first_case_line for line in error_lines)
-    if proc.returncode and not error_lines:
-        return _failed_candidate_evaluation(
-            "verina_harness_rejected",
-            {"stderr": proc.stderr[-2000:], "stdout": proc.stdout[-2000:]},
+    if not analysis.compile_ok:
+        return unavailable(
+            "verina_harness_error" if harness_error else "verina_test_evaluation_error",
+            {"harness_error": harness_error, "diagnostic_tail": diagnostic_text[-2000:],
+             "extraction": contract.evidence(), "evaluated_source": source,
+             "case_outcomes": [{"kind": kind, "index": i, "status": "unavailable"}
+                               for kind, cases in [("positive", positives), ("negative", negatives)]
+                               for i, _ in enumerate(cases)]},
         )
-    positive_values = [
-        not harness_error and line not in error_lines for line in positive_lines
-    ]
-    # A successful negative example proves rejection, so store False here to
-    # preserve the downstream `sum(not value)` convention.
-    negative_values = [
-        not (not harness_error and line not in error_lines) for line in negative_lines
-    ]
+    def read_values(prefix: str, count: int) -> list[bool] | None:
+        matches = re.findall(r'^"VCG_' + prefix + r':(\d+):(true|false)"\s*$', diagnostic_text, re.MULTILINE)
+        if len(matches) != count or [int(i) for i, _ in matches] != list(range(count)):
+            return None
+        return [value == "true" for _, value in matches]
+    positive_values = read_values("POS", len(positives))
+    rejected_values = read_values("NEG", len(negatives))
+    if positive_values is None or rejected_values is None:
+        return unavailable("incomplete_verina_test_results", {"diagnostic_tail": diagnostic_text[-2000:]})
+    negative_values = [not value for value in rejected_values]
     positive_recall = sum(positive_values) / len(positive_values)
     negative_rejection = sum(not value for value in negative_values) / len(negative_values)
     balanced = (positive_recall + negative_rejection) / 2
@@ -292,13 +241,25 @@ def evaluate_verina_tests(
     completeness = "proved" if positive_recall == 1 else "refuted"
     passed = soundness == completeness == "proved"
     raw = {
+        "evidence_kind": "finite_postcondition_tests",
+        "metric_implementation": "lean_post2exe_v1",
+        "extraction": contract.evidence(),
+        "evaluated_source": source,
+        "execution_coverage": 1.0,
+        "case_outcomes": [{"kind": "positive", "index": i, "accepted": v, "expression": positives[i]} for i, v in enumerate(positive_values)]
+                         + [{"kind": "negative", "index": i, "rejected": v, "expression": negatives[i]} for i, v in enumerate(rejected_values)],
+        "scope": "bundled_expected_and_unexpected_outputs_only",
+        "precondition_evaluated": contract.dependent,
+        "lean_import": lean_import,
         "positive_count": len(positive_values),
         "negative_count": len(negative_values),
         "positive_passed": sum(positive_values),
         "negative_rejected": sum(not value for value in negative_values),
+        "failed_positive_indices": [i for i, value in enumerate(positive_values) if not value],
+        "failed_negative_indices": [i for i, value in enumerate(negative_values) if value],
         "elapsed_sec": round(elapsed, 6),
         "harness_error": harness_error,
-        "diagnostic_tail": diagnostic_text[-2000:] if proc.returncode else "",
+        "diagnostic_tail": diagnostic_text[-2000:] if not analysis.compile_ok else "",
     }
     available = {"available": True, "reason": "", "raw": raw}
     return VerinaEvaluation(

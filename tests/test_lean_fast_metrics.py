@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-import subprocess
+from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock, patch
 
@@ -16,11 +16,11 @@ from vcg_benchmark.metrics.lean.verina import (
     _lean_literal,
     evaluate_verina_tests,
 )
-from vcg_benchmark.tasks import SpecGenTask
+from vcg_benchmark.tasks import EvalTask
 
 
-def verina_task() -> SpecGenTask:
-    return SpecGenTask(
+def verina_task() -> EvalTask:
+    return EvalTask.from_fields(
         task_id="verina",
         input="Return x plus one.",
         reference="result == x + 1",
@@ -76,7 +76,7 @@ class LeanFastMetricTests(unittest.TestCase):
             },
             "tests": {"input": ["not needed by projection"]},
         }
-        task = SpecGenTask(**{**task.__dict__, "metadata": metadata})
+        task = EvalTask(**{**task.__dict__, "metadata": metadata})
         projection = project_specgen_artifact(task, "result = none", role="reference")
         self.assertTrue(projection.available)
         self.assertIn("(f : Int → Bool)", projection.source)
@@ -89,16 +89,13 @@ class LeanFastMetricTests(unittest.TestCase):
         self.assertFalse(ok)
         self.assertIn("unused_binders:y", reasons)
 
-    @patch(
-        "vcg_benchmark.metrics.lean.verina._lean_command",
-        return_value=(["lean", "/tmp/test.lean"], None),
-    )
-    @patch("vcg_benchmark.metrics.lean.verina.subprocess.run")
+    @patch("vcg_benchmark.metrics.lean.verina.analyze_lean")
     def test_verina_pass_at_1_requires_all_positive_and_negative_tests(
-        self, run: Mock, _command: Mock
+        self, run: Mock
     ) -> None:
-        run.return_value = subprocess.CompletedProcess(
-            [], 1, stdout="/tmp/test.lean:7:1: error: negative case failed\n", stderr=""
+        run.return_value = SimpleNamespace(
+            compile_ok=True,
+            diagnostics=[SimpleNamespace(line=7, severity="information", message='"VCG_POS:0:true"\n"VCG_NEG:0:true"\n"VCG_NEG:1:false"')],
         )
         result = evaluate_verina_tests(
             verina_task(), "result == x + 1", lean_workspace=None, timeout_sec=10
@@ -109,6 +106,23 @@ class LeanFastMetricTests(unittest.TestCase):
         self.assertEqual(result.completeness_status, "proved")
         self.assertEqual(result.soundness_status, "refuted")
         self.assertEqual(result.pass_at_1, 0.0)
+        evidence = result.details["negative_test_rejection"]["raw"]
+        self.assertEqual(evidence["evidence_kind"], "finite_postcondition_tests")
+        self.assertFalse(evidence["precondition_evaluated"])
+        self.assertEqual(evidence["failed_positive_indices"], [])
+        self.assertEqual(len(evidence["failed_negative_indices"]), 1)
+
+    @patch("vcg_benchmark.metrics.lean.verina.analyze_lean")
+    def test_evaluator_errors_and_missing_results_are_unknown(self, run):
+        for ok, message, line in [(False, "unknown identifier", 2),
+                                  (False, "failed to synthesize Decidable", 99),
+                                  (True, '"VCG_POS:0:true"', 99)]:
+            with self.subTest(message=message):
+                run.return_value = SimpleNamespace(compile_ok=ok, diagnostics=[
+                    SimpleNamespace(line=line, severity="error" if not ok else "information", message=message)])
+                result = evaluate_verina_tests(verina_task(), "result = x + 1", lean_workspace=None, timeout_sec=10)
+                self.assertIsNone(result.balanced_accuracy)
+                self.assertEqual(result.soundness_status, "unavailable")
 
     def test_verina_accepts_lean_encoded_array_and_list_metadata(self) -> None:
         self.assertEqual(_lean_literal("#[1, -2]", "Array Int"), "#[1, -2]")
@@ -123,13 +137,13 @@ class LeanFastMetricTests(unittest.TestCase):
             parameter_types=["Nat"],
             return_type="Nat",
         )
-        self.assertIn("def generatedSpec", source)
+        self.assertIn("def problem_spec", source)
         self.assertIn("def candidate", source)
-        self.assertIn("generatedSpec (fun (_ : Nat) => result) x", source)
+        self.assertIn("problem_spec (fun (_ : Nat) => result) x", source)
 
     def test_verina_metrics_are_unavailable_without_metadata(self) -> None:
         task = verina_task()
-        task = SpecGenTask(**{**task.__dict__, "metadata": {}})
+        task = EvalTask(**{**task.__dict__, "metadata": {}})
         result = evaluate_verina_tests(
             task, "result == x + 1", lean_workspace=None, timeout_sec=10
         )

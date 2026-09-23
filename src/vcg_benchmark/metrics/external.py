@@ -11,10 +11,10 @@ from dataclasses import asdict, dataclass
 import json
 import os
 from pathlib import Path
-import shlex
 import shutil
 import subprocess
 from typing import Any
+from ..processes import split_command, process_group_options, stop_process_tree, drain_stopped_process
 
 
 @dataclass(frozen=True)
@@ -56,7 +56,10 @@ def run_external_metric(
     """
     if not command:
         return ExternalMetricResult(False, {}, "not_configured")
-    command_parts = shlex.split(command)
+    try:
+        command_parts = split_command(command)
+    except (ValueError, OSError) as exc:
+        return ExternalMetricResult(False, {}, f"invalid_command:{exc}")
     if not command_parts:
         return ExternalMetricResult(False, {}, "empty_command")
     executable = command_parts[0]
@@ -79,21 +82,28 @@ def run_external_metric(
         sort_keys=True,
     )
     try:
-        proc = subprocess.run(
+        proc = subprocess.Popen(
             command_parts,
-            input=payload,
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
             text=True,
-            capture_output=True,
-            timeout=timeout_sec,
-            check=False,
+            encoding="utf-8",
+            errors="replace",
+            **process_group_options(),
         )
+        stdout, stderr = proc.communicate(payload, timeout=timeout_sec)
     except subprocess.TimeoutExpired:
+        stop_process_tree(proc)
+        drain_stopped_process(proc)
         return ExternalMetricResult(False, {}, "timeout")
+    except OSError as exc:
+        return ExternalMetricResult(False, {}, f"command_launch_error:{exc}")
     if proc.returncode != 0:
-        reason = (proc.stderr or proc.stdout or f"exit_code:{proc.returncode}").strip()
+        reason = (stderr or stdout or f"exit_code:{proc.returncode}").strip()
         return ExternalMetricResult(False, {}, reason[:500])
     try:
-        parsed = json.loads(proc.stdout)
+        parsed = json.loads(stdout)
     except json.JSONDecodeError:
         return ExternalMetricResult(False, {}, "malformed_json")
     if not isinstance(parsed, dict):

@@ -1,0 +1,12 @@
+import Mathlib
+
+@[reducible, simp]
+def hasOppositeSign_precond (a : Int) (b : Int) : Prop :=
+  True
+
+
+
+@[reducible, simp]
+def hasOppositeSign_postcond (a : Int) (b : Int) (result: Bool) (h_precond : hasOppositeSign_precond (a) (b)) :=
+  (((a < 0 ∧ b > 0) ∨ (a > 0 ∧ b < 0)) → result) ∧
+  (¬((a < 0 ∧ b > 0) ∨ (a > 0 ∧ b < 0)) → ¬result)

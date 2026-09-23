@@ -1,12 +1,18 @@
 from __future__ import annotations
 
 import importlib.util
+from io import StringIO
+import json
 from pathlib import Path
+import sys
 from unittest import TestCase
 from unittest.mock import patch
 
 
 ROOT = Path(__file__).resolve().parents[1]
+SCRIPTS = ROOT / "scripts"
+if str(SCRIPTS) not in sys.path:
+    sys.path.insert(0, str(SCRIPTS))
 
 
 def load_script(name: str):
@@ -36,15 +42,29 @@ class ClaudeAgentTests(TestCase):
             lean_agent.validate_benchmark_task({"backend": "lean", "input": ""})
 
     def test_lean_agent_selects_proofgen_prompt(self) -> None:
-        with (
-            patch.object(lean_agent, "access_token", return_value="token"),
-            patch.object(lean_agent.urllib.request, "urlopen") as urlopen,
-        ):
-            response = urlopen.return_value.__enter__.return_value
-            response.read.return_value = b'{"content":[{"text":"by rfl"}]}'
+        with patch("llm_provider.call_model_messages") as call:
+            call.return_value = (
+                "by rfl", {"output_tokens": 2}, {"status": "completed"}
+            )
             output = lean_agent.call_claude("theorem t : True :=", stage="proofgen")
         self.assertEqual(output, "by rfl")
-        request = urlopen.call_args.args[0]
-        payload = lean_agent.json.loads(request.data)
-        self.assertIn("proof generator", payload["system"])
-        self.assertIn("final target theorem", payload["messages"][0]["content"])
+        messages = call.call_args.args[0]
+        self.assertIn("proof generator", messages[0]["content"])
+        self.assertIn("final target theorem", messages[1]["content"])
+
+    def test_lean_agent_reads_runner_budget_outside_dataset_metadata(self) -> None:
+        task = {
+            "backend": "lean", "language": "lean4", "stage": "specgen",
+            "input": "Return x.", "generation_max_tokens": 1234,
+            "metadata": {"_generation_max_tokens": 9999},
+        }
+        stdout = StringIO()
+        with patch("sys.stdin", StringIO(json.dumps(task))), \
+             patch("sys.stdout", stdout), \
+             patch.object(lean_agent, "call_claude_response", return_value={
+                 "text": "def p := True", "raw_provider_response": {},
+                 "usage": {}, "stop_reason": "completed",
+             }) as call:
+            lean_agent.main()
+        self.assertEqual(call.call_args.kwargs["max_tokens"], 1234)
+        self.assertEqual(json.loads(stdout.getvalue())["metadata"]["max_tokens"], 1234)

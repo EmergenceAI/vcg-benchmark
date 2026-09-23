@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """LeanAide autoformalization adapter for the benchmark agent protocol.
 
-The benchmark writes one ``SpecGenTask`` JSON object to stdin. This adapter
+The benchmark writes one ``AgentTask`` JSON object to stdin. This adapter
 forwards the task's natural-language input to a running LeanAide HTTP server
 and emits the normal benchmark ``AgentOutput`` JSON shape on stdout.
 """
@@ -347,8 +347,7 @@ def main() -> int:
             "observed_candidate_count": candidate_count,
             "unique_candidate_count": unique_candidate_count,
             "repair_count": repair_count,
-            "endpoint_location": _env("ANTHROPIC_VERTEX_REGION", "")
-            or _env("ANTHROPIC_VERTEX_LOCATION", "us-east5"),
+            "llm_provider": _env("VCG_LLM_PROVIDER", "openai"),
             "extraction_method": recovery_detail.get("extraction_method", "definition_code"),
             "extraction_offsets": recovery_detail.get("offsets"),
             "recovery_validation": recovery_detail.get("validation"),

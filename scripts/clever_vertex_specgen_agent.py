@@ -31,7 +31,7 @@ BENCHMARK_UPSTREAM_COMMIT = "7d0e80f5b35383126148267c8bfbbd6fe8ff2309"
 
 
 class ClaudeVertexPrompter:
-    """Provider-only replacement for CLEVER's upstream SimplePrompter."""
+    """Provider-only replacement using the configured OpenAI/Vertex transport."""
 
     def __init__(self, system_prompt_path: str, example_prompt_path: str):
         from copra.prompt_generator.dfs_agent_grammar import DfsAgentGrammar
@@ -43,13 +43,13 @@ class ClaudeVertexPrompter:
         self.last_usage: dict[str, Any] = {}
 
     def run_prompt(self, message: str) -> list[dict[str, str]]:
-        from claude_vertex_agent import call_claude_messages
+        from llm_provider import call_model_messages
 
         messages = self.system_messages + [{"role": "user", "content": message}]
-        text, usage = call_claude_messages(
+        text, usage, _ = call_model_messages(
             messages,
-            max_tokens=int(env("CLEVER_VERTEX_MAX_TOKENS", "5000")),
-            temperature=float(env("CLEVER_VERTEX_TEMPERATURE", "0.75")),
+            max_tokens=int(env("CLEVER_MAX_OUTPUT_TOKENS", env("CLEVER_VERTEX_MAX_TOKENS", "5000"))),
+            temperature=float(env("CLEVER_TEMPERATURE", env("CLEVER_VERTEX_TEMPERATURE", "0.75"))),
             stop_sequences=["[END]"],
         )
         self.last_usage = usage
@@ -99,9 +99,11 @@ def run_with_signature(
     if not body:
         raise RuntimeError("CLEVER returned an empty specification")
     output = f"{spec_signature}\n{body}".strip()
-    _, _, model = vertex_config()
+    from llm_provider import model_name, provider_metadata_name
+
+    model = model_name()
     metadata = {
-        "provider": "vertex-ai",
+        "provider": provider_metadata_name(),
         "model": model,
         "method": method,
         "upstream_commit": prover_revision,
@@ -127,29 +129,48 @@ def run(task: dict[str, Any]) -> dict[str, Any]:
 
     benchmark = Benchmark()
     benchmark.load_all()
-    source_id = str(task.get("source_id", ""))
-    matches = [
-        problem
-        for problem in benchmark.problems
-        if problem.problem_spec_metadata
-        and problem.problem_spec_metadata.function_signature == source_id
-    ]
-    if len(matches) != 1:
-        raise KeyError(
-            f"expected one upstream CLEVER problem for {source_id!r}, found {len(matches)}"
-        )
+    problem = match_upstream_problem(benchmark.problems, task)
     problem_view = ProblemViewTask(
         benchmark=benchmark,
         component=TaskComponent.SPEC_ISOMORPHISM,
         report_dir=bench_repo / ".vcg-unused-reports",
     )
-    upstream_problem = problem_view.get_view(matches[0].problem_id)
+    upstream_problem = problem_view.get_view(problem.problem_id)
     spec_signature = str(upstream_problem.problem_spec_formal_generated or "").strip()
     return run_with_signature(
         task,
         spec_signature=spec_signature,
         method="clever-upstream-few-shot-specgen",
         extra_metadata={"benchmark_upstream_commit": benchmark_revision},
+    )
+
+
+def match_upstream_problem(problems: list[Any], task: dict[str, Any]) -> Any:
+    """Match a CLEVER row by signature and public problem statement."""
+    source_id = str(task.get("source_id", ""))
+    signature_matches = [
+        problem
+        for problem in problems
+        if problem.problem_spec_metadata
+        and problem.problem_spec_metadata.function_signature == source_id
+    ]
+    if len(signature_matches) == 1:
+        return signature_matches[0]
+    task_input = str(task.get("input", "")).strip()
+    prompt_matches = [
+        problem
+        for problem in signature_matches
+        if str(problem.problem_spec_nl or "").strip() == task_input
+    ]
+    if len(prompt_matches) == 1:
+        return prompt_matches[0]
+    if not signature_matches:
+        raise KeyError(
+            f"no upstream CLEVER problem matches signature {source_id!r}"
+        )
+    raise KeyError(
+        f"could not uniquely match CLEVER signature {source_id!r} and public task input; "
+        f"signature matches={len(signature_matches)}, prompt matches={len(prompt_matches)}"
     )
 
 

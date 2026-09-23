@@ -10,7 +10,7 @@ run_name="${3:-lean-specgen-random-${sample_count}-seed-${sample_seed}-$(date +%
 source_dataset="${4:-}"
 run_root=".eval-runs/${run_name}"
 leanaide_run="${run_root}/leanaide"
-claude_run="${run_root}/claude-vertex"
+claude_run="${run_root}/prompted-model"
 dashboard_dir="${run_root}/dashboard"
 server_log="${run_root}/leanaide-server.log"
 server_pid=""
@@ -45,18 +45,20 @@ export LEANAIDE_URL="${LEANAIDE_URL:-http://127.0.0.1:7654}"
 export LEANAIDE_API_TASK="${LEANAIDE_API_TASK:-translate_def}"
 export LEANAIDE_HTTP_TIMEOUT_SEC="${LEANAIDE_HTTP_TIMEOUT_SEC:-3600}"
 export LEANAIDE_STARTUP_TIMEOUT_SEC="${LEANAIDE_STARTUP_TIMEOUT_SEC:-1800}"
-export ANTHROPIC_DEFAULT_SONNET_MODEL="${ANTHROPIC_DEFAULT_SONNET_MODEL:-claude-sonnet-4-6}"
+export VCG_LLM_PROVIDER="${VCG_LLM_PROVIDER:-openai}"
+export OPENAI_MODEL="${OPENAI_MODEL:-gpt-5.6}"
 # Override these when your Vertex contract or model pricing differs.
 export VCG_VERTEX_INPUT_USD_PER_MILLION="${VCG_VERTEX_INPUT_USD_PER_MILLION:-3}"
 export VCG_VERTEX_OUTPUT_USD_PER_MILLION="${VCG_VERTEX_OUTPUT_USD_PER_MILLION:-15}"
 
-if [[ -z "${GOOGLE_OAUTH_ACCESS_TOKEN:-}" ]]; then
-  echo "Validating Google authentication..."
-  if ! gcloud auth print-access-token >/dev/null; then
-    echo >&2
-    echo "Google authentication is unavailable. Run 'gcloud auth login' and retry." >&2
+if [[ "$VCG_LLM_PROVIDER" == "openai" ]]; then
+  if [[ -z "${OPENAI_API_KEY:-}" ]]; then
+    echo "OPENAI_API_KEY is required when VCG_LLM_PROVIDER=openai." >&2
     exit 1
   fi
+elif [[ -z "${GOOGLE_OAUTH_ACCESS_TOKEN:-}" ]]; then
+  echo "Validating legacy Google authentication..."
+  gcloud auth print-access-token >/dev/null || exit 1
 fi
 
 # LeanAide caches model responses, including transport-error payloads. Preserve
@@ -199,6 +201,8 @@ run_agent() {
     --timeout-sec 3600 \
     --disable-leanscorer \
     --abort-on-auth-error \
+    --generation-workers "${VCG_GENERATION_WORKERS:-6}" \
+    --validation-workers "${VCG_VALIDATION_WORKERS:-4}" \
     --typecheck-workers "${VCG_TYPECHECK_WORKERS:-4}" \
     --beq-workers "${VCG_BEQ_WORKERS:-2}" \
     --gted-workers "${VCG_GTED_WORKERS:-2}" \
@@ -224,27 +228,27 @@ run_agent() {
 
 echo
 echo "Generating and caching LeanAide answers..."
-run_agent "$leanaide_run" leanaide vertex-translate-def-v1 \
+run_agent "$leanaide_run" leanaide configured-provider-translate-def-v2 \
   scripts/leanaide_agent.py --generation-only
 
 echo
-echo "Generating and caching prompted Claude answers..."
-run_agent "$claude_run" claude-vertex prompted-one-pass-v1 \
+echo "Generating and caching prompted model answers..."
+run_agent "$claude_run" prompted-model one-pass-v2 \
   scripts/claude_vertex_lean_agent.py --generation-only
 
 echo
 echo "Computing LeanAide metrics from cache..."
-run_agent "$leanaide_run" leanaide vertex-translate-def-v1 \
+run_agent "$leanaide_run" leanaide configured-provider-translate-def-v2 \
   scripts/leanaide_agent.py --metrics-only
 
 echo
-echo "Computing prompted Claude metrics from cache..."
-run_agent "$claude_run" claude-vertex prompted-one-pass-v1 \
+echo "Computing prompted model metrics from cache..."
+run_agent "$claude_run" prompted-model one-pass-v2 \
   scripts/claude_vertex_lean_agent.py --metrics-only
 
-require_predictions "Claude Vertex" "$claude_run/results.jsonl"
+require_predictions "Prompted model" "$claude_run/results.jsonl"
 print_unavailable_reasons "LeanAide" "$leanaide_run/results.jsonl"
-print_unavailable_reasons "Claude Vertex" "$claude_run/results.jsonl"
+print_unavailable_reasons "Prompted model" "$claude_run/results.jsonl"
 
 echo
 echo "Comparison"
@@ -308,7 +312,7 @@ echo "Generating dashboard..."
 .venv/bin/vcg-bench dashboard \
   --results "$leanaide_run" "$claude_run" \
   --out-dir "$dashboard_dir" \
-  --title "Lean SpecGen: LeanAide vs Prompted Claude Vertex — Random ${sample_count}"
+  --title "Lean SpecGen: LeanAide vs Prompted Model — Random ${sample_count}"
 
 echo
 echo "Done."

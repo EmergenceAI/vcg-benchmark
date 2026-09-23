@@ -1,0 +1,376 @@
+[
+  {
+    "family": "longest_increasing_subsequence_length",
+    "rows": [
+      173,
+      181,
+      203,
+      223,
+      238,
+      259,
+      263
+    ],
+    "relationship": "same_semantic_task",
+    "note": "Seven paraphrases/representations of strict LIS length; none is the contiguous version at row321.",
+    "split_policy": "Keep family together across development/test; do not automatically delete contract variants."
+  },
+  {
+    "family": "longest_common_subsequence_length",
+    "rows": [
+      183,
+      316
+    ],
+    "relationship": "exact_input_and_reference",
+    "note": "Same Array Int LCS-length task; different source IDs.",
+    "split_policy": "Keep family together across development/test; do not automatically delete contract variants."
+  },
+  {
+    "family": "maximum_natural_list",
+    "rows": [
+      227,
+      268
+    ],
+    "relationship": "same_semantic_task",
+    "note": "Same public input text; precondition length>0 versus !=[].",
+    "split_policy": "Keep family together across development/test; do not automatically delete contract variants."
+  },
+  {
+    "family": "swap_two_integers",
+    "rows": [
+      265,
+      320,
+      322
+    ],
+    "relationship": "same_semantic_task",
+    "note": "Same Int pair swap, with fst/snd versus 1/2 notation.",
+    "split_policy": "Keep family together across development/test; do not automatically delete contract variants."
+  },
+  {
+    "family": "triple_integer",
+    "rows": [
+      164,
+      286,
+      326,
+      329
+    ],
+    "relationship": "same_semantic_task",
+    "note": "Branching/implementation prose differs but all contracts ask for 3*x.",
+    "split_policy": "Keep family together across development/test; do not automatically delete contract variants."
+  },
+  {
+    "family": "even_integer",
+    "rows": [
+      202,
+      310
+    ],
+    "relationship": "same_semantic_task",
+    "note": "Existential-divisibility versus modulo encoding.",
+    "split_policy": "Keep family together across development/test; do not automatically delete contract variants."
+  },
+  {
+    "family": "minimum_two_integers",
+    "rows": [
+      172,
+      226
+    ],
+    "relationship": "same_semantic_task",
+    "note": "Same Int minimum task with renamed arguments.",
+    "split_policy": "Keep family together across development/test; do not automatically delete contract variants."
+  },
+  {
+    "family": "sort_integer_list",
+    "rows": [
+      249,
+      277,
+      307
+    ],
+    "relationship": "same_extensional_task_different_algorithm_requests",
+    "note": "Insertion/merge sort differs in prose but reference is sorted permutation.",
+    "split_policy": "Keep family together across development/test; do not automatically delete contract variants."
+  },
+  {
+    "family": "sort_integer_array",
+    "rows": [
+      193,
+      298
+    ],
+    "relationship": "same_extensional_task_different_algorithm_requests",
+    "note": "Bubble/selection sort prose, same sorted-permutation output requirement.",
+    "split_policy": "Keep family together across development/test; do not automatically delete contract variants."
+  },
+  {
+    "family": "merge_sorted_integer_lists",
+    "rows": [
+      267,
+      291
+    ],
+    "relationship": "same_semantic_task",
+    "note": "Renamed arguments; same two nondecreasing integer lists.",
+    "split_policy": "Keep family together across development/test; do not automatically delete contract variants."
+  },
+  {
+    "family": "majority_guaranteed_integer",
+    "rows": [
+      198,
+      254
+    ],
+    "relationship": "same_semantic_task",
+    "note": "Same guaranteed-majority List Int problem.",
+    "split_policy": "Keep family together across development/test; do not automatically delete contract variants."
+  },
+  {
+    "family": "even_array_filter",
+    "rows": [
+      176,
+      196
+    ],
+    "relationship": "same_intent_different_reference_strength",
+    "note": "Both preserve all occurrences and order publicly; row196 reference loses multiplicity.",
+    "split_policy": "Keep family together across development/test; do not automatically delete contract variants."
+  },
+  {
+    "family": "palindrome_representations",
+    "rows": [
+      47,
+      192,
+      319
+    ],
+    "relationship": "related_contract_variants",
+    "note": "String versus List Char; same plain reversal principle. Keep alphabet-only/alphanumeric variants separate.",
+    "split_policy": "Keep family together across development/test; do not automatically delete contract variants."
+  },
+  {
+    "family": "palindrome_normalization",
+    "rows": [
+      180,
+      229
+    ],
+    "relationship": "related_not_equivalent",
+    "note": "Alphanumeric versus alphabetic normalization differ on digits.",
+    "split_policy": "Keep family together across development/test; do not automatically delete contract variants."
+  },
+  {
+    "family": "close_pair",
+    "rows": [
+      0,
+      228
+    ],
+    "relationship": "related_not_equivalent",
+    "note": "Rat surrogate versus Float, threshold assumptions, and distinct-value ambiguity differ.",
+    "split_policy": "Keep family together across development/test; do not automatically delete contract variants."
+  },
+  {
+    "family": "maximum_representations",
+    "rows": [
+      34,
+      219,
+      227,
+      268
+    ],
+    "relationship": "related_contract_variants",
+    "note": "Int/List, Int/Array, Nat/List and empty-domain choices.",
+    "split_policy": "Keep family together across development/test; do not automatically delete contract variants."
+  },
+  {
+    "family": "maximum_subarray",
+    "rows": [
+      185,
+      218,
+      287
+    ],
+    "relationship": "related_not_equivalent",
+    "note": "Nonempty maximum versus allowing the empty subarray; all-negative inputs separate them.",
+    "split_policy": "Keep family together across development/test; do not automatically delete contract variants."
+  },
+  {
+    "family": "majority_representations",
+    "rows": [
+      198,
+      201,
+      254,
+      272
+    ],
+    "relationship": "related_not_equivalent",
+    "note": "Guaranteed majority versus -1 fallback, Int versus Nat.",
+    "split_policy": "Keep family together across development/test; do not automatically delete contract variants."
+  },
+  {
+    "family": "merge_representations",
+    "rows": [
+      256,
+      267,
+      291
+    ],
+    "relationship": "related_contract_variants",
+    "note": "Array Nat versus List Int; preserve multiplicities.",
+    "split_policy": "Keep family together across development/test; do not automatically delete contract variants."
+  },
+  {
+    "family": "two_sum",
+    "rows": [
+      188,
+      258,
+      314,
+      334
+    ],
+    "relationship": "related_not_equivalent",
+    "note": "Unique-solution versus lexicographically first; guaranteed solution versus Option; list/array/pair outputs.",
+    "split_policy": "Keep family together across development/test; do not automatically delete contract variants."
+  },
+  {
+    "family": "missing_natural",
+    "rows": [
+      217,
+      244
+    ],
+    "relationship": "related_contract_variants",
+    "note": "Strictly increasing precondition versus nondecreasing with duplicates.",
+    "split_policy": "Keep family together across development/test; do not automatically delete contract variants."
+  },
+  {
+    "family": "search_first_index",
+    "rows": [
+      178,
+      211,
+      285,
+      341
+    ],
+    "relationship": "related_not_equivalent",
+    "note": "Array-size sentinel, guaranteed-present input, sorted -1 sentinel, and unrestricted -1 sentinel.",
+    "split_policy": "Keep family together across development/test; do not automatically delete contract variants."
+  },
+  {
+    "family": "insertion_index",
+    "rows": [
+      182,
+      296
+    ],
+    "relationship": "related_contract_variants",
+    "note": "Distinct sorted List versus nondecreasing Array.",
+    "split_policy": "Keep family together across development/test; do not automatically delete contract variants."
+  },
+  {
+    "family": "zeroes_to_end",
+    "rows": [
+      175,
+      205
+    ],
+    "relationship": "related_contract_variants",
+    "note": "List versus Array; same order-preserving behavior.",
+    "split_policy": "Keep family together across development/test; do not automatically delete contract variants."
+  },
+  {
+    "family": "run_length_encoding",
+    "rows": [
+      161,
+      235
+    ],
+    "relationship": "related_not_equivalent",
+    "note": "Encoded string versus list of (Char,Nat); maximal-run and digit-format constraints differ.",
+    "split_policy": "Keep family together across development/test; do not automatically delete contract variants."
+  },
+  {
+    "family": "water_trapping",
+    "rows": [
+      189,
+      242
+    ],
+    "relationship": "related_contract_variants",
+    "note": "Natural-list versus nonnegative integer-list representation.",
+    "split_policy": "Keep family together across development/test; do not automatically delete contract variants."
+  },
+  {
+    "family": "balanced_parentheses",
+    "rows": [
+      55,
+      60,
+      118,
+      131
+    ],
+    "relationship": "related_not_equivalent",
+    "note": "Different brackets; single-string balance versus concatenation or nested subsequence.",
+    "split_policy": "Keep family together across development/test; do not automatically delete contract variants."
+  },
+  {
+    "family": "distinct_sorted_list",
+    "rows": [
+      33,
+      166
+    ],
+    "relationship": "same_intent_different_reference_strength",
+    "note": "Sorted uniqueness; row33 membership biconditional admits empty output.",
+    "split_policy": "Keep family together across development/test; do not automatically delete contract variants."
+  },
+  {
+    "family": "prime_predicate",
+    "rows": [
+      30,
+      81,
+      332
+    ],
+    "relationship": "related_not_equivalent",
+    "note": "Numeric input versus string length; n>=2 precondition differs.",
+    "split_policy": "Keep family together across development/test; do not automatically delete contract variants."
+  },
+  {
+    "family": "sum_to_n",
+    "rows": [
+      59,
+      261
+    ],
+    "relationship": "same_intent_different_reference_strength",
+    "note": "Same sum target; recursive global reference versus closed arithmetic equation.",
+    "split_policy": "Keep family together across development/test; do not automatically delete contract variants."
+  },
+  {
+    "family": "smallest_distinct_second",
+    "rows": [
+      89,
+      231
+    ],
+    "relationship": "related_contract_variants",
+    "note": "Option fallback versus precondition guaranteeing a second value.",
+    "split_policy": "Keep family together across development/test; do not automatically delete contract variants."
+  },
+  {
+    "family": "character_case_transform",
+    "rows": [
+      26,
+      159,
+      271,
+      337
+    ],
+    "relationship": "related_not_equivalent",
+    "note": "Flip versus no-letter reversal versus one-direction case conversion; alphabet policy matters.",
+    "split_policy": "Keep family together across development/test; do not automatically delete contract variants."
+  },
+  {
+    "family": "duplicate_first",
+    "rows": [
+      200,
+      331
+    ],
+    "relationship": "related_contract_variants",
+    "note": "Integer versus character and ambiguous first/second occurrence; output representation conflicts.",
+    "split_policy": "Keep family together across development/test; do not automatically delete contract variants."
+  },
+  {
+    "family": "integer_absolute_value_demo",
+    "rows": [
+      240
+    ],
+    "relationship": "demo_related_same_intent",
+    "note": "CLEVER find_magnitude demonstration asks exactly this behavior; no exact public-input text match.",
+    "split_policy": "Keep family together across development/test; do not automatically delete contract variants."
+  },
+  {
+    "family": "prefix_accumulation_demo",
+    "rows": [
+      3,
+      284
+    ],
+    "relationship": "demo_related_not_equivalent",
+    "note": "CLEVER coins_won demonstration counts qualifying prefix balances; shared mechanism, different output.",
+    "split_policy": "Keep family together across development/test; do not automatically delete contract variants."
+  }
+]

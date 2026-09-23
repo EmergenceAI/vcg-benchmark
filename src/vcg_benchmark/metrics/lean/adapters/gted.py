@@ -14,12 +14,12 @@ from pathlib import Path
 import json
 import os
 import re
-import signal
 import shutil
 import stat
 import subprocess
 import sys
 from typing import Any, Iterator
+from ....processes import process_group_options, stop_process_tree, drain_stopped_process
 
 
 @dataclass(frozen=True)
@@ -265,12 +265,14 @@ def default_gted_repo() -> Path | None:
 
 def default_gted_lean_workspace() -> Path | None:
     """Return the shared Lean/Mathlib workspace GTED should use."""
+    from vcg_benchmark.runtime import configure_local_runtime
+    configure_local_runtime()
     env_path = os.environ.get("VCG_GTED_LEAN_WORKSPACE")
     if env_path:
         path = Path(env_path).expanduser()
-        return path if (path / "lakefile.toml").is_file() else None
+        return path if any((path / name).is_file() for name in ("lakefile.toml", "lakefile.lean")) else None
     shared = Path.home() / "lean-workspaces" / "mathlib-v4.20-global"
-    return shared if (shared / "lakefile.toml").is_file() else None
+    return shared if any((shared / name).is_file() for name in ("lakefile.toml", "lakefile.lean")) else None
 
 
 @contextmanager
@@ -289,9 +291,18 @@ def _import_context(repo: Path) -> Iterator[None]:
 
 def _lake_serve_wrapper(workspace: Path) -> str | None:
     """Create a small wrapper matching GTED's expected Lean server command."""
-    if shutil.which("lake") is None:
+    lake = shutil.which("lake")
+    if lake is None:
         return None
-    wrapper = Path(os.environ.get("VCG_LAKE_SERVE_WRAPPER", "/tmp/vcg-benchmark-gted-lake-serve"))
+    import tempfile
+    wrapper = Path(os.environ.get("VCG_LAKE_SERVE_WRAPPER", str(Path(tempfile.gettempdir()) / "vcg-benchmark-gted-lake-serve")))
+    wrapper.parent.mkdir(parents=True, exist_ok=True)
+    if os.name == "nt":
+        wrapper = wrapper.with_suffix(".cmd")
+        # GTED invokes this command with only --server. Lake supplies the project
+        # environment and receives LSP over stdin/stdout directly.
+        wrapper.write_text(f'@echo off\n"{lake}" serve\n', encoding="utf-8")
+        return str(wrapper)
     wrapper.write_text(
         "#!/bin/sh\n"
         'if [ "$1" = "--server" ]; then shift; fi\n'
@@ -669,13 +680,15 @@ def run_gted_library(reference: str, prediction: str, *, timeout_sec: float = 30
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
         text=True,
-        start_new_session=True,
+        encoding="utf-8",
+        errors="replace",
+        **process_group_options(),
     )
     try:
         stdout, stderr = proc.communicate(payload, timeout=timeout_sec)
     except subprocess.TimeoutExpired:
-        os.killpg(proc.pid, signal.SIGKILL)
-        proc.communicate()
+        stop_process_tree(proc)
+        drain_stopped_process(proc)
         return GTEDResult(False, {}, f"timeout_after_{timeout_sec:g}_sec")
     if proc.returncode != 0:
         reason = (stderr or stdout or f"exit_code:{proc.returncode}").strip()

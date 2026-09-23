@@ -11,7 +11,7 @@ import csv
 from pathlib import Path
 import random
 
-from .tasks import SpecGenTask, task_from_row
+from .tasks import EvalTask, task_from_row
 
 
 def repo_root() -> Path:
@@ -53,13 +53,13 @@ def load_tasks(
     sample_cases: int | None = None,
     random_seed: int = 0,
     source_datasets: set[str] | None = None,
-) -> list[SpecGenTask]:
+) -> list[EvalTask]:
     """Load validated SpecGen tasks.
 
     Filtering happens after row validation so malformed rows are caught even
     when a later filter would otherwise skip them.
     """
-    tasks: list[SpecGenTask] = []
+    tasks: list[EvalTask] = []
     for index, row in enumerate(load_rows(dataset_root, backend=backend, stage=stage)):
         task = task_from_row(row, index)
         if task.backend != backend:

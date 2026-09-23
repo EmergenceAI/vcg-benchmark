@@ -7,8 +7,8 @@ the metric computation modules.
 
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass
-from typing import Literal
+from dataclasses import asdict, dataclass, replace
+from typing import Any, Literal
 
 Backend = Literal["dafny", "lean"]
 
@@ -25,9 +25,18 @@ class MetricDefinition:
     direction: Literal["higher", "lower", ""] = ""
     requires: str = ""
     availability: str = "always"
+    family: str = ""
+    inputs: tuple[str, ...] = ()
+    method: str = ""
+    evidence_scope: str = ""
+    execution_group: str = ""
+    depends_on: tuple[str, ...] = ()
 
-    def to_json(self) -> dict[str, str]:
-        return asdict(self)
+    def to_json(self) -> dict[str, Any]:
+        result = asdict(self)
+        result["inputs"] = list(self.inputs)
+        result["depends_on"] = list(self.depends_on)
+        return result
 
 
 DAFNY_CATALOG = [
@@ -61,6 +70,12 @@ DAFNY_CATALOG = [
 
 
 LEAN_CATALOG = [
+    MetricDefinition(
+        "required_input_recall", "Precondition evaluation", "lean", "numeric",
+        "Fraction of bundled required inputs accepted by an explicitly separated candidate precondition; finite evidence only.",
+        direction="higher", requires="Explicit VERINA precondition/postcondition pair, required inputs and Lean",
+        availability="conditional",
+    ),
     MetricDefinition(
         "typecheck_ok",
         "Typecheck Rate",
@@ -261,9 +276,16 @@ def metric_catalog(backend: Backend, stage: str = "specgen") -> list[MetricDefin
         if backend != "lean":
             raise ValueError("proofgen metrics currently support only Lean")
         return list(LEAN_PROOFGEN_CATALOG)
+    if backend == "lean":
+        from .lean.taxonomy import LEAN_SPECGEN_TAXONOMY
+
+        return [
+            replace(definition, **asdict(LEAN_SPECGEN_TAXONOMY[definition.name]))
+            for definition in LEAN_CATALOG
+        ]
     return list(CATALOG_BY_BACKEND[backend])
 
 
-def metric_catalog_json(backend: Backend, stage: str = "specgen") -> list[dict[str, str]]:
+def metric_catalog_json(backend: Backend, stage: str = "specgen") -> list[dict[str, Any]]:
     """Return JSON-serializable metric definitions for reports."""
     return [definition.to_json() for definition in metric_catalog(backend, stage)]

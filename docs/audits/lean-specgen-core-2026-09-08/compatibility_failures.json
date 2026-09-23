@@ -1,0 +1,4417 @@
+[
+  {
+    "audit_index": 1,
+    "source_id": "def separate_paren_groups(paren_string: str) -> List[str]",
+    "diagnostics": [
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 15,
+            "character": 0
+          },
+          "end": {
+            "line": 15,
+            "character": 29
+          }
+        },
+        "message": "unknown identifier 'balanced_paren_non_computable'",
+        "fullRange": {
+          "start": {
+            "line": 15,
+            "character": 0
+          },
+          "end": {
+            "line": 15,
+            "character": 29
+          }
+        }
+      },
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 16,
+            "character": 0
+          },
+          "end": {
+            "line": 16,
+            "character": 18
+          }
+        },
+        "message": "unknown identifier 'count_paren_groups'",
+        "fullRange": {
+          "start": {
+            "line": 16,
+            "character": 0
+          },
+          "end": {
+            "line": 16,
+            "character": 18
+          }
+        }
+      },
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 26,
+            "character": 0
+          },
+          "end": {
+            "line": 26,
+            "character": 29
+          }
+        },
+        "message": "unknown identifier 'balanced_paren_non_computable'",
+        "fullRange": {
+          "start": {
+            "line": 26,
+            "character": 0
+          },
+          "end": {
+            "line": 26,
+            "character": 29
+          }
+        }
+      },
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 27,
+            "character": 0
+          },
+          "end": {
+            "line": 27,
+            "character": 18
+          }
+        },
+        "message": "unknown identifier 'count_paren_groups'",
+        "fullRange": {
+          "start": {
+            "line": 27,
+            "character": 0
+          },
+          "end": {
+            "line": 27,
+            "character": 18
+          }
+        }
+      }
+    ]
+  },
+  {
+    "audit_index": 6,
+    "source_id": "def parse_nested_parens(paren_string: str) -> List[int]",
+    "diagnostics": [
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 14,
+            "character": 0
+          },
+          "end": {
+            "line": 14,
+            "character": 29
+          }
+        },
+        "message": "unknown identifier 'balanced_paren_non_computable'",
+        "fullRange": {
+          "start": {
+            "line": 14,
+            "character": 0
+          },
+          "end": {
+            "line": 14,
+            "character": 29
+          }
+        }
+      },
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 15,
+            "character": 17
+          },
+          "end": {
+            "line": 15,
+            "character": 38
+          }
+        },
+        "message": "unknown identifier 'count_max_paren_depth'",
+        "fullRange": {
+          "start": {
+            "line": 15,
+            "character": 17
+          },
+          "end": {
+            "line": 15,
+            "character": 38
+          }
+        }
+      }
+    ]
+  },
+  {
+    "audit_index": 10,
+    "source_id": "def make_palindrome(string: str) -> str",
+    "diagnostics": [
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 9,
+            "character": 0
+          },
+          "end": {
+            "line": 9,
+            "character": 13
+          }
+        },
+        "message": "unknown identifier 'is_palindrome'",
+        "fullRange": {
+          "start": {
+            "line": 9,
+            "character": 0
+          },
+          "end": {
+            "line": 9,
+            "character": 13
+          }
+        }
+      },
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 15,
+            "character": 0
+          },
+          "end": {
+            "line": 15,
+            "character": 13
+          }
+        },
+        "message": "unknown identifier 'is_palindrome'",
+        "fullRange": {
+          "start": {
+            "line": 15,
+            "character": 0
+          },
+          "end": {
+            "line": 15,
+            "character": 13
+          }
+        }
+      }
+    ]
+  },
+  {
+    "audit_index": 45,
+    "source_id": "def fib4(n: int)",
+    "diagnostics": [
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 9,
+            "character": 0
+          },
+          "end": {
+            "line": 9,
+            "character": 26
+          }
+        },
+        "message": "unknown identifier 'fibonacci_non_computable_4'",
+        "fullRange": {
+          "start": {
+            "line": 9,
+            "character": 0
+          },
+          "end": {
+            "line": 9,
+            "character": 26
+          }
+        }
+      }
+    ]
+  },
+  {
+    "audit_index": 47,
+    "source_id": "def is_palindrome(string: str) -> Bool",
+    "diagnostics": [
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 9,
+            "character": 9
+          },
+          "end": {
+            "line": 9,
+            "character": 22
+          }
+        },
+        "message": "unknown identifier 'is_palindrome'",
+        "fullRange": {
+          "start": {
+            "line": 9,
+            "character": 9
+          },
+          "end": {
+            "line": 9,
+            "character": 22
+          }
+        }
+      }
+    ]
+  },
+  {
+    "audit_index": 54,
+    "source_id": "def fib(n: int) -> int",
+    "diagnostics": [
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 9,
+            "character": 0
+          },
+          "end": {
+            "line": 9,
+            "character": 24
+          }
+        },
+        "message": "unknown identifier 'fibonacci_non_computable'",
+        "fullRange": {
+          "start": {
+            "line": 9,
+            "character": 0
+          },
+          "end": {
+            "line": 9,
+            "character": 24
+          }
+        }
+      }
+    ]
+  },
+  {
+    "audit_index": 55,
+    "source_id": "def correct_bracketing(brackets: str) -> Bool",
+    "diagnostics": [
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 10,
+            "character": 12
+          },
+          "end": {
+            "line": 10,
+            "character": 41
+          }
+        },
+        "message": "unknown identifier 'balanced_paren_non_computable'",
+        "fullRange": {
+          "start": {
+            "line": 10,
+            "character": 12
+          },
+          "end": {
+            "line": 10,
+            "character": 41
+          }
+        }
+      }
+    ]
+  },
+  {
+    "audit_index": 60,
+    "source_id": "def correct_bracketing(brackets: str) -> Bool",
+    "diagnostics": [
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 10,
+            "character": 12
+          },
+          "end": {
+            "line": 10,
+            "character": 41
+          }
+        },
+        "message": "unknown identifier 'balanced_paren_non_computable'",
+        "fullRange": {
+          "start": {
+            "line": 10,
+            "character": 12
+          },
+          "end": {
+            "line": 10,
+            "character": 41
+          }
+        }
+      }
+    ]
+  },
+  {
+    "audit_index": 61,
+    "source_id": "def derivative(xs: List Int) -> List Int",
+    "diagnostics": [
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 10,
+            "character": 12
+          },
+          "end": {
+            "line": 10,
+            "character": 28
+          }
+        },
+        "message": "unknown identifier 'check_derivative'",
+        "fullRange": {
+          "start": {
+            "line": 10,
+            "character": 12
+          },
+          "end": {
+            "line": 10,
+            "character": 28
+          }
+        }
+      }
+    ]
+  },
+  {
+    "audit_index": 62,
+    "source_id": "def fibfib(n: int)",
+    "diagnostics": [
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 9,
+            "character": 0
+          },
+          "end": {
+            "line": 9,
+            "character": 26
+          }
+        },
+        "message": "unknown identifier 'fibonacci_non_computable_3'",
+        "fullRange": {
+          "start": {
+            "line": 9,
+            "character": 0
+          },
+          "end": {
+            "line": 9,
+            "character": 26
+          }
+        }
+      }
+    ]
+  },
+  {
+    "audit_index": 118,
+    "source_id": "def match_parens(l : list[str]) -> str",
+    "diagnostics": [
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 12,
+            "character": 14
+          },
+          "end": {
+            "line": 12,
+            "character": 43
+          }
+        },
+        "message": "unknown identifier 'balanced_paren_non_computable'",
+        "fullRange": {
+          "start": {
+            "line": 12,
+            "character": 14
+          },
+          "end": {
+            "line": 12,
+            "character": 43
+          }
+        }
+      },
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 13,
+            "character": 12
+          },
+          "end": {
+            "line": 13,
+            "character": 41
+          }
+        },
+        "message": "unknown identifier 'balanced_paren_non_computable'",
+        "fullRange": {
+          "start": {
+            "line": 13,
+            "character": 12
+          },
+          "end": {
+            "line": 13,
+            "character": 41
+          }
+        }
+      }
+    ]
+  },
+  {
+    "audit_index": 122,
+    "source_id": "def get_odd_collatz (n: int) -> List[int]",
+    "diagnostics": [
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 11,
+            "character": 26
+          },
+          "end": {
+            "line": 11,
+            "character": 43
+          }
+        },
+        "message": "unknown identifier 'collatz_reachable'",
+        "fullRange": {
+          "start": {
+            "line": 11,
+            "character": 26
+          },
+          "end": {
+            "line": 11,
+            "character": 43
+          }
+        }
+      }
+    ]
+  },
+  {
+    "audit_index": 131,
+    "source_id": "def is_nested(string: str) -> Bool",
+    "diagnostics": [
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 12,
+            "character": 4
+          },
+          "end": {
+            "line": 12,
+            "character": 18
+          }
+        },
+        "message": "unknown identifier 'is_subsequence'",
+        "fullRange": {
+          "start": {
+            "line": 12,
+            "character": 4
+          },
+          "end": {
+            "line": 12,
+            "character": 18
+          }
+        }
+      },
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 13,
+            "character": 4
+          },
+          "end": {
+            "line": 13,
+            "character": 33
+          }
+        },
+        "message": "unknown identifier 'balanced_paren_non_computable'",
+        "fullRange": {
+          "start": {
+            "line": 13,
+            "character": 4
+          },
+          "end": {
+            "line": 13,
+            "character": 33
+          }
+        }
+      },
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 14,
+            "character": 8
+          },
+          "end": {
+            "line": 14,
+            "character": 29
+          }
+        },
+        "message": "unknown identifier 'count_max_paren_depth'",
+        "fullRange": {
+          "start": {
+            "line": 14,
+            "character": 8
+          },
+          "end": {
+            "line": 14,
+            "character": 29
+          }
+        }
+      }
+    ]
+  },
+  {
+    "audit_index": 143,
+    "source_id": "def order_by_points(nums: List[int]) -> List[int]",
+    "diagnostics": [
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 13,
+            "character": 18
+          },
+          "end": {
+            "line": 13,
+            "character": 27
+          }
+        },
+        "message": "unknown identifier 'digit_sum'",
+        "fullRange": {
+          "start": {
+            "line": 13,
+            "character": 18
+          },
+          "end": {
+            "line": 13,
+            "character": 27
+          }
+        }
+      },
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 15,
+            "character": 15
+          },
+          "end": {
+            "line": 15,
+            "character": 24
+          }
+        },
+        "message": "unknown identifier 'digit_sum'",
+        "fullRange": {
+          "start": {
+            "line": 15,
+            "character": 15
+          },
+          "end": {
+            "line": 15,
+            "character": 24
+          }
+        }
+      },
+      {
+        "tags": [
+          2
+        ],
+        "source": "Lean 4",
+        "severity": 2,
+        "range": {
+          "start": {
+            "line": 17,
+            "character": 21
+          },
+          "end": {
+            "line": 17,
+            "character": 37
+          }
+        },
+        "message": "`List.indexOf` has been deprecated: use `List.idxOf` instead",
+        "fullRange": {
+          "start": {
+            "line": 17,
+            "character": 21
+          },
+          "end": {
+            "line": 17,
+            "character": 37
+          }
+        }
+      },
+      {
+        "tags": [
+          2
+        ],
+        "source": "Lean 4",
+        "severity": 2,
+        "range": {
+          "start": {
+            "line": 17,
+            "character": 40
+          },
+          "end": {
+            "line": 17,
+            "character": 57
+          }
+        },
+        "message": "`List.indexOf` has been deprecated: use `List.idxOf` instead",
+        "fullRange": {
+          "start": {
+            "line": 17,
+            "character": 40
+          },
+          "end": {
+            "line": 17,
+            "character": 57
+          }
+        }
+      }
+    ]
+  },
+  {
+    "audit_index": 154,
+    "source_id": "def int_to_mini_roman(num: Nat) -> String",
+    "diagnostics": [
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 10,
+            "character": 0
+          },
+          "end": {
+            "line": 10,
+            "character": 12
+          }
+        },
+        "message": "unknown identifier 'isValidRoman'",
+        "fullRange": {
+          "start": {
+            "line": 10,
+            "character": 0
+          },
+          "end": {
+            "line": 10,
+            "character": 12
+          }
+        }
+      },
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 10,
+            "character": 22
+          },
+          "end": {
+            "line": 10,
+            "character": 36
+          }
+        },
+        "message": "unknown identifier 'romanToDecimal'",
+        "fullRange": {
+          "start": {
+            "line": 10,
+            "character": 22
+          },
+          "end": {
+            "line": 10,
+            "character": 36
+          }
+        }
+      }
+    ]
+  },
+  {
+    "audit_index": 158,
+    "source_id": "def do_algebra(operator: List String, operand: List Nat) -> Int",
+    "diagnostics": [
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 11,
+            "character": 35
+          },
+          "end": {
+            "line": 11,
+            "character": 51
+          }
+        },
+        "message": "unknown identifier 'mergeAlternately'",
+        "fullRange": {
+          "start": {
+            "line": 11,
+            "character": 35
+          },
+          "end": {
+            "line": 11,
+            "character": 51
+          }
+        }
+      },
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 12,
+            "character": 0
+          },
+          "end": {
+            "line": 12,
+            "character": 20
+          }
+        },
+        "message": "unknown identifier 'evalArith_precedence'",
+        "fullRange": {
+          "start": {
+            "line": 12,
+            "character": 0
+          },
+          "end": {
+            "line": 12,
+            "character": 20
+          }
+        }
+      }
+    ]
+  },
+  {
+    "audit_index": 168,
+    "source_id": "verina_basic_14",
+    "diagnostics": [
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 5,
+            "character": 0
+          },
+          "end": {
+            "line": 5,
+            "character": 0
+          }
+        },
+        "message": "unexpected end of input",
+        "fullRange": {
+          "start": {
+            "line": 5,
+            "character": 0
+          },
+          "end": {
+            "line": 5,
+            "character": 0
+          }
+        }
+      }
+    ]
+  },
+  {
+    "audit_index": 169,
+    "source_id": "verina_basic_36",
+    "diagnostics": [
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 6,
+            "character": 7
+          },
+          "end": {
+            "line": 7,
+            "character": 0
+          }
+        },
+        "message": "function expected at\n  false\nterm has type\n  Bool",
+        "fullRange": {
+          "start": {
+            "line": 6,
+            "character": 7
+          },
+          "end": {
+            "line": 8,
+            "character": 4
+          }
+        }
+      },
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 10,
+            "character": 0
+          },
+          "end": {
+            "line": 10,
+            "character": 3
+          }
+        },
+        "message": "unexpected token 'let'; expected command",
+        "fullRange": {
+          "start": {
+            "line": 10,
+            "character": 0
+          },
+          "end": {
+            "line": 10,
+            "character": 3
+          }
+        }
+      },
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 18,
+            "character": 16
+          },
+          "end": {
+            "line": 18,
+            "character": 44
+          }
+        },
+        "message": "application type mismatch\n  generatedSpec fun x => result\nargument\n  fun x => result\nhas type\n  String → String : Type\nbut is expected to have type\n  Char : Type",
+        "fullRange": {
+          "start": {
+            "line": 18,
+            "character": 16
+          },
+          "end": {
+            "line": 18,
+            "character": 44
+          }
+        }
+      }
+    ]
+  },
+  {
+    "audit_index": 171,
+    "source_id": "verina_basic_49",
+    "diagnostics": [
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 3,
+            "character": 10
+          },
+          "end": {
+            "line": 4,
+            "character": 0
+          }
+        },
+        "message": "function expected at\n  0\nterm has type\n  ?m.397",
+        "fullRange": {
+          "start": {
+            "line": 3,
+            "character": 10
+          },
+          "end": {
+            "line": 5,
+            "character": 6
+          }
+        }
+      },
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 5,
+            "character": 7
+          },
+          "end": {
+            "line": 5,
+            "character": 8
+          }
+        },
+        "message": "unexpected token '>'; expected command",
+        "fullRange": {
+          "start": {
+            "line": 5,
+            "character": 7
+          },
+          "end": {
+            "line": 5,
+            "character": 8
+          }
+        }
+      },
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 13,
+            "character": 16
+          },
+          "end": {
+            "line": 13,
+            "character": 47
+          }
+        },
+        "message": "application type mismatch\n  generatedSpec fun x => result\nargument\n  fun x => result\nhas type\n  Array ℤ → Option ℕ : Type\nbut is expected to have type\n  ℤ : Type",
+        "fullRange": {
+          "start": {
+            "line": 13,
+            "character": 16
+          },
+          "end": {
+            "line": 13,
+            "character": 47
+          }
+        }
+      }
+    ]
+  },
+  {
+    "audit_index": 176,
+    "source_id": "verina_basic_60",
+    "diagnostics": [
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 8,
+            "character": 2
+          },
+          "end": {
+            "line": 8,
+            "character": 23
+          }
+        },
+        "message": "unknown identifier 'result.toList.Sublist'",
+        "fullRange": {
+          "start": {
+            "line": 8,
+            "character": 2
+          },
+          "end": {
+            "line": 8,
+            "character": 23
+          }
+        }
+      },
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 9,
+            "character": 2
+          },
+          "end": {
+            "line": 9,
+            "character": 13
+          }
+        },
+        "message": "unknown identifier 'result.size'",
+        "fullRange": {
+          "start": {
+            "line": 9,
+            "character": 2
+          },
+          "end": {
+            "line": 9,
+            "character": 13
+          }
+        }
+      },
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 9,
+            "character": 16
+          },
+          "end": {
+            "line": 9,
+            "character": 33
+          }
+        },
+        "message": "unknown identifier 'arr.toList.countP'",
+        "fullRange": {
+          "start": {
+            "line": 9,
+            "character": 16
+          },
+          "end": {
+            "line": 9,
+            "character": 33
+          }
+        }
+      },
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 3,
+            "character": 10
+          },
+          "end": {
+            "line": 4,
+            "character": 0
+          }
+        },
+        "message": "function expected at\n  0\nterm has type\n  ?m.1391",
+        "fullRange": {
+          "start": {
+            "line": 3,
+            "character": 10
+          },
+          "end": {
+            "line": 7,
+            "character": 30
+          }
+        }
+      },
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 12,
+            "character": 16
+          },
+          "end": {
+            "line": 12,
+            "character": 47
+          }
+        },
+        "message": "application type mismatch\n  generatedSpec fun x => result\nargument\n  fun x => result\nhas type\n  Array ℤ → Array ℤ : Type\nbut is expected to have type\n  ℤ : Type",
+        "fullRange": {
+          "start": {
+            "line": 12,
+            "character": 16
+          },
+          "end": {
+            "line": 12,
+            "character": 47
+          }
+        }
+      }
+    ]
+  },
+  {
+    "audit_index": 179,
+    "source_id": "verina_advanced_71",
+    "diagnostics": [
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 3,
+            "character": 2
+          },
+          "end": {
+            "line": 4,
+            "character": 0
+          }
+        },
+        "message": "function expected at\n  List.foldl (fun acc c => if c = '1' then acc + 1 else acc) 0 lst\nterm has type\n  ?m.94",
+        "fullRange": {
+          "start": {
+            "line": 3,
+            "character": 2
+          },
+          "end": {
+            "line": 5,
+            "character": 41
+          }
+        }
+      },
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 7,
+            "character": 0
+          },
+          "end": {
+            "line": 7,
+            "character": 3
+          }
+        },
+        "message": "unexpected token 'let'; expected command",
+        "fullRange": {
+          "start": {
+            "line": 7,
+            "character": 0
+          },
+          "end": {
+            "line": 7,
+            "character": 3
+          }
+        }
+      },
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 19,
+            "character": 16
+          },
+          "end": {
+            "line": 19,
+            "character": 54
+          }
+        },
+        "message": "application type mismatch\n  generatedSpec fun x x => result\nargument\n  fun x x => result\nhas type\n  String → ℕ → String : Type\nbut is expected to have type\n  List Char : Type",
+        "fullRange": {
+          "start": {
+            "line": 19,
+            "character": 16
+          },
+          "end": {
+            "line": 19,
+            "character": 54
+          }
+        }
+      }
+    ]
+  },
+  {
+    "audit_index": 188,
+    "source_id": "verina_advanced_80",
+    "diagnostics": [
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 9,
+            "character": 79
+          },
+          "end": {
+            "line": 10,
+            "character": 0
+          }
+        },
+        "message": "function expected at\n  1\nterm has type\n  ?m.7030",
+        "fullRange": {
+          "start": {
+            "line": 9,
+            "character": 79
+          },
+          "end": {
+            "line": 12,
+            "character": 15
+          }
+        }
+      },
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 12,
+            "character": 16
+          },
+          "end": {
+            "line": 12,
+            "character": 17
+          }
+        },
+        "message": "unexpected token '='; expected command",
+        "fullRange": {
+          "start": {
+            "line": 12,
+            "character": 16
+          },
+          "end": {
+            "line": 12,
+            "character": 17
+          }
+        }
+      }
+    ]
+  },
+  {
+    "audit_index": 189,
+    "source_id": "verina_advanced_77",
+    "diagnostics": [
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 8,
+            "character": 11
+          },
+          "end": {
+            "line": 8,
+            "character": 11
+          }
+        },
+        "message": "expected ';' or line break",
+        "fullRange": {
+          "start": {
+            "line": 8,
+            "character": 11
+          },
+          "end": {
+            "line": 8,
+            "character": 11
+          }
+        }
+      }
+    ]
+  },
+  {
+    "audit_index": 191,
+    "source_id": "verina_advanced_18",
+    "diagnostics": [
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 6,
+            "character": 2
+          },
+          "end": {
+            "line": 7,
+            "character": 0
+          }
+        },
+        "message": "function expected at\n  go n (if n = 0 then 1 else 0)\nterm has type\n  ℕ",
+        "fullRange": {
+          "start": {
+            "line": 6,
+            "character": 2
+          },
+          "end": {
+            "line": 8,
+            "character": 4
+          }
+        }
+      },
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 10,
+            "character": 0
+          },
+          "end": {
+            "line": 10,
+            "character": 3
+          }
+        },
+        "message": "unexpected token 'let'; expected command",
+        "fullRange": {
+          "start": {
+            "line": 10,
+            "character": 0
+          },
+          "end": {
+            "line": 10,
+            "character": 3
+          }
+        }
+      },
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 15,
+            "character": 16
+          },
+          "end": {
+            "line": 15,
+            "character": 41
+          }
+        },
+        "message": "application type mismatch\n  generatedSpec fun x => result\nargument\n  fun x => result\nhas type\n  ℕ → Bool : Type\nbut is expected to have type\n  ℕ : Type",
+        "fullRange": {
+          "start": {
+            "line": 15,
+            "character": 16
+          },
+          "end": {
+            "line": 15,
+            "character": 41
+          }
+        }
+      }
+    ]
+  },
+  {
+    "audit_index": 196,
+    "source_id": "verina_basic_34",
+    "diagnostics": [
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 8,
+            "character": 12
+          },
+          "end": {
+            "line": 8,
+            "character": 22
+          }
+        },
+        "message": "unknown identifier 'arr.toList'",
+        "fullRange": {
+          "start": {
+            "line": 8,
+            "character": 12
+          },
+          "end": {
+            "line": 8,
+            "character": 22
+          }
+        }
+      },
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 8,
+            "character": 25
+          },
+          "end": {
+            "line": 8,
+            "character": 31
+          }
+        },
+        "message": "unknown identifier 'isEven'",
+        "fullRange": {
+          "start": {
+            "line": 8,
+            "character": 25
+          },
+          "end": {
+            "line": 8,
+            "character": 31
+          }
+        }
+      },
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 8,
+            "character": 40
+          },
+          "end": {
+            "line": 8,
+            "character": 46
+          }
+        },
+        "message": "unknown identifier 'result'",
+        "fullRange": {
+          "start": {
+            "line": 8,
+            "character": 40
+          },
+          "end": {
+            "line": 8,
+            "character": 46
+          }
+        }
+      },
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 9,
+            "character": 14
+          },
+          "end": {
+            "line": 9,
+            "character": 24
+          }
+        },
+        "message": "unknown identifier 'arr.toList'",
+        "fullRange": {
+          "start": {
+            "line": 9,
+            "character": 14
+          },
+          "end": {
+            "line": 9,
+            "character": 24
+          }
+        }
+      },
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 9,
+            "character": 31
+          },
+          "end": {
+            "line": 9,
+            "character": 41
+          }
+        },
+        "message": "unknown identifier 'arr.toList'",
+        "fullRange": {
+          "start": {
+            "line": 9,
+            "character": 31
+          },
+          "end": {
+            "line": 9,
+            "character": 41
+          }
+        }
+      },
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 10,
+            "character": 4
+          },
+          "end": {
+            "line": 10,
+            "character": 10
+          }
+        },
+        "message": "unknown identifier 'isEven'",
+        "fullRange": {
+          "start": {
+            "line": 10,
+            "character": 4
+          },
+          "end": {
+            "line": 10,
+            "character": 10
+          }
+        }
+      },
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 10,
+            "character": 15
+          },
+          "end": {
+            "line": 10,
+            "character": 21
+          }
+        },
+        "message": "unknown identifier 'isEven'",
+        "fullRange": {
+          "start": {
+            "line": 10,
+            "character": 15
+          },
+          "end": {
+            "line": 10,
+            "character": 21
+          }
+        }
+      },
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 11,
+            "character": 4
+          },
+          "end": {
+            "line": 11,
+            "character": 20
+          }
+        },
+        "message": "unknown identifier 'arr.toList.idxOf'",
+        "fullRange": {
+          "start": {
+            "line": 11,
+            "character": 4
+          },
+          "end": {
+            "line": 11,
+            "character": 20
+          }
+        }
+      },
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 11,
+            "character": 25
+          },
+          "end": {
+            "line": 11,
+            "character": 41
+          }
+        },
+        "message": "unknown identifier 'arr.toList.idxOf'",
+        "fullRange": {
+          "start": {
+            "line": 11,
+            "character": 25
+          },
+          "end": {
+            "line": 11,
+            "character": 41
+          }
+        }
+      },
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 12,
+            "character": 4
+          },
+          "end": {
+            "line": 12,
+            "character": 23
+          }
+        },
+        "message": "unknown identifier 'result.toList.idxOf'",
+        "fullRange": {
+          "start": {
+            "line": 12,
+            "character": 4
+          },
+          "end": {
+            "line": 12,
+            "character": 23
+          }
+        }
+      },
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 12,
+            "character": 28
+          },
+          "end": {
+            "line": 12,
+            "character": 47
+          }
+        },
+        "message": "unknown identifier 'result.toList.idxOf'",
+        "fullRange": {
+          "start": {
+            "line": 12,
+            "character": 28
+          },
+          "end": {
+            "line": 12,
+            "character": 47
+          }
+        }
+      },
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 3,
+            "character": 10
+          },
+          "end": {
+            "line": 4,
+            "character": 0
+          }
+        },
+        "message": "function expected at\n  0\nterm has type\n  ?m.3402",
+        "fullRange": {
+          "start": {
+            "line": 3,
+            "character": 10
+          },
+          "end": {
+            "line": 7,
+            "character": 45
+          }
+        }
+      },
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 15,
+            "character": 16
+          },
+          "end": {
+            "line": 15,
+            "character": 47
+          }
+        },
+        "message": "application type mismatch\n  generatedSpec fun x => result\nargument\n  fun x => result\nhas type\n  Array ℤ → Array ℤ : Type\nbut is expected to have type\n  ℤ : Type",
+        "fullRange": {
+          "start": {
+            "line": 15,
+            "character": 16
+          },
+          "end": {
+            "line": 15,
+            "character": 47
+          }
+        }
+      }
+    ]
+  },
+  {
+    "audit_index": 198,
+    "source_id": "verina_advanced_35",
+    "diagnostics": [
+      {
+        "tags": [
+          1
+        ],
+        "source": "Lean 4",
+        "severity": 2,
+        "range": {
+          "start": {
+            "line": 2,
+            "character": 36
+          },
+          "end": {
+            "line": 2,
+            "character": 42
+          }
+        },
+        "message": "unused variable `result`\nnote: this linter can be disabled with `set_option linter.unusedVariables false`",
+        "fullRange": {
+          "start": {
+            "line": 2,
+            "character": 36
+          },
+          "end": {
+            "line": 2,
+            "character": 42
+          }
+        }
+      },
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 5,
+            "character": 2
+          },
+          "end": {
+            "line": 5,
+            "character": 5
+          }
+        },
+        "message": "unexpected token 'let'; expected command",
+        "fullRange": {
+          "start": {
+            "line": 5,
+            "character": 2
+          },
+          "end": {
+            "line": 5,
+            "character": 5
+          }
+        }
+      }
+    ]
+  },
+  {
+    "audit_index": 199,
+    "source_id": "verina_advanced_8",
+    "diagnostics": [
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 10,
+            "character": 77
+          },
+          "end": {
+            "line": 10,
+            "character": 77
+          }
+        },
+        "message": "expected ';' or line break",
+        "fullRange": {
+          "start": {
+            "line": 10,
+            "character": 77
+          },
+          "end": {
+            "line": 10,
+            "character": 77
+          }
+        }
+      }
+    ]
+  },
+  {
+    "audit_index": 205,
+    "source_id": "verina_basic_35",
+    "diagnostics": [
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 7,
+            "character": 0
+          },
+          "end": {
+            "line": 7,
+            "character": 0
+          }
+        },
+        "message": "unexpected end of input",
+        "fullRange": {
+          "start": {
+            "line": 7,
+            "character": 0
+          },
+          "end": {
+            "line": 7,
+            "character": 0
+          }
+        }
+      }
+    ]
+  },
+  {
+    "audit_index": 208,
+    "source_id": "verina_advanced_54",
+    "diagnostics": [
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 7,
+            "character": 0
+          },
+          "end": {
+            "line": 7,
+            "character": 0
+          }
+        },
+        "message": "unexpected end of input",
+        "fullRange": {
+          "start": {
+            "line": 7,
+            "character": 0
+          },
+          "end": {
+            "line": 7,
+            "character": 0
+          }
+        }
+      }
+    ]
+  },
+  {
+    "audit_index": 209,
+    "source_id": "verina_basic_22",
+    "diagnostics": [
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 5,
+            "character": 0
+          },
+          "end": {
+            "line": 5,
+            "character": 4
+          }
+        },
+        "message": "application type mismatch\n  @Array.any ℤ a (fun y => decide (y = x)) True\nargument\n  True\nhas type\n  Prop : Type\nbut is expected to have type\n  optParam ℕ 0 : Type",
+        "fullRange": {
+          "start": {
+            "line": 5,
+            "character": 0
+          },
+          "end": {
+            "line": 5,
+            "character": 4
+          }
+        }
+      },
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 7,
+            "character": 0
+          },
+          "end": {
+            "line": 7,
+            "character": 10
+          }
+        },
+        "message": "unknown identifier 'result.all'",
+        "fullRange": {
+          "start": {
+            "line": 7,
+            "character": 0
+          },
+          "end": {
+            "line": 7,
+            "character": 10
+          }
+        }
+      },
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 8,
+            "character": 2
+          },
+          "end": {
+            "line": 8,
+            "character": 24
+          }
+        },
+        "message": "unknown identifier 'result.toList.Pairwise'",
+        "fullRange": {
+          "start": {
+            "line": 8,
+            "character": 2
+          },
+          "end": {
+            "line": 8,
+            "character": 24
+          }
+        }
+      },
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 9,
+            "character": 25
+          },
+          "end": {
+            "line": 9,
+            "character": 26
+          }
+        },
+        "message": "unknown identifier 'b'",
+        "fullRange": {
+          "start": {
+            "line": 9,
+            "character": 25
+          },
+          "end": {
+            "line": 9,
+            "character": 26
+          }
+        }
+      },
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 9,
+            "character": 36
+          },
+          "end": {
+            "line": 9,
+            "character": 42
+          }
+        },
+        "message": "unknown identifier 'result'",
+        "fullRange": {
+          "start": {
+            "line": 9,
+            "character": 36
+          },
+          "end": {
+            "line": 9,
+            "character": 42
+          }
+        }
+      },
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 9,
+            "character": 52
+          },
+          "end": {
+            "line": 9,
+            "character": 58
+          }
+        },
+        "message": "unknown identifier 'result'",
+        "fullRange": {
+          "start": {
+            "line": 9,
+            "character": 52
+          },
+          "end": {
+            "line": 9,
+            "character": 58
+          }
+        }
+      },
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 10,
+            "character": 2
+          },
+          "end": {
+            "line": 10,
+            "character": 7
+          }
+        },
+        "message": "unknown identifier 'b.all'",
+        "fullRange": {
+          "start": {
+            "line": 10,
+            "character": 2
+          },
+          "end": {
+            "line": 10,
+            "character": 7
+          }
+        }
+      },
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 13,
+            "character": 16
+          },
+          "end": {
+            "line": 13,
+            "character": 63
+          }
+        },
+        "message": "application type mismatch\n  generatedSpec fun x x => result\nargument\n  fun x x => result\nhas type\n  Array ℤ → Array ℤ → Array ℤ : Type\nbut is expected to have type\n  Array ℤ : Type",
+        "fullRange": {
+          "start": {
+            "line": 13,
+            "character": 16
+          },
+          "end": {
+            "line": 13,
+            "character": 63
+          }
+        }
+      }
+    ]
+  },
+  {
+    "audit_index": 228,
+    "source_id": "verina_basic_63",
+    "diagnostics": [
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 3,
+            "character": 37
+          },
+          "end": {
+            "line": 4,
+            "character": 0
+          }
+        },
+        "message": "function expected at\n  b\nterm has type\n  Float",
+        "fullRange": {
+          "start": {
+            "line": 3,
+            "character": 37
+          },
+          "end": {
+            "line": 5,
+            "character": 9
+          }
+        }
+      },
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 6,
+            "character": 3
+          },
+          "end": {
+            "line": 6,
+            "character": 18
+          }
+        },
+        "message": "unknown identifier 'threshold.isNaN'",
+        "fullRange": {
+          "start": {
+            "line": 6,
+            "character": 3
+          },
+          "end": {
+            "line": 6,
+            "character": 18
+          }
+        }
+      },
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 7,
+            "character": 2
+          },
+          "end": {
+            "line": 7,
+            "character": 13
+          }
+        },
+        "message": "unknown identifier 'numbers.all'",
+        "fullRange": {
+          "start": {
+            "line": 7,
+            "character": 2
+          },
+          "end": {
+            "line": 7,
+            "character": 13
+          }
+        }
+      },
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 9,
+            "character": 38
+          },
+          "end": {
+            "line": 9,
+            "character": 45
+          }
+        },
+        "message": "unknown identifier 'absDiff'",
+        "fullRange": {
+          "start": {
+            "line": 9,
+            "character": 38
+          },
+          "end": {
+            "line": 9,
+            "character": 45
+          }
+        }
+      },
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 9,
+            "character": 52
+          },
+          "end": {
+            "line": 9,
+            "character": 61
+          }
+        },
+        "message": "unknown identifier 'threshold'",
+        "fullRange": {
+          "start": {
+            "line": 9,
+            "character": 52
+          },
+          "end": {
+            "line": 9,
+            "character": 61
+          }
+        }
+      },
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 9,
+            "character": 63
+          },
+          "end": {
+            "line": 9,
+            "character": 70
+          }
+        },
+        "message": "unknown identifier 'numbers'",
+        "fullRange": {
+          "start": {
+            "line": 9,
+            "character": 63
+          },
+          "end": {
+            "line": 9,
+            "character": 70
+          }
+        }
+      },
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 12,
+            "character": 16
+          },
+          "end": {
+            "line": 12,
+            "character": 60
+          }
+        },
+        "message": "application type mismatch\n  generatedSpec fun x x => result\nargument\n  fun x x => result\nhas type\n  List Float → Float → Bool : Type\nbut is expected to have type\n  Float : Type",
+        "fullRange": {
+          "start": {
+            "line": 12,
+            "character": 16
+          },
+          "end": {
+            "line": 12,
+            "character": 60
+          }
+        }
+      }
+    ]
+  },
+  {
+    "audit_index": 229,
+    "source_id": "verina_advanced_19",
+    "diagnostics": [
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 2,
+            "character": 55
+          },
+          "end": {
+            "line": 4,
+            "character": 5
+          }
+        },
+        "message": "unexpected token 'def'; expected term",
+        "fullRange": {
+          "start": {
+            "line": 2,
+            "character": 55
+          },
+          "end": {
+            "line": 4,
+            "character": 5
+          }
+        }
+      },
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 9,
+            "character": 4
+          },
+          "end": {
+            "line": 9,
+            "character": 16
+          }
+        },
+        "message": "unknown identifier 'isUpperAlpha'",
+        "fullRange": {
+          "start": {
+            "line": 9,
+            "character": 4
+          },
+          "end": {
+            "line": 9,
+            "character": 16
+          }
+        }
+      },
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 13,
+            "character": 7
+          },
+          "end": {
+            "line": 13,
+            "character": 19
+          }
+        },
+        "message": "unknown identifier 'isUpperAlpha'",
+        "fullRange": {
+          "start": {
+            "line": 13,
+            "character": 7
+          },
+          "end": {
+            "line": 13,
+            "character": 19
+          }
+        }
+      },
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 21,
+            "character": 4
+          },
+          "end": {
+            "line": 22,
+            "character": 0
+          }
+        },
+        "message": "function expected at\n  List.foldr\n    (fun c acc =>\n      match normalizeChar c with\n      | some c' => c' :: acc\n      | none => acc)\n    [] s.toList\nterm has type\n  List Char",
+        "fullRange": {
+          "start": {
+            "line": 21,
+            "character": 4
+          },
+          "end": {
+            "line": 27,
+            "character": 6
+          }
+        }
+      },
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 29,
+            "character": 2
+          },
+          "end": {
+            "line": 29,
+            "character": 5
+          }
+        },
+        "message": "unexpected token 'let'; expected command",
+        "fullRange": {
+          "start": {
+            "line": 29,
+            "character": 2
+          },
+          "end": {
+            "line": 29,
+            "character": 5
+          }
+        }
+      }
+    ]
+  },
+  {
+    "audit_index": 237,
+    "source_id": "verina_advanced_61",
+    "diagnostics": [
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 2,
+            "character": 64
+          },
+          "end": {
+            "line": 5,
+            "character": 5
+          }
+        },
+        "message": "unexpected token 'def'; expected term",
+        "fullRange": {
+          "start": {
+            "line": 2,
+            "character": 64
+          },
+          "end": {
+            "line": 5,
+            "character": 5
+          }
+        }
+      },
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 9,
+            "character": 2
+          },
+          "end": {
+            "line": 9,
+            "character": 13
+          }
+        },
+        "message": "unexpected identifier; expected command",
+        "fullRange": {
+          "start": {
+            "line": 9,
+            "character": 2
+          },
+          "end": {
+            "line": 9,
+            "character": 13
+          }
+        }
+      }
+    ]
+  },
+  {
+    "audit_index": 246,
+    "source_id": "verina_basic_38",
+    "diagnostics": [
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 6,
+            "character": 0
+          },
+          "end": {
+            "line": 6,
+            "character": 0
+          }
+        },
+        "message": "unexpected end of input",
+        "fullRange": {
+          "start": {
+            "line": 6,
+            "character": 0
+          },
+          "end": {
+            "line": 6,
+            "character": 0
+          }
+        }
+      }
+    ]
+  },
+  {
+    "audit_index": 247,
+    "source_id": "verina_advanced_55",
+    "diagnostics": [
+      {
+        "tags": [
+          1
+        ],
+        "source": "Lean 4",
+        "severity": 2,
+        "range": {
+          "start": {
+            "line": 2,
+            "character": 34
+          },
+          "end": {
+            "line": 2,
+            "character": 40
+          }
+        },
+        "message": "unused variable `result`\nnote: this linter can be disabled with `set_option linter.unusedVariables false`",
+        "fullRange": {
+          "start": {
+            "line": 2,
+            "character": 34
+          },
+          "end": {
+            "line": 2,
+            "character": 40
+          }
+        }
+      },
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 5,
+            "character": 2
+          },
+          "end": {
+            "line": 5,
+            "character": 5
+          }
+        },
+        "message": "unexpected token 'let'; expected command",
+        "fullRange": {
+          "start": {
+            "line": 5,
+            "character": 2
+          },
+          "end": {
+            "line": 5,
+            "character": 5
+          }
+        }
+      }
+    ]
+  },
+  {
+    "audit_index": 253,
+    "source_id": "verina_advanced_6",
+    "diagnostics": [
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 9,
+            "character": 13
+          },
+          "end": {
+            "line": 9,
+            "character": 20
+          }
+        },
+        "message": "unknown identifier 'toLower'",
+        "fullRange": {
+          "start": {
+            "line": 9,
+            "character": 13
+          },
+          "end": {
+            "line": 9,
+            "character": 20
+          }
+        }
+      },
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 13,
+            "character": 0
+          },
+          "end": {
+            "line": 13,
+            "character": 3
+          }
+        },
+        "message": "unexpected token 'let'; expected command",
+        "fullRange": {
+          "start": {
+            "line": 13,
+            "character": 0
+          },
+          "end": {
+            "line": 13,
+            "character": 3
+          }
+        }
+      },
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 17,
+            "character": 16
+          },
+          "end": {
+            "line": 17,
+            "character": 44
+          }
+        },
+        "message": "application type mismatch\n  generatedSpec fun x => result\nargument\n  fun x => result\nhas type\n  String → Bool : Type\nbut is expected to have type\n  Char : Type",
+        "fullRange": {
+          "start": {
+            "line": 17,
+            "character": 16
+          },
+          "end": {
+            "line": 17,
+            "character": 44
+          }
+        }
+      }
+    ]
+  },
+  {
+    "audit_index": 254,
+    "source_id": "verina_advanced_37",
+    "diagnostics": [
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 6,
+            "character": 0
+          },
+          "end": {
+            "line": 6,
+            "character": 0
+          }
+        },
+        "message": "unexpected end of input",
+        "fullRange": {
+          "start": {
+            "line": 6,
+            "character": 0
+          },
+          "end": {
+            "line": 6,
+            "character": 0
+          }
+        }
+      }
+    ]
+  },
+  {
+    "audit_index": 258,
+    "source_id": "verina_basic_102",
+    "diagnostics": [
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 11,
+            "character": 0
+          },
+          "end": {
+            "line": 11,
+            "character": 0
+          }
+        },
+        "message": "unexpected end of input",
+        "fullRange": {
+          "start": {
+            "line": 11,
+            "character": 0
+          },
+          "end": {
+            "line": 11,
+            "character": 0
+          }
+        }
+      }
+    ]
+  },
+  {
+    "audit_index": 262,
+    "source_id": "verina_advanced_9",
+    "diagnostics": [
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 6,
+            "character": 2
+          },
+          "end": {
+            "line": 7,
+            "character": 0
+          }
+        },
+        "message": "function expected at\n  go x 0\nterm has type\n  ℕ",
+        "fullRange": {
+          "start": {
+            "line": 6,
+            "character": 2
+          },
+          "end": {
+            "line": 8,
+            "character": 1
+          }
+        }
+      },
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 10,
+            "character": 88
+          },
+          "end": {
+            "line": 10,
+            "character": 94
+          }
+        },
+        "message": "unknown identifier 'result'",
+        "fullRange": {
+          "start": {
+            "line": 10,
+            "character": 88
+          },
+          "end": {
+            "line": 10,
+            "character": 94
+          }
+        }
+      },
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 10,
+            "character": 97
+          },
+          "end": {
+            "line": 10,
+            "character": 98
+          }
+        },
+        "message": "failed to synthesize\n  OfNat Prop 0\nnumerals are polymorphic in Lean, but the numeral `0` cannot be used in a context where the expected type is\n  Prop\ndue to the absence of the instance above\n\nAdditional diagnostic information may be available using the `set_option diagnostics true` command.",
+        "fullRange": {
+          "start": {
+            "line": 10,
+            "character": 97
+          },
+          "end": {
+            "line": 10,
+            "character": 98
+          }
+        }
+      },
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 11,
+            "character": 2
+          },
+          "end": {
+            "line": 11,
+            "character": 8
+          }
+        },
+        "message": "unknown identifier 'result'",
+        "fullRange": {
+          "start": {
+            "line": 11,
+            "character": 2
+          },
+          "end": {
+            "line": 11,
+            "character": 8
+          }
+        }
+      },
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 11,
+            "character": 51
+          },
+          "end": {
+            "line": 11,
+            "character": 52
+          }
+        },
+        "message": "unknown identifier 'n'",
+        "fullRange": {
+          "start": {
+            "line": 11,
+            "character": 51
+          },
+          "end": {
+            "line": 11,
+            "character": 52
+          }
+        }
+      },
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 11,
+            "character": 56
+          },
+          "end": {
+            "line": 11,
+            "character": 67
+          }
+        },
+        "message": "unknown identifier 'sumOfDigits'",
+        "fullRange": {
+          "start": {
+            "line": 11,
+            "character": 56
+          },
+          "end": {
+            "line": 11,
+            "character": 67
+          }
+        }
+      },
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 11,
+            "character": 73
+          },
+          "end": {
+            "line": 11,
+            "character": 74
+          }
+        },
+        "message": "unknown identifier 'd'",
+        "fullRange": {
+          "start": {
+            "line": 11,
+            "character": 73
+          },
+          "end": {
+            "line": 11,
+            "character": 74
+          }
+        }
+      },
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 11,
+            "character": 92
+          },
+          "end": {
+            "line": 11,
+            "character": 93
+          }
+        },
+        "message": "unknown identifier 'n'",
+        "fullRange": {
+          "start": {
+            "line": 11,
+            "character": 92
+          },
+          "end": {
+            "line": 11,
+            "character": 93
+          }
+        }
+      },
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 8,
+            "character": 4
+          },
+          "end": {
+            "line": 9,
+            "character": 0
+          }
+        },
+        "message": "function expected at\n  0\nterm has type\n  ?m.5808",
+        "fullRange": {
+          "start": {
+            "line": 8,
+            "character": 4
+          },
+          "end": {
+            "line": 10,
+            "character": 85
+          }
+        }
+      },
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 14,
+            "character": 16
+          },
+          "end": {
+            "line": 14,
+            "character": 51
+          }
+        },
+        "message": "application type mismatch\n  generatedSpec fun x x => result\nargument\n  fun x x => result\nhas type\n  ℕ → ℕ → ℕ : Type\nbut is expected to have type\n  ℕ : Type",
+        "fullRange": {
+          "start": {
+            "line": 14,
+            "character": 16
+          },
+          "end": {
+            "line": 14,
+            "character": 51
+          }
+        }
+      }
+    ]
+  },
+  {
+    "audit_index": 266,
+    "source_id": "verina_basic_45",
+    "diagnostics": [
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 9,
+            "character": 32
+          },
+          "end": {
+            "line": 9,
+            "character": 38
+          }
+        },
+        "message": "unknown identifier 'isEven'",
+        "fullRange": {
+          "start": {
+            "line": 9,
+            "character": 32
+          },
+          "end": {
+            "line": 9,
+            "character": 38
+          }
+        }
+      },
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 15,
+            "character": 0
+          },
+          "end": {
+            "line": 15,
+            "character": 10
+          }
+        },
+        "message": "unexpected identifier; expected command",
+        "fullRange": {
+          "start": {
+            "line": 15,
+            "character": 0
+          },
+          "end": {
+            "line": 15,
+            "character": 10
+          }
+        }
+      },
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 24,
+            "character": 16
+          },
+          "end": {
+            "line": 24,
+            "character": 46
+          }
+        },
+        "message": "application type mismatch\n  generatedSpec fun x => result\nargument\n  fun x => result\nhas type\n  List ℤ → ℤ : Type\nbut is expected to have type\n  ℤ : Type",
+        "fullRange": {
+          "start": {
+            "line": 24,
+            "character": 16
+          },
+          "end": {
+            "line": 24,
+            "character": 46
+          }
+        }
+      }
+    ]
+  },
+  {
+    "audit_index": 271,
+    "source_id": "verina_basic_17",
+    "diagnostics": [
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 6,
+            "character": 2
+          },
+          "end": {
+            "line": 7,
+            "character": 0
+          }
+        },
+        "message": "function expected at\n  Char.ofNat (c.toNat + 32)\nterm has type\n  Char",
+        "fullRange": {
+          "start": {
+            "line": 6,
+            "character": 2
+          },
+          "end": {
+            "line": 8,
+            "character": 4
+          }
+        }
+      },
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 10,
+            "character": 0
+          },
+          "end": {
+            "line": 10,
+            "character": 3
+          }
+        },
+        "message": "unexpected token 'let'; expected command",
+        "fullRange": {
+          "start": {
+            "line": 10,
+            "character": 0
+          },
+          "end": {
+            "line": 10,
+            "character": 3
+          }
+        }
+      },
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 18,
+            "character": 16
+          },
+          "end": {
+            "line": 18,
+            "character": 44
+          }
+        },
+        "message": "application type mismatch\n  generatedSpec fun x => result\nargument\n  fun x => result\nhas type\n  String → String : Type\nbut is expected to have type\n  Char : Type",
+        "fullRange": {
+          "start": {
+            "line": 18,
+            "character": 16
+          },
+          "end": {
+            "line": 18,
+            "character": 44
+          }
+        }
+      }
+    ]
+  },
+  {
+    "audit_index": 272,
+    "source_id": "verina_advanced_36",
+    "diagnostics": [
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 5,
+            "character": 0
+          },
+          "end": {
+            "line": 5,
+            "character": 0
+          }
+        },
+        "message": "unexpected end of input",
+        "fullRange": {
+          "start": {
+            "line": 5,
+            "character": 0
+          },
+          "end": {
+            "line": 5,
+            "character": 0
+          }
+        }
+      }
+    ]
+  },
+  {
+    "audit_index": 274,
+    "source_id": "verina_basic_61",
+    "diagnostics": [
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 3,
+            "character": 15
+          },
+          "end": {
+            "line": 4,
+            "character": 0
+          }
+        },
+        "message": "function expected at\n  c ≤ '9'\nterm has type\n  Prop",
+        "fullRange": {
+          "start": {
+            "line": 3,
+            "character": 15
+          },
+          "end": {
+            "line": 7,
+            "character": 43
+          }
+        }
+      },
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 10,
+            "character": 16
+          },
+          "end": {
+            "line": 10,
+            "character": 44
+          }
+        },
+        "message": "application type mismatch\n  generatedSpec fun x => result\nargument\n  fun x => result\nhas type\n  String → Bool : Type\nbut is expected to have type\n  Char : Type",
+        "fullRange": {
+          "start": {
+            "line": 10,
+            "character": 16
+          },
+          "end": {
+            "line": 10,
+            "character": 44
+          }
+        }
+      }
+    ]
+  },
+  {
+    "audit_index": 278,
+    "source_id": "verina_basic_90",
+    "diagnostics": [
+      {
+        "tags": [
+          1
+        ],
+        "source": "Lean 4",
+        "severity": 2,
+        "range": {
+          "start": {
+            "line": 2,
+            "character": 42
+          },
+          "end": {
+            "line": 2,
+            "character": 45
+          }
+        },
+        "message": "unused variable `key`\nnote: this linter can be disabled with `set_option linter.unusedVariables false`",
+        "fullRange": {
+          "start": {
+            "line": 2,
+            "character": 42
+          },
+          "end": {
+            "line": 2,
+            "character": 45
+          }
+        }
+      },
+      {
+        "tags": [
+          1
+        ],
+        "source": "Lean 4",
+        "severity": 2,
+        "range": {
+          "start": {
+            "line": 2,
+            "character": 54
+          },
+          "end": {
+            "line": 2,
+            "character": 60
+          }
+        },
+        "message": "unused variable `result`\nnote: this linter can be disabled with `set_option linter.unusedVariables false`",
+        "fullRange": {
+          "start": {
+            "line": 2,
+            "character": 54
+          },
+          "end": {
+            "line": 2,
+            "character": 60
+          }
+        }
+      },
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 11,
+            "character": 2
+          },
+          "end": {
+            "line": 11,
+            "character": 5
+          }
+        },
+        "message": "unexpected token 'let'; expected command",
+        "fullRange": {
+          "start": {
+            "line": 11,
+            "character": 2
+          },
+          "end": {
+            "line": 11,
+            "character": 5
+          }
+        }
+      }
+    ]
+  },
+  {
+    "audit_index": 279,
+    "source_id": "verina_basic_104",
+    "diagnostics": [
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 2,
+            "character": 44
+          },
+          "end": {
+            "line": 2,
+            "character": 51
+          }
+        },
+        "message": "function expected at\n  Map\nterm has type\n  ?m.13",
+        "fullRange": {
+          "start": {
+            "line": 2,
+            "character": 44
+          },
+          "end": {
+            "line": 2,
+            "character": 51
+          }
+        }
+      },
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 5,
+            "character": 23
+          },
+          "end": {
+            "line": 5,
+            "character": 34
+          }
+        },
+        "message": "function expected at\n  Map\nterm has type\n  ?m.478",
+        "fullRange": {
+          "start": {
+            "line": 5,
+            "character": 23
+          },
+          "end": {
+            "line": 5,
+            "character": 34
+          }
+        }
+      },
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 5,
+            "character": 42
+          },
+          "end": {
+            "line": 5,
+            "character": 53
+          }
+        },
+        "message": "function expected at\n  Map\nterm has type\n  ?m.478",
+        "fullRange": {
+          "start": {
+            "line": 5,
+            "character": 42
+          },
+          "end": {
+            "line": 5,
+            "character": 53
+          }
+        }
+      },
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 5,
+            "character": 65
+          },
+          "end": {
+            "line": 5,
+            "character": 76
+          }
+        },
+        "message": "function expected at\n  Map\nterm has type\n  ?m.478",
+        "fullRange": {
+          "start": {
+            "line": 5,
+            "character": 65
+          },
+          "end": {
+            "line": 5,
+            "character": 76
+          }
+        }
+      },
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 6,
+            "character": 28
+          },
+          "end": {
+            "line": 6,
+            "character": 31
+          }
+        },
+        "message": "invalid field notation, type is not of the form (C ...) where C is a constant\n  a\nhas type\n  ?m.1715",
+        "fullRange": {
+          "start": {
+            "line": 6,
+            "character": 28
+          },
+          "end": {
+            "line": 6,
+            "character": 31
+          }
+        }
+      },
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 6,
+            "character": 34
+          },
+          "end": {
+            "line": 6,
+            "character": 37
+          }
+        },
+        "message": "invalid field notation, type is not of the form (C ...) where C is a constant\n  b\nhas type\n  ?m.1715",
+        "fullRange": {
+          "start": {
+            "line": 6,
+            "character": 34
+          },
+          "end": {
+            "line": 6,
+            "character": 37
+          }
+        }
+      }
+    ]
+  },
+  {
+    "audit_index": 287,
+    "source_id": "verina_advanced_46",
+    "diagnostics": [
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 7,
+            "character": 33
+          },
+          "end": {
+            "line": 7,
+            "character": 33
+          }
+        },
+        "message": "expected ';' or line break",
+        "fullRange": {
+          "start": {
+            "line": 7,
+            "character": 33
+          },
+          "end": {
+            "line": 7,
+            "character": 33
+          }
+        }
+      }
+    ]
+  },
+  {
+    "audit_index": 292,
+    "source_id": "verina_advanced_28",
+    "diagnostics": [
+      {
+        "tags": [
+          1
+        ],
+        "source": "Lean 4",
+        "severity": 2,
+        "range": {
+          "start": {
+            "line": 2,
+            "character": 36
+          },
+          "end": {
+            "line": 2,
+            "character": 42
+          }
+        },
+        "message": "unused variable `result`\nnote: this linter can be disabled with `set_option linter.unusedVariables false`",
+        "fullRange": {
+          "start": {
+            "line": 2,
+            "character": 36
+          },
+          "end": {
+            "line": 2,
+            "character": 42
+          }
+        }
+      },
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 8,
+            "character": 2
+          },
+          "end": {
+            "line": 8,
+            "character": 5
+          }
+        },
+        "message": "unexpected token 'let'; expected command",
+        "fullRange": {
+          "start": {
+            "line": 8,
+            "character": 2
+          },
+          "end": {
+            "line": 8,
+            "character": 5
+          }
+        }
+      }
+    ]
+  },
+  {
+    "audit_index": 293,
+    "source_id": "verina_basic_44",
+    "diagnostics": [
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 7,
+            "character": 25
+          },
+          "end": {
+            "line": 7,
+            "character": 31
+          }
+        },
+        "message": "unknown identifier 'a.size'",
+        "fullRange": {
+          "start": {
+            "line": 7,
+            "character": 25
+          },
+          "end": {
+            "line": 7,
+            "character": 31
+          }
+        }
+      },
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 7,
+            "character": 35
+          },
+          "end": {
+            "line": 7,
+            "character": 40
+          }
+        },
+        "message": "unknown identifier 'isOdd'",
+        "fullRange": {
+          "start": {
+            "line": 7,
+            "character": 35
+          },
+          "end": {
+            "line": 7,
+            "character": 40
+          }
+        }
+      },
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 7,
+            "character": 45
+          },
+          "end": {
+            "line": 7,
+            "character": 50
+          }
+        },
+        "message": "unknown identifier 'isOdd'",
+        "fullRange": {
+          "start": {
+            "line": 7,
+            "character": 45
+          },
+          "end": {
+            "line": 7,
+            "character": 50
+          }
+        }
+      },
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 3,
+            "character": 11
+          },
+          "end": {
+            "line": 4,
+            "character": 0
+          }
+        },
+        "message": "function expected at\n  1\nterm has type\n  ?m.896",
+        "fullRange": {
+          "start": {
+            "line": 3,
+            "character": 11
+          },
+          "end": {
+            "line": 7,
+            "character": 6
+          }
+        }
+      },
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 10,
+            "character": 16
+          },
+          "end": {
+            "line": 10,
+            "character": 47
+          }
+        },
+        "message": "application type mismatch\n  generatedSpec fun x => result\nargument\n  fun x => result\nhas type\n  Array ℤ → Bool : Type\nbut is expected to have type\n  ℤ : Type",
+        "fullRange": {
+          "start": {
+            "line": 10,
+            "character": 16
+          },
+          "end": {
+            "line": 10,
+            "character": 47
+          }
+        }
+      }
+    ]
+  },
+  {
+    "audit_index": 302,
+    "source_id": "verina_basic_42",
+    "diagnostics": [
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 3,
+            "character": 16
+          },
+          "end": {
+            "line": 4,
+            "character": 0
+          }
+        },
+        "message": "function expected at\n  '9'\nterm has type\n  Char",
+        "fullRange": {
+          "start": {
+            "line": 3,
+            "character": 16
+          },
+          "end": {
+            "line": 7,
+            "character": 6
+          }
+        }
+      },
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 7,
+            "character": 34
+          },
+          "end": {
+            "line": 7,
+            "character": 41
+          }
+        },
+        "message": "unknown identifier 'isDigit'",
+        "fullRange": {
+          "start": {
+            "line": 7,
+            "character": 34
+          },
+          "end": {
+            "line": 7,
+            "character": 41
+          }
+        }
+      },
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 7,
+            "character": 42
+          },
+          "end": {
+            "line": 7,
+            "character": 50
+          }
+        },
+        "message": "unknown identifier 's.toList'",
+        "fullRange": {
+          "start": {
+            "line": 7,
+            "character": 42
+          },
+          "end": {
+            "line": 7,
+            "character": 50
+          }
+        }
+      },
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 7,
+            "character": 52
+          },
+          "end": {
+            "line": 7,
+            "character": 53
+          }
+        },
+        "message": "unexpected token '='; expected command",
+        "fullRange": {
+          "start": {
+            "line": 7,
+            "character": 52
+          },
+          "end": {
+            "line": 7,
+            "character": 53
+          }
+        }
+      },
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 11,
+            "character": 16
+          },
+          "end": {
+            "line": 11,
+            "character": 44
+          }
+        },
+        "message": "application type mismatch\n  generatedSpec fun x => result\nargument\n  fun x => result\nhas type\n  String → ℕ : Type\nbut is expected to have type\n  Char : Type",
+        "fullRange": {
+          "start": {
+            "line": 11,
+            "character": 16
+          },
+          "end": {
+            "line": 11,
+            "character": 44
+          }
+        }
+      }
+    ]
+  },
+  {
+    "audit_index": 311,
+    "source_id": "verina_advanced_29",
+    "diagnostics": [
+      {
+        "tags": [
+          1
+        ],
+        "source": "Lean 4",
+        "severity": 2,
+        "range": {
+          "start": {
+            "line": 2,
+            "character": 18
+          },
+          "end": {
+            "line": 2,
+            "character": 22
+          }
+        },
+        "message": "unused variable `nums`\nnote: this linter can be disabled with `set_option linter.unusedVariables false`",
+        "fullRange": {
+          "start": {
+            "line": 2,
+            "character": 18
+          },
+          "end": {
+            "line": 2,
+            "character": 22
+          }
+        }
+      },
+      {
+        "tags": [
+          1
+        ],
+        "source": "Lean 4",
+        "severity": 2,
+        "range": {
+          "start": {
+            "line": 2,
+            "character": 46
+          },
+          "end": {
+            "line": 2,
+            "character": 52
+          }
+        },
+        "message": "unused variable `result`\nnote: this linter can be disabled with `set_option linter.unusedVariables false`",
+        "fullRange": {
+          "start": {
+            "line": 2,
+            "character": 46
+          },
+          "end": {
+            "line": 2,
+            "character": 52
+          }
+        }
+      },
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 5,
+            "character": 2
+          },
+          "end": {
+            "line": 5,
+            "character": 5
+          }
+        },
+        "message": "unexpected token 'let'; expected command",
+        "fullRange": {
+          "start": {
+            "line": 5,
+            "character": 2
+          },
+          "end": {
+            "line": 5,
+            "character": 5
+          }
+        }
+      }
+    ]
+  },
+  {
+    "audit_index": 312,
+    "source_id": "verina_advanced_1",
+    "diagnostics": [
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 9,
+            "character": 0
+          },
+          "end": {
+            "line": 9,
+            "character": 3
+          }
+        },
+        "message": "unexpected token 'let'; expected command",
+        "fullRange": {
+          "start": {
+            "line": 9,
+            "character": 0
+          },
+          "end": {
+            "line": 9,
+            "character": 3
+          }
+        }
+      },
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 21,
+            "character": 16
+          },
+          "end": {
+            "line": 21,
+            "character": 46
+          }
+        },
+        "message": "application type mismatch\n  generatedSpec fun x => result\nargument\n  fun x => result\nhas type\n  List ℤ → ℤ : Type\nbut is expected to have type\n  ℤ : Type",
+        "fullRange": {
+          "start": {
+            "line": 21,
+            "character": 16
+          },
+          "end": {
+            "line": 21,
+            "character": 46
+          }
+        }
+      }
+    ]
+  },
+  {
+    "audit_index": 313,
+    "source_id": "verina_basic_41",
+    "diagnostics": [
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 6,
+            "character": 0
+          },
+          "end": {
+            "line": 6,
+            "character": 0
+          }
+        },
+        "message": "unexpected end of input",
+        "fullRange": {
+          "start": {
+            "line": 6,
+            "character": 0
+          },
+          "end": {
+            "line": 6,
+            "character": 0
+          }
+        }
+      }
+    ]
+  },
+  {
+    "audit_index": 317,
+    "source_id": "verina_basic_2",
+    "diagnostics": [
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 4,
+            "character": 21
+          },
+          "end": {
+            "line": 5,
+            "character": 5
+          }
+        },
+        "message": "unexpected token '|'; expected '.'",
+        "fullRange": {
+          "start": {
+            "line": 4,
+            "character": 21
+          },
+          "end": {
+            "line": 5,
+            "character": 5
+          }
+        }
+      }
+    ]
+  },
+  {
+    "audit_index": 328,
+    "source_id": "verina_advanced_5",
+    "diagnostics": [
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 4,
+            "character": 23
+          },
+          "end": {
+            "line": 4,
+            "character": 32
+          }
+        },
+        "message": "unknown identifier 'listToNat'",
+        "fullRange": {
+          "start": {
+            "line": 4,
+            "character": 23
+          },
+          "end": {
+            "line": 4,
+            "character": 32
+          }
+        }
+      },
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 6,
+            "character": 0
+          },
+          "end": {
+            "line": 6,
+            "character": 9
+          }
+        },
+        "message": "unexpected identifier; expected command",
+        "fullRange": {
+          "start": {
+            "line": 6,
+            "character": 0
+          },
+          "end": {
+            "line": 6,
+            "character": 9
+          }
+        }
+      },
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 17,
+            "character": 16
+          },
+          "end": {
+            "line": 17,
+            "character": 61
+          }
+        },
+        "message": "application type mismatch\n  generatedSpec fun x x => result\nargument\n  fun x x => result\nhas type\n  List ℕ → List ℕ → List ℕ : Type\nbut is expected to have type\n  List ℕ : Type",
+        "fullRange": {
+          "start": {
+            "line": 17,
+            "character": 16
+          },
+          "end": {
+            "line": 17,
+            "character": 61
+          }
+        }
+      }
+    ]
+  },
+  {
+    "audit_index": 331,
+    "source_id": "verina_basic_27",
+    "diagnostics": [
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 4,
+            "character": 21
+          },
+          "end": {
+            "line": 5,
+            "character": 5
+          }
+        },
+        "message": "unexpected token '|'; expected '.'",
+        "fullRange": {
+          "start": {
+            "line": 4,
+            "character": 21
+          },
+          "end": {
+            "line": 5,
+            "character": 5
+          }
+        }
+      }
+    ]
+  },
+  {
+    "audit_index": 337,
+    "source_id": "verina_basic_31",
+    "diagnostics": [
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 6,
+            "character": 2
+          },
+          "end": {
+            "line": 7,
+            "character": 0
+          }
+        },
+        "message": "function expected at\n  Char.ofNat ((c.toNat - 32) % 128)\nterm has type\n  Char",
+        "fullRange": {
+          "start": {
+            "line": 6,
+            "character": 2
+          },
+          "end": {
+            "line": 8,
+            "character": 4
+          }
+        }
+      },
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 10,
+            "character": 0
+          },
+          "end": {
+            "line": 10,
+            "character": 3
+          }
+        },
+        "message": "unexpected token 'let'; expected command",
+        "fullRange": {
+          "start": {
+            "line": 10,
+            "character": 0
+          },
+          "end": {
+            "line": 10,
+            "character": 3
+          }
+        }
+      },
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 18,
+            "character": 16
+          },
+          "end": {
+            "line": 18,
+            "character": 44
+          }
+        },
+        "message": "application type mismatch\n  generatedSpec fun x => result\nargument\n  fun x => result\nhas type\n  String → String : Type\nbut is expected to have type\n  Char : Type",
+        "fullRange": {
+          "start": {
+            "line": 18,
+            "character": 16
+          },
+          "end": {
+            "line": 18,
+            "character": 44
+          }
+        }
+      }
+    ]
+  },
+  {
+    "audit_index": 343,
+    "source_id": "verina_advanced_74",
+    "diagnostics": [
+      {
+        "tags": [
+          1
+        ],
+        "source": "Lean 4",
+        "severity": 2,
+        "range": {
+          "start": {
+            "line": 2,
+            "character": 36
+          },
+          "end": {
+            "line": 2,
+            "character": 42
+          }
+        },
+        "message": "unused variable `result`\nnote: this linter can be disabled with `set_option linter.unusedVariables false`",
+        "fullRange": {
+          "start": {
+            "line": 2,
+            "character": 36
+          },
+          "end": {
+            "line": 2,
+            "character": 42
+          }
+        }
+      },
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 5,
+            "character": 2
+          },
+          "end": {
+            "line": 5,
+            "character": 5
+          }
+        },
+        "message": "unexpected token 'let'; expected command",
+        "fullRange": {
+          "start": {
+            "line": 5,
+            "character": 2
+          },
+          "end": {
+            "line": 5,
+            "character": 5
+          }
+        }
+      }
+    ]
+  },
+  {
+    "audit_index": 345,
+    "source_id": "verina_advanced_15",
+    "diagnostics": [
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 20,
+            "character": 0
+          },
+          "end": {
+            "line": 20,
+            "character": 0
+          }
+        },
+        "message": "unexpected end of input",
+        "fullRange": {
+          "start": {
+            "line": 20,
+            "character": 0
+          },
+          "end": {
+            "line": 20,
+            "character": 0
+          }
+        }
+      }
+    ]
+  },
+  {
+    "audit_index": 346,
+    "source_id": "verina_basic_24",
+    "diagnostics": [
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 6,
+            "character": 11
+          },
+          "end": {
+            "line": 7,
+            "character": 0
+          }
+        },
+        "message": "function expected at\n  0\nterm has type\n  ?m.562",
+        "fullRange": {
+          "start": {
+            "line": 6,
+            "character": 11
+          },
+          "end": {
+            "line": 8,
+            "character": 6
+          }
+        }
+      },
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 8,
+            "character": 7
+          },
+          "end": {
+            "line": 8,
+            "character": 8
+          }
+        },
+        "message": "unexpected token '>'; expected command",
+        "fullRange": {
+          "start": {
+            "line": 8,
+            "character": 7
+          },
+          "end": {
+            "line": 8,
+            "character": 8
+          }
+        }
+      },
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 17,
+            "character": 16
+          },
+          "end": {
+            "line": 17,
+            "character": 47
+          }
+        },
+        "message": "application type mismatch\n  generatedSpec fun x => result\nargument\n  fun x => result\nhas type\n  Array ℤ → ℤ : Type\nbut is expected to have type\n  ℤ : Type",
+        "fullRange": {
+          "start": {
+            "line": 17,
+            "character": 16
+          },
+          "end": {
+            "line": 17,
+            "character": 47
+          }
+        }
+      }
+    ]
+  },
+  {
+    "audit_index": 348,
+    "source_id": "verina_advanced_26",
+    "diagnostics": [
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 14,
+            "character": 0
+          },
+          "end": {
+            "line": 14,
+            "character": 4
+          }
+        },
+        "message": "unexpected identifier; expected command",
+        "fullRange": {
+          "start": {
+            "line": 14,
+            "character": 0
+          },
+          "end": {
+            "line": 14,
+            "character": 4
+          }
+        }
+      },
+      {
+        "source": "Lean 4",
+        "severity": 1,
+        "range": {
+          "start": {
+            "line": 25,
+            "character": 16
+          },
+          "end": {
+            "line": 25,
+            "character": 44
+          }
+        },
+        "message": "application type mismatch\n  generatedSpec fun x => result\nargument\n  fun x => result\nhas type\n  String → List String : Type\nbut is expected to have type\n  Char : Type",
+        "fullRange": {
+          "start": {
+            "line": 25,
+            "character": 16
+          },
+          "end": {
+            "line": 25,
+            "character": 44
+          }
+        }
+      }
+    ]
+  }
+]

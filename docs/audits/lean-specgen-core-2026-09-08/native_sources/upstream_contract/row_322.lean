@@ -1,0 +1,12 @@
+
+
+@[reducible, simp]
+def Swap_precond (X : Int) (Y : Int) : Prop :=
+  True
+
+
+
+@[reducible, simp]
+def Swap_postcond (X : Int) (Y : Int) (result: Int × Int) (h_precond : Swap_precond (X) (Y)) :=
+  result.fst = Y ∧ result.snd = X ∧
+  (X ≠ Y → result.fst ≠ X ∧ result.snd ≠ Y)

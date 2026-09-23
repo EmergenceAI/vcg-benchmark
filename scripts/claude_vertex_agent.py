@@ -188,14 +188,16 @@ def call_claude_messages(
 
 
 def call_claude(task_input: str) -> str:
-    """Call Claude through Vertex rawPredict and return text content."""
-    text, _ = call_claude_messages(
+    """Call the configured default provider and return text content."""
+    from llm_provider import call_model_messages
+
+    text, _, _ = call_model_messages(
         [
             {"role": "system", "content": SYSTEM_PROMPT},
             {"role": "user", "content": USER_TEMPLATE.format(input=task_input)},
         ],
-        max_tokens=int(_env("CLAUDE_VERTEX_MAX_TOKENS", "4096")),
-        temperature=float(_env("CLAUDE_VERTEX_TEMPERATURE", "0")),
+        max_tokens=int(_env("OPENAI_MAX_OUTPUT_TOKENS", _env("CLAUDE_VERTEX_MAX_TOKENS", "4096"))),
+        temperature=float(_env("OPENAI_TEMPERATURE", _env("CLAUDE_VERTEX_TEMPERATURE", "0"))),
     )
     return text
 
@@ -209,14 +211,14 @@ def main() -> int:
         validate_benchmark_task(task)
         output = call_claude(str(task.get("input", "")))
         if not output:
-            raise RuntimeError("Vertex returned an empty artifact")
+            raise RuntimeError("configured model provider returned an empty artifact")
         print(
             json.dumps(
                 {
                     "output": output,
                     "metadata": {
-                        "provider": "vertex-ai",
-                        "model": vertex_config()[2],
+                        "provider": __import__("llm_provider").provider_metadata_name(),
+                        "model": __import__("llm_provider").model_name(),
                         "mode": "one-pass-no-tools",
                     },
                 }

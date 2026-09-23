@@ -39,6 +39,25 @@ def _read_state(state_dir: Path) -> dict[str, Any]:
 def _pid_alive(pid: int) -> bool:
     if pid <= 0:
         return False
+    if os.name == "nt":
+        # os.kill(pid, 0) terminates processes on Windows; query the handle instead.
+        import ctypes
+        from ctypes import wintypes
+        kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+        kernel.OpenProcess.argtypes = (wintypes.DWORD, wintypes.BOOL, wintypes.DWORD)
+        kernel.OpenProcess.restype = wintypes.HANDLE
+        kernel.GetExitCodeProcess.argtypes = (wintypes.HANDLE, ctypes.POINTER(wintypes.DWORD))
+        kernel.GetExitCodeProcess.restype = wintypes.BOOL
+        kernel.CloseHandle.argtypes = (wintypes.HANDLE,)
+        kernel.CloseHandle.restype = wintypes.BOOL
+        handle = kernel.OpenProcess(0x1000, False, pid)
+        if not handle:
+            return False
+        try:
+            code = wintypes.DWORD()
+            return bool(kernel.GetExitCodeProcess(handle, ctypes.byref(code))) and code.value == 259
+        finally:
+            kernel.CloseHandle(handle)
     try:
         os.kill(pid, 0)
     except (OSError, ProcessLookupError):
@@ -70,6 +89,8 @@ def server_status(state_dir: Path, url: str) -> dict[str, Any]:
 
 
 def start_server(args: argparse.Namespace) -> int:
+    from vcg_benchmark.runtime import configure_local_runtime
+    configure_local_runtime(REPO_ROOT)
     state_dir = args.state_dir.resolve()
     state_dir.mkdir(parents=True, exist_ok=True)
     state_path, log_path = _paths(state_dir)
@@ -79,12 +100,23 @@ def start_server(args: argparse.Namespace) -> int:
         return 0 if current["status"] in {"ready", "starting"} else 1
 
     environment = os.environ.copy()
+    provider = getattr(args, "provider", os.environ.get("VCG_LLM_PROVIDER", "openai"))
+    requested_model = getattr(args, "model", None)
+    model = requested_model or (
+        os.environ.get("OPENAI_MODEL", "gpt-5.6")
+        if provider == "openai"
+        else os.environ.get("ANTHROPIC_DEFAULT_SONNET_MODEL", "claude-sonnet-4-6")
+    )
     environment["LEANAIDE_NUM_CANDIDATES"] = str(args.candidates)
     # LeanAide's integer flag is scaled by ten: 4 means temperature 0.4.
     environment["LEANAIDE_TEMPERATURE"] = str(args.temperature_tenths)
-    environment["ANTHROPIC_DEFAULT_SONNET_MODEL"] = args.model
+    environment["VCG_LLM_PROVIDER"] = provider
+    if provider == "openai":
+        environment["OPENAI_MODEL"] = model
+    else:
+        environment["ANTHROPIC_DEFAULT_SONNET_MODEL"] = model
     command = [
-        str(REPO_ROOT / ".venv" / "bin" / "python"),
+        sys.executable,
         str(REPO_ROOT / "scripts" / "leanaide_vertex_server.py"),
         "--leanaide-repo", str(args.leanaide_repo.resolve()),
         "--api-port", str(args.api_port),
@@ -100,14 +132,16 @@ def start_server(args: argparse.Namespace) -> int:
             stdin=subprocess.DEVNULL,
             stdout=log,
             stderr=subprocess.STDOUT,
-            start_new_session=True,
+            **({"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP | subprocess.CREATE_NO_WINDOW}
+               if os.name == "nt" else {"start_new_session": True}),
             close_fds=True,
         )
     state = {
         "pid": process.pid,
         "started_at": datetime.now(timezone.utc).isoformat(),
         "url": args.url,
-        "model": environment["ANTHROPIC_DEFAULT_SONNET_MODEL"],
+        "provider": provider,
+        "model": model,
         "candidate_count": int(environment["LEANAIDE_NUM_CANDIDATES"]),
         "temperature_tenths": int(environment["LEANAIDE_TEMPERATURE"]),
         "temperature": int(environment["LEANAIDE_TEMPERATURE"]) / 10,
@@ -140,6 +174,14 @@ def stop_server(args: argparse.Namespace) -> int:
         state_path.unlink(missing_ok=True)
         print(json.dumps({**status, "status": "stopped"}, indent=2, sort_keys=True))
         return 0
+    if os.name == "nt":
+        subprocess.run(["taskkill", "/PID", str(pid), "/T", "/F"],
+                       capture_output=True, timeout=args.stop_timeout, check=True,
+                       creationflags=subprocess.CREATE_NO_WINDOW)
+        state_path.unlink(missing_ok=True)
+        print(json.dumps({**status, "process_alive": False, "status": "stopped"},
+                         indent=2, sort_keys=True))
+        return 0
     try:
         os.kill(pid, signal.SIGTERM)
     except ProcessLookupError:
@@ -165,7 +207,11 @@ def build_parser() -> argparse.ArgumentParser:
                        default=REPO_ROOT / ".external-tools" / "LeanAide")
     start.add_argument("--api-port", type=int, default=7654)
     start.add_argument("--proxy-port", type=int, default=8765)
-    start.add_argument("--model", default="claude-sonnet-4-6")
+    start.add_argument(
+        "--provider", choices=("openai", "claude_vertex"),
+        default=os.environ.get("VCG_LLM_PROVIDER", "openai"),
+    )
+    start.add_argument("--model", default=None)
     start.add_argument("--candidates", type=int, default=4)
     start.add_argument("--temperature-tenths", type=int, default=4)
     start.add_argument("--startup-timeout", type=float, default=1800)

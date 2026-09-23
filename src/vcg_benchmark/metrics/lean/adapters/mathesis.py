@@ -152,6 +152,34 @@ def _leanscorer_provider() -> str:
     return ""
 
 
+def repair_judge_box_format(result: dict[str, Any], library: Any) -> dict[str, Any]:
+    """Accept equivalent LaTeX wrappers around the same upstream rating labels."""
+    text = str(result.get("prompt2_output", ""))
+    labels = r"(Perfectly match|Minor inconsistency|Major inconsistency)"
+    normalized = re.sub(
+        r"\\boxed?\s*\{\s*\\(?:text|mathrm)\s*\{\s*" + labels + r"\s*\}\s*\}",
+        lambda m: "\\box{" + m.group(1) + "}", text, flags=re.IGNORECASE,
+    )
+    normalized = re.sub(
+        r"\\boxed\s*\{\s*" + labels + r"\s*\}",
+        lambda m: "\\box{" + m.group(1) + "}", normalized, flags=re.IGNORECASE,
+    )
+    conclusions = library.extract_box_content(normalized)
+    if not conclusions or any(value is None for value in conclusions):
+        return {**result, "error": "unparsed_judge_ratings"}
+    score = library.sugeno_integral(conclusions)
+    return {
+        **result, "lean_score": score, "pass": score >= 0.6,
+        "evaluations": ",".join(conclusions),
+        "rating_parse_provenance": {
+            "version": "latex-box-wrappers-v1", "format_normalized": normalized != text,
+            "upstream_original_score": result.get("lean_score"),
+            "upstream_original_evaluations": result.get("evaluations"),
+            "scoring_rule": "unmodified Mathesis extract_box_content + sugeno_integral",
+        },
+    }
+
+
 def run_mathesis_leanscorer(
     input_text: str, prediction: str, *, timeout_sec: float = 300.0
 ) -> LeanScorerResult:
@@ -166,7 +194,23 @@ def run_mathesis_leanscorer(
         with _import_context(repo):
             import leanscorer  # type: ignore[import-not-found]
 
-            if provider == "openai_compatible":
+            if provider == "openai_responses":
+                scripts = Path(__file__).resolve().parents[5] / "scripts"
+                sys.path.insert(0, str(scripts))
+                from llm_provider import call_openai_messages
+                api_calls = []
+                def call_responses(prompt, entity_id):
+                    text, usage, raw = call_openai_messages(
+                        [{"role": "user", "content": prompt}],
+                        max_tokens=int(_env("VCG_LEANSCORER_MAX_TOKENS", "16384")),
+                    )
+                    api_calls.append({"entity_id": entity_id, "response": raw})
+                    if raw.get("status") != "completed" or not text:
+                        return {"error": "incomplete_openai_scorer_response"}
+                    return {"response": text, "usage": usage}
+                leanscorer.call_api = call_responses
+                leanscorer.MODEL_NAME = _env("OPENAI_MODEL", "gpt-5.6")
+            elif provider == "openai_compatible":
                 api_key = os.environ.get("VCG_LEANSCORER_API_KEY")
                 base_url = os.environ.get("VCG_LEANSCORER_BASE_URL")
                 model = os.environ.get("VCG_LEANSCORER_MODEL")
@@ -187,6 +231,14 @@ def run_mathesis_leanscorer(
             capture = StringIO()
             with redirect_stdout(capture):
                 result = leanscorer.process_question(input_text, prediction)
+                if isinstance(result, dict) and not result.get("error") and "prompt2_output" in result:
+                    result = repair_judge_box_format(result, leanscorer)
+                if provider == "openai_responses" and isinstance(result, dict):
+                    result["evaluation_api_provenance"] = {
+                        "provider": provider, "requested_model": leanscorer.MODEL_NAME,
+                        "reasoning_effort": _env("OPENAI_REASONING_EFFORT", "medium"),
+                        "calls": api_calls,
+                    }
     except Exception as exc:
         return LeanScorerResult(False, {}, f"leanscorer_library_error:{type(exc).__name__}:{exc}")
     if not isinstance(result, dict):

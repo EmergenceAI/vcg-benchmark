@@ -17,6 +17,7 @@ from tqdm import tqdm
 
 from .agents import SubprocessAgent
 from .datasets import load_tasks
+from .lean_session import with_lean_sessions
 from .metrics import compute_metrics, metric_catalog_json, metric_names
 from .metrics.lean.profiles import COMMON_METRICS, LEAN_SPECGEN_COMMON_PROFILE
 
@@ -298,6 +299,7 @@ def write_reports(results: list[BenchmarkResult], out_dir: Path) -> BenchmarkRep
     return BenchmarkReport(results=results, summary=summary, run_dir=out_dir)
 
 
+@with_lean_sessions
 def run_benchmark(
     *,
     agent: SubprocessAgent,
@@ -319,7 +321,10 @@ def run_benchmark(
     disable_leanscorer: bool = False,
     abort_on_auth_error: bool = False,
     legacy_sequential: bool = False,
-    typecheck_workers: int = 4,
+    metric_groups: set[str] | None = None,
+    generation_workers: int = 1,
+    validation_workers: int = 4,
+    typecheck_workers: int = 1,
     beq_workers: int = 1,
     gted_workers: int = 1,
     gted_batch_size: int = 32,
@@ -327,6 +332,7 @@ def run_benchmark(
     metric_profile: str = "lean-specgen-full-v1",
     generation_only: bool = False,
     metrics_only: bool = False,
+    generation_source: Path | None = None,
     allow_permanent_generation_failures: bool = False,
     refresh_generation_cache: bool = False,
 ) -> BenchmarkReport:
@@ -347,6 +353,8 @@ def run_benchmark(
         and not legacy_sequential
         and not any((lean_beq_command, lean_gted_command, lean_leanscorer_command))
     )
+    if generation_source is not None and (not metrics_only or not use_batch_engine):
+        raise ValueError("generation_source requires the batched Lean SpecGen metrics-only engine")
     if use_batch_engine:
         from .batch_runner import run_batched_lean_specgen
 
@@ -365,6 +373,9 @@ def run_benchmark(
             disable_gted=disable_gted,
             disable_leanscorer=disable_leanscorer,
             abort_on_auth_error=abort_on_auth_error,
+            metric_groups=metric_groups,
+            generation_workers=generation_workers,
+            validation_workers=validation_workers,
             typecheck_workers=typecheck_workers,
             beq_workers=beq_workers,
             gted_workers=gted_workers,
@@ -373,6 +384,7 @@ def run_benchmark(
             metric_profile=metric_profile,
             generation_only=generation_only,
             metrics_only=metrics_only,
+            generation_source=generation_source,
             allow_permanent_generation_failures=allow_permanent_generation_failures,
             refresh_generation_cache=refresh_generation_cache,
         )
@@ -391,7 +403,7 @@ def run_benchmark(
         example_bar.set_postfix_str("stage=agent generation")
         example_bar.refresh()
         agent_started_at = perf_counter()
-        output = agent.run(task)
+        output = agent.run(task.agent_task)
         agent_elapsed = perf_counter() - agent_started_at
         if abort_on_auth_error and output.error and is_authentication_error(output.error):
             example_bar.close()

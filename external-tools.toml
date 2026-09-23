@@ -1,0 +1,103 @@
+schema_version = 1
+
+[environment]
+python = ">=3.13"
+venv = ".venv"
+project_install = "python -m pip install -e .[upstream-specgen]"
+notes = "Run scripts/bootstrap_external_tools.py; Python 3.13+ and Git are prerequisites."
+no_dependency_packages = [
+  "copra-theorem-prover>=1.4.0",
+  "itp-interface>=1.4.0",
+]
+compatible_dependencies = [
+  "faiss-cpu",
+  "hydra-core",
+  "jsonlines",
+  "mathlibtools",
+  "omegaconf",
+  "pampy",
+  "parglare",
+  "pexpect",
+  "pylspclient",
+  "rank-bm25",
+  "ray",
+  "sentencepiece",
+  "sexpdata",
+  "soundfile",
+  "wget",
+]
+
+[tools.GTED]
+repository = "https://github.com/XiaoyangLiu-sjtu/GTED.git"
+commit = "98636fcf0d860f95766dc22ee53afe0606fbbccd"
+path = ".external-tools/GTED"
+required = ["main.py"]
+
+[tools.LeanAide]
+repository = "https://github.com/siddhartha-gadgil/LeanAide.git"
+commit = "90c6d6f69b7989d96251597619f52abff8aac64f"
+path = ".external-tools/LeanAide"
+required = ["lakefile.toml", "leanaide_process.lean"]
+notes = "Last revision before upstream added a Windows-invalid filename with a trailing space."
+
+[tools.LeanInteract]
+repository = "https://github.com/augustepoiroux/LeanInteract.git"
+commit = "976edd7d38a99e1ea4c2dfabeb8ad98baffca3c8"
+path = ".external-tools/LeanInteract"
+required = ["examples/beq_plus.py"]
+
+[tools.Mathesis]
+repository = "https://github.com/Huawei-AI4Math/Mathesis.git"
+commit = "48c72753b7c7a7e0b07fe89bd97cf1a4899bab79"
+path = ".external-tools/Mathesis"
+required = ["leanscorer.py"]
+
+[tools.ProofFlow]
+repository = "https://github.com/Huawei-AI4Math/ProofFlow.git"
+commit = "97f1b7be82380733fb0380973c164e40645ae9da"
+path = ".external-tools/ProofFlow"
+required = ["pyproject.toml"]
+
+[tools.VeriEquivBench]
+repository = "https://github.com/PunyGoood/VeriEquivBench.git"
+commit = "bddf6973f831fc09f03f8f2aa582720451c18ca8"
+path = ".external-tools/VeriEquivBench"
+required = ["metrics/equiv_reward.py"]
+
+[tools.verina]
+repository = "https://github.com/sunblaze-ucb/verina.git"
+commit = "d12090a87619cbfcc43b83a8cb08f6deda1ecea8"
+path = ".external-tools/verina"
+required = ["src/verina/baseline/generate.py"]
+
+[tools.clever]
+repository = "https://github.com/trishullab/clever.git"
+commit = "7d0e80f5b35383126148267c8bfbbd6fe8ff2309"
+path = ".external-tools/clever"
+required = ["pyproject.toml"]
+editable_install = true
+no_dependencies = true
+
+[tools.clever-prover]
+repository = "https://github.com/trishullab/clever-prover.git"
+commit = "99593c2e983a233e51e6f1d3a29b8b5224050e4b"
+path = ".external-tools/clever-prover"
+required = ["pyproject.toml"]
+editable_install = true
+no_dependencies = true
+
+[tools.LeanFlow]
+repository = "https://github.com/epfl-lara/LeanFlow.git"
+commit = "d4eccaa6628c718030cd0d641a87c93a3b781157"
+path = ".external-tools/LeanFlow"
+required = ["pyproject.toml", "leanflow_cli/main.py", "leanflow_cli/formalization/formalization_documents.py"]
+editable_install = true
+optional = true
+
+[lean]
+elan_version = "4.2.4"
+toolchain = "leanprover/lean4:v4.20.0"
+mathlib_repository = "https://github.com/leanprover-community/mathlib4.git"
+mathlib_commit = "c211948581bde9846a99e32d97a03f0d5307c31e"
+mathlib_path = ".external-tools/mathlib-v4.20.0"
+leanaide_toolchain = "leanprover/lean4:v4.22.0"

@@ -29,7 +29,7 @@ from vcg_benchmark.reports import (
     run_benchmark,
     summarize_results,
 )
-from vcg_benchmark.tasks import SpecGenTask
+from vcg_benchmark.tasks import AgentTask, EvalTask
 
 
 REFERENCE = """method solve(x: int) returns (y: int)
@@ -48,8 +48,8 @@ EQUIV_REFERENCE = """method solve(x: int) returns (y: int)
 """
 
 
-def task(reference: str = REFERENCE) -> SpecGenTask:
-    return SpecGenTask(
+def task(reference: str = REFERENCE) -> EvalTask:
+    return EvalTask.from_fields(
         task_id="t",
         input="Return x plus one.",
         reference=reference,
@@ -79,7 +79,7 @@ class CoreTests(unittest.TestCase):
             name = "expired-agent"
             version = "test"
 
-            def run(self, _task: SpecGenTask) -> AgentOutput:
+            def run(self, _task: AgentTask) -> AgentOutput:
                 return AgentOutput(
                     output="",
                     error=(
@@ -118,12 +118,12 @@ class CoreTests(unittest.TestCase):
             script.write_text(
                 "import json, sys\n"
                 "task=json.load(sys.stdin)\n"
-                "print(json.dumps({'output': task['output'], 'metadata': {'model': 'oracle'}}))\n",
+                "print(json.dumps({'output': task['input'], 'metadata': {'model': 'oracle'}}))\n",
                 encoding="utf-8",
             )
-            output = SubprocessAgent([sys.executable, str(script)]).run(task())
+            output = SubprocessAgent([sys.executable, str(script)]).run(task().agent_task)
 
-        self.assertEqual(output.output, REFERENCE)
+        self.assertEqual(output.output, task().input)
         self.assertEqual(output.metadata["model"], "oracle")
         self.assertFalse(output.error)
 
@@ -131,7 +131,7 @@ class CoreTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             script = Path(tmp) / "agent.py"
             script.write_text("print('method solve() {}')\n", encoding="utf-8")
-            output = SubprocessAgent([sys.executable, str(script)]).run(task())
+            output = SubprocessAgent([sys.executable, str(script)]).run(task().agent_task)
 
         self.assertIn("method solve", output.output)
 
@@ -144,7 +144,7 @@ class CoreTests(unittest.TestCase):
                 "'provider_response':{'choices':[{'index':0}]}}))\n",
                 encoding="utf-8",
             )
-            output = SubprocessAgent([sys.executable, str(script)]).run(task())
+            output = SubprocessAgent([sys.executable, str(script)]).run(task().agent_task)
         self.assertEqual(output.raw_output, "wire text")
         self.assertEqual(output.provider_response, {"choices": [{"index": 0}]})
 
@@ -284,7 +284,7 @@ class CoreTests(unittest.TestCase):
             {
                 "backend": "dafny",
                 "source_dataset": "test",
-                "agent": {"name": "claude", "version": "v1"},
+                "agent": {"name": "clever", "version": "v1", "model": "gpt-5.6-sol"},
                 "metrics": {
                     "typecheck_ok": True,
                     "gted": 0.5,
@@ -294,7 +294,7 @@ class CoreTests(unittest.TestCase):
             {
                 "backend": "dafny",
                 "source_dataset": "test",
-                "agent": {"name": "claude", "version": "v1"},
+                "agent": {"name": "clever", "version": "v1", "model": "gpt-5.6-sol"},
                 "metrics": {
                     "typecheck_ok": False,
                     "gted": 1.0,
@@ -312,17 +312,23 @@ class CoreTests(unittest.TestCase):
             payload["table_rows"][0]["metrics"]["signal_coverage_cell"],
             {"TS": 1, "SO": 1},
         )
-        self.assertEqual(payload["metrics"][0]["series"][0]["agent"], "claude")
-        self.assertEqual(payload["agents"][0]["name"], "claude")
-        self.assertEqual(payload["agents"][0]["abbreviation"], "C")
+        self.assertEqual(payload["metrics"][0]["series"][0]["agent"], "clever")
+        self.assertEqual(payload["agents"][0]["name"], "clever")
+        self.assertEqual(payload["agents"][0]["abbreviation"], "CLEVER")
+        self.assertEqual(payload["agents"][0]["model_label"], "GPT-5.6 Sol")
+        self.assertIn("SpecGeneratorTool", payload["agents"][0]["description"])
         self.assertTrue(payload["agents"][0]["description"])
         metric_types = {metric["name"]: metric["type"] for metric in payload["metrics"]}
         metric_directions = {metric["name"]: metric["direction"] for metric in payload["metrics"]}
+        metric_groups = {metric["name"]: metric["id"] for metric in payload["metrics"]}
         self.assertEqual(metric_types["typecheck_ok"], "boolean")
         self.assertEqual(metric_types["gted"], "numeric")
         self.assertEqual(metric_types["signal_coverage_cell"], "categorical")
         self.assertEqual(metric_directions["gted"], "higher")
         self.assertEqual(metric_directions["typecheck_ok"], "")
+        self.assertEqual(metric_groups["typecheck_ok"], "compiler")
+        self.assertEqual(metric_groups["signal_coverage_cell"], "signal_coverage")
+        self.assertEqual(metric_groups["gted"], "gted")
 
         with tempfile.TemporaryDirectory() as tmp:
             run_dir = Path(tmp) / "run"
@@ -338,7 +344,7 @@ class CoreTests(unittest.TestCase):
             self.assertEqual(len(loaded), 2)
             self.assertTrue(html_path.is_file())
             html = html_path.read_text(encoding="utf-8")
-            self.assertIn("SpecGen Metrics Dashboard", html)
+            self.assertIn("Lean SpecGen evaluation", html)
             self.assertIn("metrics-grid", html)
             self.assertIn("Comparison table", html)
             self.assertIn("table-panel", html)
@@ -346,6 +352,7 @@ class CoreTests(unittest.TestCase):
             self.assertIn("payload.table_columns", html)
             self.assertIn("drawViolinSvg", html)
             self.assertIn("drawPercentages", html)
+            self.assertIn("metric-group-heading", html)
             self.assertIn("agent-key-grid", html)
             self.assertIn("colorWheel", html)
             self.assertIn("agentInfo(item.agent).abbreviation", html)

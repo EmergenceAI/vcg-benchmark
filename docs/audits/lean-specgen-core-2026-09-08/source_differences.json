@@ -1,0 +1,576 @@
+[
+  {
+    "audit_index": 1,
+    "source_file": ".external-tools/clever/src/lean4/human_eval/problem_1.lean",
+    "status": "text_difference_not_automatically_semantic_drift",
+    "native_specification": "def problem_spec\n-- function signature\n(impl: String → List String)\n-- inputs\n(paren_string: String) :=\n-- spec\nlet paren_string_filtered := (paren_string.toList.filter (fun c => c == '(' ∨  c == ')')).asString;\nlet spec (result_list: List String) :=\nbalanced_paren_non_computable paren_string_filtered '(' ')' →\n-- concat of result is input_filtered\n(result_list.foldl (· ++ ·) \"\" = paren_string_filtered) ∧\n-- each item in result is balanced and has only one group\n(∀ str ∈ result_list, balanced_paren_non_computable str '(' ')' ∧ count_paren_groups str = 1);\n-- program terminates\n∃ result, impl paren_string = result ∧\n-- return value satisfies spec\nspec result\n",
+    "diff": "--- exported_reference\n+++ pinned_native_source\n@@ -5,27 +5,12 @@\n (paren_string: String) :=\n -- spec\n let paren_string_filtered := (paren_string.toList.filter (fun c => c == '(' ∨  c == ')')).asString;\n-let forward_spec (result_list: List String) :=\n--- every substring of the input string\n--- that is a balanced paren group is in\n--- the result list\n-∀ i j, j < paren_string_filtered.length → i ≤ j →\n-let substr_ij := (paren_string_filtered.take (j + 1)).drop i;\n-balanced_paren_non_computable substr_ij '(' ')' →\n-count_paren_groups substr_ij = 1 →\n-substr_ij ∈ result_list;\n-let backward_spec (result_list: List String) :=\n--- every string in the result list is a\n--- balanced paren group and is a substring\n--- of the input string i.e. there is no\n--- extra substring in the result list\n--- that is not from the input string\n-∀ str, str ∈ result_list →\n-paren_string_filtered.containsSubstr str = true ∧\n-balanced_paren_non_computable str '(' ')' ∧\n-count_paren_groups str = 1;\n let spec (result_list: List String) :=\n-forward_spec result_list ∧ backward_spec result_list;\n+balanced_paren_non_computable paren_string_filtered '(' ')' →\n+-- concat of result is input_filtered\n+(result_list.foldl (· ++ ·) \"\" = paren_string_filtered) ∧\n+-- each item in result is balanced and has only one group\n+(∀ str ∈ result_list, balanced_paren_non_computable str '(' ')' ∧ count_paren_groups str = 1);\n -- program terminates\n ∃ result, impl paren_string = result ∧\n -- return value satisfies spec"
+  },
+  {
+    "audit_index": 2,
+    "source_file": ".external-tools/clever/src/lean4/human_eval/problem_2.lean",
+    "status": "text_difference_not_automatically_semantic_drift",
+    "native_specification": "def problem_spec\n-- function signature\n(impl: Rat → Rat)\n-- inputs\n(number: Rat) :=\n-- spec\nlet spec (res) :=\nnumber > 0 →\n0 ≤ res ∧\nres < 1 ∧\nnumber.floor + res = number;\n-- program terminates\n∃ result, impl number = result ∧\n-- return value satisfies spec\nspec result\n",
+    "diff": "--- exported_reference\n+++ pinned_native_source\n@@ -5,11 +5,11 @@\n (number: Rat) :=\n -- spec\n let spec (res) :=\n+number > 0 →\n 0 ≤ res ∧\n res < 1 ∧\n number.floor + res = number;\n-number > 0 →\n -- program terminates\n-(∃ result, impl number = result ∧\n+∃ result, impl number = result ∧\n -- return value satisfies spec\n-spec result)\n+spec result"
+  },
+  {
+    "audit_index": 6,
+    "source_file": ".external-tools/clever/src/lean4/human_eval/problem_6.lean",
+    "status": "text_difference_not_automatically_semantic_drift",
+    "native_specification": "def problem_spec\n-- function signature\n(implementation: String → List Nat)\n-- inputs\n(paren_string: String)\n:=\n-- spec\nlet spec (result: List Nat) :=\nlet paren_space_split := paren_string.split (fun x => x = ' ');\nresult.length = paren_space_split.length ∧\n∀ i, i < result.length →\nlet group := paren_space_split[i]!;\nbalanced_paren_non_computable group '(' ')' →\ncount_max_paren_depth group = result[i]!;\n-- program termination\n∃ result, implementation paren_string = result ∧\nspec result\n",
+    "diff": "--- exported_reference\n+++ pinned_native_source\n@@ -1,17 +1,17 @@\n def problem_spec\n -- function signature\n-(implementation: String → List Int)\n+(implementation: String → List Nat)\n -- inputs\n (paren_string: String)\n :=\n -- spec\n-let spec (result: List Int) :=\n+let spec (result: List Nat) :=\n let paren_space_split := paren_string.split (fun x => x = ' ');\n result.length = paren_space_split.length ∧\n ∀ i, i < result.length →\n let group := paren_space_split[i]!;\n balanced_paren_non_computable group '(' ')' →\n-0 < result[i]! ∧ count_max_paren_depth group = result[i]!.toNat;\n+count_max_paren_depth group = result[i]!;\n -- program termination\n ∃ result, implementation paren_string = result ∧\n spec result"
+  },
+  {
+    "audit_index": 13,
+    "source_file": ".external-tools/clever/src/lean4/human_eval/problem_13.lean",
+    "status": "text_difference_not_automatically_semantic_drift",
+    "native_specification": "def problem_spec\n-- function signature\n(implementation: Int → Int → Int)\n-- inputs\n(a b: Int) :=\n-- spec\nlet spec (result: Int) :=\n(result ∣ a) ∧\n(result ∣ b) ∧\n(result ≥ 0) ∧\n(∀ (d': Int),\n(d' ∣ a) → (d' ∣ b) →\nd' ∣ result);\n-- program termination\n∃ result, implementation a b = result ∧\nspec result\n",
+    "diff": "--- exported_reference\n+++ pinned_native_source\n@@ -7,9 +7,10 @@\n let spec (result: Int) :=\n (result ∣ a) ∧\n (result ∣ b) ∧\n+(result ≥ 0) ∧\n (∀ (d': Int),\n-(d' > 0) → (d' ∣ a) → (d' ∣ b) →\n-d' ≤ result);\n+(d' ∣ a) → (d' ∣ b) →\n+d' ∣ result);\n -- program termination\n ∃ result, implementation a b = result ∧\n spec result"
+  },
+  {
+    "audit_index": 18,
+    "source_file": ".external-tools/clever/src/lean4/human_eval/problem_18.lean",
+    "status": "text_difference_not_automatically_semantic_drift",
+    "native_specification": "def problem_spec\n-- function signature\n(implementation: String → String → Nat)\n-- inputs\n(string substring: String) :=\n-- spec\nlet spec (result: Nat) :=\n(substring.length = 0 → result = string.length)\n∧\n(substring.length ≠ 0 →\n(string.length < substring.length → result = 0)\n∧\n(string.length = substring.length →\n((string = substring ↔ result = 1) ∧\n(substring ≠ string ↔ result = 0)))\n∧\n(substring.length < string.length  →\nlet substring_start_idx := {i: Nat | i < string.length - substring.length + 1};\nlet substring_occurrences := {i ∈ substring_start_idx | (string.drop i).take substring.length = substring };\nresult = substring_occurrences.toFinset.card));\n-- program termination\n∃ result, implementation string substring = result ∧\nspec result\n",
+    "diff": "--- exported_reference\n+++ pinned_native_source\n@@ -5,6 +5,9 @@\n (string substring: String) :=\n -- spec\n let spec (result: Nat) :=\n+(substring.length = 0 → result = string.length)\n+∧\n+(substring.length ≠ 0 →\n (string.length < substring.length → result = 0)\n ∧\n (string.length = substring.length →\n@@ -12,9 +15,9 @@\n (substring ≠ string ↔ result = 0)))\n ∧\n (substring.length < string.length  →\n-let subtring_start_idx := {i: Nat | i ≤ string.length - substring.length};\n-let substring_occurrences := {i ∈ subtring_start_idx | (string.take (i + substring.length)).drop i = substring };\n-result = substring_occurrences.toFinset.card);\n+let substring_start_idx := {i: Nat | i < string.length - substring.length + 1};\n+let substring_occurrences := {i ∈ substring_start_idx | (string.drop i).take substring.length = substring };\n+result = substring_occurrences.toFinset.card));\n -- program termination\n ∃ result, implementation string substring = result ∧\n spec result"
+  },
+  {
+    "audit_index": 19,
+    "source_file": ".external-tools/clever/src/lean4/human_eval/problem_19.lean",
+    "status": "text_difference_not_automatically_semantic_drift",
+    "native_specification": "def problem_spec\n-- function signature\n(implementation: String → String)\n-- inputs\n(numbers: String) :=\n-- spec\nlet word_to_number_map : String → Int := fun word =>\n  match word with\n  | \"zero\" => 0\n  | \"one\" => 1\n  | \"two\" => 2\n  | \"three\" => 3\n  | \"four\" => 4\n  | \"five\" => 5\n  | \"six\" => 6\n  | \"seven\" => 7\n  | \"eight\" => 8\n  | \"nine\" => 9\n  | _ => -1;\nlet is_sorted_asc : List Int → Bool := fun numbers =>\nlet rec is_sorted_asc_helper : List Int → Bool → Bool := fun numbers is_sorted =>\n  match numbers with\n  | [] => is_sorted\n  | [x] => is_sorted\n  | x::y::rest => if x <= y then is_sorted_asc_helper (y::rest) true else false;\nis_sorted_asc_helper numbers true;\nlet spec (result: String) :=\nlet result_split := result.splitOn \" \";\nlet numbers_split := numbers.splitOn \" \";\nlet result_mapped_to_numbers := result_split.map word_to_number_map;\nlet numbers_as_str_mapped_to_numbers := numbers_split.map word_to_number_map;\n¬ -1 ∈ numbers_as_str_mapped_to_numbers →\nresult_split.length = numbers_split.length ∧\n(∀ n, n ∈ numbers_as_str_mapped_to_numbers →\n∃ m, m ∈ result_mapped_to_numbers) ∧\n(∀ n, n ∈ result_mapped_to_numbers →\n∃ m, m ∈ numbers_as_str_mapped_to_numbers) ∧\n(∀ n, numbers_as_str_mapped_to_numbers.count n = result_mapped_to_numbers.count n) ∧\nis_sorted_asc result_mapped_to_numbers = true;\n-- program termination\n∃ result, implementation numbers = result ∧\nspec result\n",
+    "diff": "--- exported_reference\n+++ pinned_native_source\n@@ -23,7 +23,7 @@\n   | [] => is_sorted\n   | [x] => is_sorted\n   | x::y::rest => if x <= y then is_sorted_asc_helper (y::rest) true else false;\n-is_sorted_asc_helper numbers false;\n+is_sorted_asc_helper numbers true;\n let spec (result: String) :=\n let result_split := result.splitOn \" \";\n let numbers_split := numbers.splitOn \" \";"
+  },
+  {
+    "audit_index": 20,
+    "source_file": ".external-tools/clever/src/lean4/human_eval/problem_20.lean",
+    "status": "text_difference_not_automatically_semantic_drift",
+    "native_specification": "def problem_spec\n-- function signature\n(implementation: List Rat → (Rat × Rat))\n-- inputs\n(numbers: List Rat) :=\n-- spec\nlet spec (result: (Rat × Rat)) :=\n2 ≤ numbers.length →\n(let (smaller, larger) := result;\nlet abs_diff := |larger - smaller|;\nsmaller ≤ larger ∧\nsmaller ∈ numbers ∧\nlarger ∈ numbers ∧\n(∀ x y, x ∈ numbers → y ∈ numbers → x ≠ y → abs_diff ≤ |x - y|) ∧\n(smaller = larger → 2 ≤ (numbers.filter (fun z => z = smaller)).length));\n-- program termination\n∃ result, implementation numbers = result ∧\nspec result\n",
+    "diff": "--- exported_reference\n+++ pinned_native_source\n@@ -11,8 +11,8 @@\n smaller ≤ larger ∧\n smaller ∈ numbers ∧\n larger ∈ numbers ∧\n-(∀ x y, x ∈ numbers → y ∈ numbers →  abs_diff ≤ |x - y|) ∧\n-(smaller = larger → 1 ≤ (numbers.filter (fun z => z = smaller)).length));\n+(∀ x y, x ∈ numbers → y ∈ numbers → x ≠ y → abs_diff ≤ |x - y|) ∧\n+(smaller = larger → 2 ≤ (numbers.filter (fun z => z = smaller)).length));\n -- program termination\n ∃ result, implementation numbers = result ∧\n spec result"
+  },
+  {
+    "audit_index": 30,
+    "source_file": ".external-tools/clever/src/lean4/human_eval/problem_31.lean",
+    "status": "text_difference_not_automatically_semantic_drift",
+    "native_specification": "def problem_spec\n-- function signature\n(implementation: Nat → Bool)\n-- inputs\n(n: Nat) :=\n-- spec\nlet spec (result: Bool) :=\n  result ↔ (2 ≤ n ∧ ¬ (∃ k, 2 ≤ k ∧ k < n ∧ n % k = 0));\n-- program termination\n∃ result,\n  implementation n = result ∧\n  spec result\n",
+    "diff": "--- exported_reference\n+++ pinned_native_source\n@@ -5,7 +5,7 @@\n (n: Nat) :=\n -- spec\n let spec (result: Bool) :=\n-  result ↔ ¬ (∃ k, 2 ≤ k ∧ k < n ∧ n % k = 0);\n+  result ↔ (2 ≤ n ∧ ¬ (∃ k, 2 ≤ k ∧ k < n ∧ n % k = 0));\n -- program termination\n ∃ result,\n   implementation n = result ∧"
+  },
+  {
+    "audit_index": 31,
+    "source_file": ".external-tools/clever/src/lean4/human_eval/problem_32.lean",
+    "status": "text_difference_not_automatically_semantic_drift",
+    "native_specification": "def problem_spec\n-- function signature\n(implementation: List Rat → Rat)\n-- inputs\n(xs: List Rat) :=\n-- spec\nlet spec (result: Rat) :=\n  let eps := (1: Rat) / 1000000;\n  xs.length ≥ 1 → xs.length % 2 = 0 →\n  ∀ poly : Polynomial Rat,\n    poly.degree = some (xs.length - 1) →\n    (∀ i, i ≤ xs.length - 1 → poly.coeff i = xs[i]!) →\n    |poly.eval result| ≤ eps;\n-- program termination\n∃ result,\n  implementation xs = result ∧\n  spec result\n",
+    "diff": "--- exported_reference\n+++ pinned_native_source\n@@ -9,7 +9,7 @@\n   xs.length ≥ 1 → xs.length % 2 = 0 →\n   ∀ poly : Polynomial Rat,\n     poly.degree = some (xs.length - 1) →\n-    (∀ i, i ≤ xs.length - 1 → poly.coeff i = xs.get! i) →\n+    (∀ i, i ≤ xs.length - 1 → poly.coeff i = xs[i]!) →\n     |poly.eval result| ≤ eps;\n -- program termination\n ∃ result,"
+  },
+  {
+    "audit_index": 35,
+    "source_file": ".external-tools/clever/src/lean4/human_eval/problem_36.lean",
+    "status": "text_difference_not_automatically_semantic_drift",
+    "native_specification": "def problem_spec\n-- function signature\n(implementation: Nat → Nat)\n-- inputs\n(n: Nat) :=\n-- spec\nlet spec (result: Nat) :=\n  (n = 0 → result = 0) ∧\n  (0 < n → result = implementation (n - 1) →\n    ((n - 1) % 11 ≠  0 ∧  (n - 1) % 13 ≠  0) ∨ (n - 1).repr.count '7' = 0) ∧\n  (0 < n → result ≠ implementation (n - 1) →\n    ((n - 1) % 11 = 0 ∨  (n - 1) % 13 = 0) ∧\n    result - implementation (n - 1) = (n - 1).repr.count '7')\n-- program termination\n∃ result, implementation n = result ∧\nspec result\n",
+    "diff": "--- exported_reference\n+++ pinned_native_source\n@@ -7,10 +7,10 @@\n let spec (result: Nat) :=\n   (n = 0 → result = 0) ∧\n   (0 < n → result = implementation (n - 1) →\n-    (n % 11 ≠  0 ∧  n % 13 ≠  0) ∨ n.repr.count '7' = 0) ∧\n+    ((n - 1) % 11 ≠  0 ∧  (n - 1) % 13 ≠  0) ∨ (n - 1).repr.count '7' = 0) ∧\n   (0 < n → result ≠ implementation (n - 1) →\n-    (n % 11 = 0 ∨  n % 13 = 0) ∧\n-    result - implementation (n - 1) = n.repr.count '7')\n+    ((n - 1) % 11 = 0 ∨  (n - 1) % 13 = 0) ∧\n+    result - implementation (n - 1) = (n - 1).repr.count '7')\n -- program termination\n ∃ result, implementation n = result ∧\n spec result"
+  },
+  {
+    "audit_index": 56,
+    "source_file": ".external-tools/clever/src/lean4/human_eval/problem_57.lean",
+    "status": "text_difference_not_automatically_semantic_drift",
+    "native_specification": "def problem_spec\n-- function signature\n(implementation: List Int → Bool)\n-- inputs\n(numbers: List Int) :=\nlet non_ordered := ∃ i j,\ni < numbers.length - 1 ∧\nj < numbers.length - 1 ∧\n(numbers[i]! < numbers[i+1]!) ∧\n(numbers[j+1]! < numbers[j]!);\n-- spec\nlet spec (result: Bool) :=\n  (1 < numbers.length) →\n  (result ↔ ¬non_ordered);\n-- program termination\n∃ result, implementation numbers = result ∧\nspec result\n",
+    "diff": "--- exported_reference\n+++ pinned_native_source\n@@ -10,8 +10,8 @@\n (numbers[j+1]! < numbers[j]!);\n -- spec\n let spec (result: Bool) :=\n-  1 < numbers.length →\n-  result ↔ ¬non_ordered;\n+  (1 < numbers.length) →\n+  (result ↔ ¬non_ordered);\n -- program termination\n ∃ result, implementation numbers = result ∧\n spec result"
+  },
+  {
+    "audit_index": 72,
+    "source_file": ".external-tools/clever/src/lean4/human_eval/problem_73.lean",
+    "status": "text_difference_not_automatically_semantic_drift",
+    "native_specification": "def problem_spec\n-- function signature\n(implementation: List Int → Int)\n-- inputs\n(arr: List Int) :=\n-- spec\nlet spec (result : Int) :=\n  let changes_needed (arr1: List Int) (arr2: List Int) :=\n    ((List.finRange (arr1.length)).filter (fun idx => arr1[idx]? ≠ arr2[idx]?)).length\n  (∃ palin : List Int,\n    palin.length = arr.length ∧\n    List.Palindrome palin ∧\n    result = changes_needed arr palin) ∧\n  (∀ palin : List Int,\n    palin.length = arr.length →\n    List.Palindrome palin →\n    result ≤ changes_needed arr palin)\n-- program termination\n∃ result, implementation arr = result ∧\nspec result\n",
+    "diff": "--- exported_reference\n+++ pinned_native_source\n@@ -5,10 +5,16 @@\n (arr: List Int) :=\n -- spec\n let spec (result : Int) :=\n-  let swaps_done (arr1: List Int) (arr2: List Int) :=\n-    ((List.finRange (arr1.length)).filter (fun idx => arr1[idx]? ≠ arr2[idx]?)).length/2\n-  ∀ palin_perm, (List.Perm arr palin_perm) ∧ (List.Palindrome palin_perm) →\n-    result ≤ (swaps_done arr palin_perm)\n+  let changes_needed (arr1: List Int) (arr2: List Int) :=\n+    ((List.finRange (arr1.length)).filter (fun idx => arr1[idx]? ≠ arr2[idx]?)).length\n+  (∃ palin : List Int,\n+    palin.length = arr.length ∧\n+    List.Palindrome palin ∧\n+    result = changes_needed arr palin) ∧\n+  (∀ palin : List Int,\n+    palin.length = arr.length →\n+    List.Palindrome palin →\n+    result ≤ changes_needed arr palin)\n -- program termination\n ∃ result, implementation arr = result ∧\n spec result"
+  },
+  {
+    "audit_index": 77,
+    "source_file": ".external-tools/clever/src/lean4/human_eval/problem_78.lean",
+    "status": "text_difference_not_automatically_semantic_drift",
+    "native_specification": "def problem_spec\n-- function signature\n(implementation: String → Int)\n-- inputs\n(num: String) :=\n-- spec\nlet spec (result: Int) :=\n  let num_val (ch : Char) :=\n    if ch.isDigit then\n      (ch.toNat - '0'.toNat)\n    else if ch.isUpper then\n      ((ch.toNat - 'A'.toNat) + 10)\n    else 0;\n  0 < num.length →\n  (\n    let char_val := num_val num.toList[0]!;\n    let is_prime_hex := Nat.Prime char_val ∧ char_val ≤ 15;\n    (is_prime_hex →\n      (1 < num.length → result = 1 + implementation (num.drop 1)) ∧\n      (1 = num.length → result = 1)) ∧\n    (¬is_prime_hex →\n      (1 < num.length → result = implementation (num.drop 1)) ∧\n      (1 = num.length → result = 0))\n  )\n-- program termination\n∃ result, implementation num = result ∧\nspec result\n",
+    "diff": "--- exported_reference\n+++ pinned_native_source\n@@ -14,10 +14,11 @@\n   0 < num.length →\n   (\n     let char_val := num_val num.toList[0]!;\n-    (Nat.Prime char_val →\n-      (1 < num.length → result = char_val + implementation (num.drop 1)) ∧\n-      (1 = num.length → result = char_val)) ∧\n-    (¬Nat.Prime char_val →\n+    let is_prime_hex := Nat.Prime char_val ∧ char_val ≤ 15;\n+    (is_prime_hex →\n+      (1 < num.length → result = 1 + implementation (num.drop 1)) ∧\n+      (1 = num.length → result = 1)) ∧\n+    (¬is_prime_hex →\n       (1 < num.length → result = implementation (num.drop 1)) ∧\n       (1 = num.length → result = 0))\n   )"
+  },
+  {
+    "audit_index": 81,
+    "source_file": ".external-tools/clever/src/lean4/human_eval/problem_82.lean",
+    "status": "text_difference_not_automatically_semantic_drift",
+    "native_specification": "def problem_spec\n-- function signature\n(implementation: String → Bool)\n-- inputs\n(s: String) :=\n-- spec\nlet spec (result : Bool) :=\nlet is_prime (n: Nat) : Prop :=\n  2 ≤ n ∧ ¬ (∃ k, 2 ≤ k ∧ k < n ∧ n % k = 0);\n  result ↔ is_prime s.length\n-- program termination\n∃ result,\n  implementation s = result ∧\n  spec result\n",
+    "diff": "--- exported_reference\n+++ pinned_native_source\n@@ -6,7 +6,7 @@\n -- spec\n let spec (result : Bool) :=\n let is_prime (n: Nat) : Prop :=\n-  ¬ (∃ k, 2 ≤ k ∧ k < n ∧ n % k = 0);\n+  2 ≤ n ∧ ¬ (∃ k, 2 ≤ k ∧ k < n ∧ n % k = 0);\n   result ↔ is_prime s.length\n -- program termination\n ∃ result,"
+  },
+  {
+    "audit_index": 100,
+    "source_file": ".external-tools/clever/src/lean4/human_eval/problem_101.lean",
+    "status": "text_difference_not_automatically_semantic_drift",
+    "native_specification": "def problem_spec\n-- function signature\n(implementation: String → List String)\n-- inputs\n(s: String) :=\n-- spec\nlet spec (result: List String) :=\n  let chars := s.toList;\n  let trimmed := String.mk (chars.dropWhile (fun c => c = ' ' ∨ c = ','));\n  let first := trimmed.takeWhile (fun c => c ≠ ',' ∧ c ≠ ' ');\n  (result = [] ↔ (∀ x ∈ chars, x = ' ' ∨ x = ',') ∨ s = \"\") ∧\n  (result ≠ [] ↔ result = [first] ++ (implementation (trimmed.drop (first.length + 1))))\n\n-- program termination\n∃ result, implementation s = result ∧\nspec result\n",
+    "diff": "--- exported_reference\n+++ pinned_native_source\n@@ -6,9 +6,10 @@\n -- spec\n let spec (result: List String) :=\n   let chars := s.toList;\n-  let first := s.takeWhile (fun c => c ≠ ',' ∧ c ≠ ' ');\n+  let trimmed := String.mk (chars.dropWhile (fun c => c = ' ' ∨ c = ','));\n+  let first := trimmed.takeWhile (fun c => c ≠ ',' ∧ c ≠ ' ');\n   (result = [] ↔ (∀ x ∈ chars, x = ' ' ∨ x = ',') ∨ s = \"\") ∧\n-  (result ≠ [] ↔ result = [first] ++ (implementation (s.drop (first.length + 1))))\n+  (result ≠ [] ↔ result = [first] ++ (implementation (trimmed.drop (first.length + 1))))\n \n -- program termination\n ∃ result, implementation s = result ∧"
+  },
+  {
+    "audit_index": 104,
+    "source_file": ".external-tools/clever/src/lean4/human_eval/problem_105.lean",
+    "status": "text_difference_not_automatically_semantic_drift",
+    "native_specification": "def problem_spec\n-- function signature\n(implementation: List Int → List String)\n-- inputs\n(arr: List Int) :=\n-- spec\nlet spec (result: List String) :=\n  let digits: List String := [\"One\", \"Two\", \"Three\", \"Four\", \"Five\", \"Six\", \"Seven\", \"Eight\", \"Nine\"];\n  (forall s: String, (s ∈ result → s ∈ digits)) ∧\n  (arr.length ≥ result.length) ∧\n  (forall x: Nat, ((x: Int) ∈ arr ∧ 1 ≤ x ∧ x ≤ 9) → (digits[x-1]! ∈ result)) ∧\n  (List.Sorted Int.le (List.map (fun (s: String) => (List.idxOf s digits) + 1) result).reverse)\n-- program termination\n∃ result, implementation arr = result ∧\nspec result\n",
+    "diff": "--- exported_reference\n+++ pinned_native_source\n@@ -9,7 +9,7 @@\n   (forall s: String, (s ∈ result → s ∈ digits)) ∧\n   (arr.length ≥ result.length) ∧\n   (forall x: Nat, ((x: Int) ∈ arr ∧ 1 ≤ x ∧ x ≤ 9) → (digits[x-1]! ∈ result)) ∧\n-  (List.Sorted Int.le (List.map (fun (s: String) => (List.indexOf s digits) + 1) result).reverse)\n+  (List.Sorted Int.le (List.map (fun (s: String) => (List.idxOf s digits) + 1) result).reverse)\n -- program termination\n ∃ result, implementation arr = result ∧\n spec result"
+  },
+  {
+    "audit_index": 107,
+    "source_file": ".external-tools/clever/src/lean4/human_eval/problem_108.lean",
+    "status": "text_difference_not_automatically_semantic_drift",
+    "native_specification": "def problem_spec\n-- function signature\n(implementation: List Int → Int)\n-- inputs\n(arr: List Int) :=\n\n-- spec\nlet spec (result: Int) :=\n  let dig_sum (x: Int): Int :=\n    let digs := Nat.digits 10 x.natAbs;\n    if x >= 0 then\n      (List.map (fun t => (t: Int)) digs).sum\n    else\n      (List.map (fun t => (t: Int)) (digs.drop 1)).sum - (digs[0]! : Int);\n  (arr = [] → result = 0) ∧\n  (arr ≠ [] → 0 < (dig_sum arr[0]!) → result = 1 + implementation (arr.drop 1)) ∧\n  (arr ≠ [] → (dig_sum arr[0]!) ≤ 0 → result = implementation (arr.drop 1));\n-- program termination\n∃ result, implementation arr = result ∧\nspec result\n",
+    "diff": "--- exported_reference\n+++ pinned_native_source\n@@ -7,7 +7,7 @@\n -- spec\n let spec (result: Int) :=\n   let dig_sum (x: Int): Int :=\n-    let digs := x.natAbs.digits 10;\n+    let digs := Nat.digits 10 x.natAbs;\n     if x >= 0 then\n       (List.map (fun t => (t: Int)) digs).sum\n     else"
+  },
+  {
+    "audit_index": 116,
+    "source_file": ".external-tools/clever/src/lean4/human_eval/problem_117.lean",
+    "status": "text_difference_not_automatically_semantic_drift",
+    "native_specification": "def problem_spec\n-- function signature\n(implementation: String → Nat → List String)\n-- inputs\n(s: String)\n(n: Nat) :=\n-- spec\nlet spec (result : List String) :=\n  let is_consonant (c: Char) :=\n    c ∉ ['a', 'e', 'i', 'o', 'u'] ∧\n    c ∉ ['A', 'E', 'I', 'O', 'U'] ∧\n    c.isAlpha\n  s.all (fun c => c = ' ' ∨ c.isAlpha) →\n  let words := s.splitOn \" \"\n  (result = [] ↔ (s.length = 0 ∨ words.all (fun word => (word.data.filter (fun c => is_consonant c)).length ≠ n))) ∧\n  (result.length > 0 →\n    let first_word := result[0]!\n    first_word ∈ words ∧\n    (first_word.data.filter (fun c => is_consonant c)).length = n ∧\n    let first_word_idx := words.idxOf first_word\n    (∀ i, i < first_word_idx →\n      (words[i]!.data.filter (fun c => is_consonant c)).length ≠ n) ∧\n    result.tail! =\n      implementation ((words.drop (first_word_idx + 1)).foldl (fun acc word => acc ++ \" \" ++ word) \"\") n\n  )\n\n-- program termination\n∃ result,\n  implementation s n = result ∧\n  spec result\n",
+    "diff": "--- exported_reference\n+++ pinned_native_source\n@@ -17,7 +17,7 @@\n     let first_word := result[0]!\n     first_word ∈ words ∧\n     (first_word.data.filter (fun c => is_consonant c)).length = n ∧\n-    let first_word_idx := words.indexOf first_word\n+    let first_word_idx := words.idxOf first_word\n     (∀ i, i < first_word_idx →\n       (words[i]!.data.filter (fun c => is_consonant c)).length ≠ n) ∧\n     result.tail! ="
+  },
+  {
+    "audit_index": 143,
+    "source_file": ".external-tools/clever/src/lean4/human_eval/problem_145.lean",
+    "status": "text_difference_not_automatically_semantic_drift",
+    "native_specification": "def problem_spec\n-- function signature\n(impl: List Int → List Int)\n-- inputs\n(nums: List Int) :=\n-- spec\nlet spec (result: List Int) :=\nList.Perm nums result ∧\nmatch result with\n| [] => nums = []\n| head::tail =>\n  let head_sum := digit_sum head;\n  (∀ num ∈ nums,\n    let sum := digit_sum num;\n    sum > head_sum ∨\n   (sum = head_sum ∧ nums.idxOf num ≥ nums.idxOf head))\n  ∧ impl (nums.erase head) = tail\n-- program termination\n∃ result, impl nums = result ∧\n-- return value satisfies spec\nspec result\n",
+    "diff": "--- exported_reference\n+++ pinned_native_source\n@@ -13,7 +13,7 @@\n   (∀ num ∈ nums,\n     let sum := digit_sum num;\n     sum > head_sum ∨\n-   (sum = head_sum ∧ nums.indexOf num ≥ nums.indexOf head))\n+   (sum = head_sum ∧ nums.idxOf num ≥ nums.idxOf head))\n   ∧ impl (nums.erase head) = tail\n -- program termination\n ∃ result, impl nums = result ∧"
+  },
+  {
+    "audit_index": 146,
+    "source_file": ".external-tools/clever/src/lean4/human_eval/problem_148.lean",
+    "status": "text_difference_not_automatically_semantic_drift",
+    "native_specification": "def problem_spec\n-- function signature\n(impl: String → String → List String)\n-- inputs\n(planet1: String)\n(planet2: String) :=\n-- spec\nlet spec (result: List String) :=\nlet planets := [\"Mercury\", \"Venus\", \"Earth\", \"Mars\", \"Jupiter\", \"Saturn\", \"Uranus\", \"Neptune\"];\nif planet1 ∉ planets ∨ planet2 ∉ planets then\n  result = []\nelse\n  let index1 := planets.idxOf planet1;\n  let index2 := planets.idxOf planet2;\n  let minIdx := if index1 < index2 then index1 else index2;\n  let maxIdx := if index1 < index2 then index2 else index1;\n  (∀ str ∈ result, str ∈ planets) ∧\n  (∀ planet ∈ planets, planet ∈ result ↔\n    planets.idxOf planet < maxIdx ∧\n    minIdx < planets.idxOf planet) ∧\n  result.Sorted (fun a b => planets.idxOf a < planets.idxOf b)\n-- program termination\n∃ result, impl planet1 planet2 = result ∧\n-- return value satisfies spec\nspec result\n",
+    "diff": "--- exported_reference\n+++ pinned_native_source\n@@ -10,15 +10,15 @@\n if planet1 ∉ planets ∨ planet2 ∉ planets then\n   result = []\n else\n-  let index1 := planets.indexOf planet1;\n-  let index2 := planets.indexOf planet2;\n+  let index1 := planets.idxOf planet1;\n+  let index2 := planets.idxOf planet2;\n   let minIdx := if index1 < index2 then index1 else index2;\n   let maxIdx := if index1 < index2 then index2 else index1;\n   (∀ str ∈ result, str ∈ planets) ∧\n   (∀ planet ∈ planets, planet ∈ result ↔\n-    planets.indexOf planet < maxIdx ∧\n-    minIdx < planets.indexOf planet) ∧\n-  result.Sorted (fun a b => planets.indexOf a < planets.indexOf b)\n+    planets.idxOf planet < maxIdx ∧\n+    minIdx < planets.idxOf planet) ∧\n+  result.Sorted (fun a b => planets.idxOf a < planets.idxOf b)\n -- program termination\n ∃ result, impl planet1 planet2 = result ∧\n -- return value satisfies spec"
+  },
+  {
+    "audit_index": 164,
+    "source_file": ".external-tools/verina/datasets/verina/verina_basic_100/task.lean",
+    "status": "text_difference_not_automatically_semantic_drift",
+    "native_specification": "True\n\nresult / 3 = x ∧ result / 3 * 3 = result",
+    "diff": "--- exported_reference\n+++ pinned_native_source\n@@ -1,5 +1,3 @@\n-import Mathlib\n-\n True\n \n result / 3 = x ∧ result / 3 * 3 = result"
+  },
+  {
+    "audit_index": 165,
+    "source_file": ".external-tools/verina/datasets/verina/verina_basic_95/task.lean",
+    "status": "text_difference_not_automatically_semantic_drift",
+    "native_specification": "i ≥ 0 ∧\n  j ≥ 0 ∧\n  Int.toNat i < arr.size ∧\n  Int.toNat j < arr.size\n\nresult.size = arr.size ∧\n  (result[Int.toNat i]! = arr[Int.toNat j]!) ∧\n  (result[Int.toNat j]! = arr[Int.toNat i]!) ∧\n  (∀ (k : Nat), k < arr.size → k ≠ Int.toNat i → k ≠ Int.toNat j → result[k]! = arr[k]!)",
+    "diff": "--- exported_reference\n+++ pinned_native_source\n@@ -3,6 +3,7 @@\n   Int.toNat i < arr.size ∧\n   Int.toNat j < arr.size\n \n-(result[Int.toNat i]! = arr[Int.toNat j]!) ∧\n+result.size = arr.size ∧\n+  (result[Int.toNat i]! = arr[Int.toNat j]!) ∧\n   (result[Int.toNat j]! = arr[Int.toNat i]!) ∧\n   (∀ (k : Nat), k < arr.size → k ≠ Int.toNat i → k ≠ Int.toNat j → result[k]! = arr[k]!)"
+  },
+  {
+    "audit_index": 167,
+    "source_file": ".external-tools/verina/datasets/verina/verina_basic_46/task.lean",
+    "status": "text_difference_not_automatically_semantic_drift",
+    "native_specification": "List.Pairwise (· ≤ ·) arr.toList\n\n(result = -1 ∨ result ≥ 0) ∧\n  (result ≥ 0 →\n    result.toNat < arr.size ∧\n    arr[result.toNat]! = elem ∧ (arr.toList.drop (result.toNat + 1)).all (· ≠ elem)) ∧\n  (result = -1 → arr.toList.all (· ≠ elem))",
+    "diff": "--- exported_reference\n+++ pinned_native_source\n@@ -1,5 +1,7 @@\n List.Pairwise (· ≤ ·) arr.toList\n \n-(result ≥ 0 →\n+(result = -1 ∨ result ≥ 0) ∧\n+  (result ≥ 0 →\n+    result.toNat < arr.size ∧\n     arr[result.toNat]! = elem ∧ (arr.toList.drop (result.toNat + 1)).all (· ≠ elem)) ∧\n   (result = -1 → arr.toList.all (· ≠ elem))"
+  },
+  {
+    "audit_index": 169,
+    "source_file": ".external-tools/verina/datasets/verina/verina_basic_36/task.lean",
+    "status": "text_difference_not_automatically_semantic_drift",
+    "native_specification": "True\n\nlet cs := s.toList\n  let cs' := result.toList\n  result.length = s.length ∧\n  (∀ i, i < s.length →\n    (isSpaceCommaDot cs[i]! → cs'[i]! = ':') ∧\n    (¬isSpaceCommaDot cs[i]! → cs'[i]! = cs[i]!))",
+    "diff": "--- exported_reference\n+++ pinned_native_source\n@@ -1,9 +1,3 @@\n-def isSpaceCommaDot (c : Char) : Bool :=\n-  if c = ' ' then true\n-  else if c = ',' then true\n-  else if c = '.' then true\n-  else false\n-\n True\n \n let cs := s.toList"
+  },
+  {
+    "audit_index": 171,
+    "source_file": ".external-tools/verina/datasets/verina/verina_basic_49/task.lean",
+    "status": "text_difference_not_automatically_semantic_drift",
+    "native_specification": "a.size > 0\n\nmatch result with\n  | some idx => idx < a.size ∧ isOdd (a[idx]!) ∧\n    (∀ j, j < idx → ¬ isOdd (a[j]!))\n  | none => ∀ i, i < a.size → ¬ isOdd (a[i]!)",
+    "diff": "--- exported_reference\n+++ pinned_native_source\n@@ -1,6 +1,3 @@\n-def isOdd (x : Int) : Bool :=\n-  x % 2 ≠ 0\n-\n a.size > 0\n \n match result with"
+  },
+  {
+    "audit_index": 173,
+    "source_file": ".external-tools/verina/datasets/verina/verina_advanced_33/task.lean",
+    "status": "text_difference_not_automatically_semantic_drift",
+    "native_specification": "True\n\nlet allSubseq := (nums.foldl fun acc x => acc ++ acc.map (fun sub => x :: sub)) [[]] |>.map List.reverse\n  let increasingSubseqLens := allSubseq.filter (fun l => List.Pairwise (· < ·) l) |>.map (·.length)\n  increasingSubseqLens.contains result ∧ increasingSubseqLens.all (· ≤ result)",
+    "diff": "--- exported_reference\n+++ pinned_native_source\n@@ -1,5 +1,3 @@\n-import Mathlib.Data.List.Basic\n-\n True\n \n let allSubseq := (nums.foldl fun acc x => acc ++ acc.map (fun sub => x :: sub)) [[]] |>.map List.reverse"
+  },
+  {
+    "audit_index": 176,
+    "source_file": ".external-tools/verina/datasets/verina/verina_basic_60/task.lean",
+    "status": "text_difference_not_automatically_semantic_drift",
+    "native_specification": "True\n\nresult.all (fun x => isEven x) ∧\n  result.toList.Sublist arr.toList ∧\n  result.size = arr.toList.countP isEven",
+    "diff": "--- exported_reference\n+++ pinned_native_source\n@@ -1,6 +1,3 @@\n-def isEven (n : Int) : Bool :=\n-  n % 2 = 0\n-\n True\n \n result.all (fun x => isEven x) ∧"
+  },
+  {
+    "audit_index": 178,
+    "source_file": ".external-tools/verina/datasets/verina/verina_basic_68/task.lean",
+    "status": "text_difference_not_automatically_semantic_drift",
+    "native_specification": "True\n\nresult ≤ a.size ∧ (result = a.size ∨ a[result]! = e) ∧ (∀ i, i < result → a[i]! ≠ e)",
+    "diff": "--- exported_reference\n+++ pinned_native_source\n@@ -1,5 +1,3 @@\n-import Mathlib\n-\n True\n \n result ≤ a.size ∧ (result = a.size ∨ a[result]! = e) ∧ (∀ i, i < result → a[i]! ≠ e)"
+  },
+  {
+    "audit_index": 179,
+    "source_file": ".external-tools/verina/datasets/verina/verina_advanced_71/task.lean",
+    "status": "text_difference_not_automatically_semantic_drift",
+    "native_specification": "s.toList.all (fun c => c = '0' ∨ c = '1')\n\nlet chars := s.data\n  let substrings := (List.range chars.length).flatMap (fun i =>\n    (List.range (chars.length - i + 1)).map (fun len =>\n      chars.drop i |>.take len))\n  let isBeautiful := fun sub => countOnes sub = k\n  let beautiful := substrings.filter (fun sub => isBeautiful sub)\n  let targets := beautiful.map (·.asString) |>.filter (fun s => s ≠ \"\")\n  (result = \"\" ∧ targets = []) ∨\n  (result ∈ targets ∧\n   ∀ r ∈ targets, r.length > result.length ∨ (r.length = result.length ∧ result ≤ r))",
+    "diff": "--- exported_reference\n+++ pinned_native_source\n@@ -1,6 +1,3 @@\n-def countOnes (lst : List Char) : Nat :=\n-  lst.foldl (fun acc c => if c = '1' then acc + 1 else acc) 0\n-\n s.toList.all (fun c => c = '0' ∨ c = '1')\n \n let chars := s.data\n@@ -12,4 +9,4 @@\n   let targets := beautiful.map (·.asString) |>.filter (fun s => s ≠ \"\")\n   (result = \"\" ∧ targets = []) ∨\n   (result ∈ targets ∧\n-   ∀ r ∈ targets, r.length ≥ result.length ∨ (r.length = result.length ∧ result ≤ r))\n+   ∀ r ∈ targets, r.length > result.length ∨ (r.length = result.length ∧ result ≤ r))"
+  },
+  {
+    "audit_index": 187,
+    "source_file": ".external-tools/verina/datasets/verina/verina_basic_15/task.lean",
+    "status": "text_difference_not_automatically_semantic_drift",
+    "native_specification": "True\n\n(∃ i, i < a.size - 1 ∧ a[i]! + 1 = a[i + 1]!) ↔ result",
+    "diff": "--- exported_reference\n+++ pinned_native_source\n@@ -1,5 +1,3 @@\n-import Mathlib\n-\n True\n \n (∃ i, i < a.size - 1 ∧ a[i]! + 1 = a[i + 1]!) ↔ result"
+  },
+  {
+    "audit_index": 191,
+    "source_file": ".external-tools/verina/datasets/verina/verina_advanced_18/task.lean",
+    "status": "text_difference_not_automatically_semantic_drift",
+    "native_specification": "True\n\nlet n' := List.foldl (fun acc d => acc + d ^ countDigits n) 0 (List.map (fun c => c.toNat - '0'.toNat) (toString n).toList)\n  (result → (n = n')) ∧\n  (¬ result → (n ≠ n'))",
+    "diff": "--- exported_reference\n+++ pinned_native_source\n@@ -1,9 +1,3 @@\n-def countDigits (n : Nat) : Nat :=\n-  let rec go (n acc : Nat) : Nat :=\n-    if n = 0 then acc\n-    else go (n / 10) (acc + 1)\n-  go n (if n = 0 then 1 else 0)\n-\n True\n \n let n' := List.foldl (fun acc d => acc + d ^ countDigits n) 0 (List.map (fun c => c.toNat - '0'.toNat) (toString n).toList)"
+  },
+  {
+    "audit_index": 196,
+    "source_file": ".external-tools/verina/datasets/verina/verina_basic_34/task.lean",
+    "status": "text_difference_not_automatically_semantic_drift",
+    "native_specification": "True\n\nresult.all (fun x => isEven x ∧ x ∈ arr.toList ∧ result.toList.count x = arr.toList.count x) ∧\n  arr.all (fun x => isEven x → x ∈ result.toList) ∧\n  arr.all (fun x => arr.all (fun y =>\n    isEven x → isEven y →\n    arr.toList.idxOf x ≤ arr.toList.idxOf y →\n    result.toList.idxOf x ≤ result.toList.idxOf y\n  ))",
+    "diff": "--- exported_reference\n+++ pinned_native_source\n@@ -1,11 +1,9 @@\n-def isEven (n : Int) : Bool :=\n-  n % 2 = 0\n-\n True\n \n-(∀ x, x ∈ result → isEven x ∧ x ∈ arr.toList) ∧\n-  (∀ x, x ∈ arr.toList → isEven x → x ∈ result) ∧\n-  (∀ x y, x ∈ arr.toList → y ∈ arr.toList →\n+result.all (fun x => isEven x ∧ x ∈ arr.toList ∧ result.toList.count x = arr.toList.count x) ∧\n+  arr.all (fun x => isEven x → x ∈ result.toList) ∧\n+  arr.all (fun x => arr.all (fun y =>\n     isEven x → isEven y →\n     arr.toList.idxOf x ≤ arr.toList.idxOf y →\n-    result.toList.idxOf x ≤ result.toList.idxOf y)\n+    result.toList.idxOf x ≤ result.toList.idxOf y\n+  ))"
+  },
+  {
+    "audit_index": 198,
+    "source_file": ".external-tools/verina/datasets/verina/verina_advanced_35/task.lean",
+    "status": "text_difference_not_automatically_semantic_drift",
+    "native_specification": "nums.length > 0 ∧ nums.any (fun x => nums.count x > nums.length / 2)\n\nlet n := nums.length\n  (nums.count result) > n / 2\n  ∧ ∀ x ∈ nums, x ≠ result → nums.count x ≤ n / 2",
+    "diff": "--- exported_reference\n+++ pinned_native_source\n@@ -1,6 +1,3 @@\n-import Std.Data.HashMap\n-open Std\n-\n nums.length > 0 ∧ nums.any (fun x => nums.count x > nums.length / 2)\n \n let n := nums.length"
+  },
+  {
+    "audit_index": 199,
+    "source_file": ".external-tools/verina/datasets/verina/verina_advanced_8/task.lean",
+    "status": "text_difference_not_automatically_semantic_drift",
+    "native_specification": "gas.length > 0 ∧ gas.length = cost.length\n\nlet valid (start : Nat) := List.range gas.length |>.all (fun i =>\n    let acc := List.range (i + 1) |>.foldl (fun t j =>\n      let jdx := (start + j) % gas.length\n      t + gas[jdx]! - cost[jdx]!) 0\n    acc ≥ 0)\n  -- The result is either -1 or a valid starting index\n  (result ≥ -1) ∧\n  -- For result = -1: It's impossible to complete the circuit starting from any index\n  -- In other words, there's no starting point from which we can always maintain a non-negative gas tank\n  (result = -1 → (List.range gas.length).all (fun start => ¬ valid start)) ∧\n  -- For result ≥ 0: This is the valid starting point\n  -- When starting from this index, the gas tank never becomes negative during the entire circuit\n  (result ≥ 0 → result < gas.length ∧ valid result.toNat ∧ (List.range result.toNat).all (fun start => ¬ valid start))",
+    "diff": "--- exported_reference\n+++ pinned_native_source\n@@ -5,6 +5,8 @@\n       let jdx := (start + j) % gas.length\n       t + gas[jdx]! - cost[jdx]!) 0\n     acc ≥ 0)\n+  -- The result is either -1 or a valid starting index\n+  (result ≥ -1) ∧\n   -- For result = -1: It's impossible to complete the circuit starting from any index\n   -- In other words, there's no starting point from which we can always maintain a non-negative gas tank\n   (result = -1 → (List.range gas.length).all (fun start => ¬ valid start)) ∧"
+  },
+  {
+    "audit_index": 200,
+    "source_file": ".external-tools/verina/datasets/verina/verina_advanced_12/task.lean",
+    "status": "text_difference_not_automatically_semantic_drift",
+    "native_specification": "True\n\ndef secondOccIdx (lst : List Int) (v : Int) : Nat :=\n  let first := lst.idxOf v\n  first + 1 + (lst.drop (first + 1)).idxOf v\n\nmatch result with\n  | none => List.Nodup lst\n  | some x =>\n      lst.count x > 1 ∧\n      lst.all (fun y => (lst.count y = 1) ∨ (secondOccIdx lst x ≤ secondOccIdx lst y))",
+    "diff": "--- exported_reference\n+++ pinned_native_source\n@@ -1,7 +1,11 @@\n True\n+\n+def secondOccIdx (lst : List Int) (v : Int) : Nat :=\n+  let first := lst.idxOf v\n+  first + 1 + (lst.drop (first + 1)).idxOf v\n \n match result with\n   | none => List.Nodup lst\n   | some x =>\n-    lst.count x > 1 ∧\n-    (lst.filter (fun y => lst.count y > 1)).head? = some x\n+      lst.count x > 1 ∧\n+      lst.all (fun y => (lst.count y = 1) ∨ (secondOccIdx lst x ≤ secondOccIdx lst y))"
+  },
+  {
+    "audit_index": 202,
+    "source_file": ".external-tools/verina/datasets/verina/verina_basic_66/task.lean",
+    "status": "text_difference_not_automatically_semantic_drift",
+    "native_specification": "True\n\nresult = true ↔ ∃ k : Int, x = 2 * k",
+    "diff": "--- exported_reference\n+++ pinned_native_source\n@@ -1,5 +1,3 @@\n-import Mathlib\n-\n True\n \n result = true ↔ ∃ k : Int, x = 2 * k"
+  },
+  {
+    "audit_index": 203,
+    "source_file": ".external-tools/verina/datasets/verina/verina_advanced_32/task.lean",
+    "status": "text_difference_not_automatically_semantic_drift",
+    "native_specification": "True\n\nlet allSubseq := (numbers.foldl fun acc x => acc ++ acc.map (fun sub => x :: sub)) [[]] |>.map List.reverse\n  let increasingSubseqLens := allSubseq.filter (fun l => List.Pairwise (· < ·) l) |>.map (·.length)\n  increasingSubseqLens.contains result ∧ increasingSubseqLens.all (· ≤ result)",
+    "diff": "--- exported_reference\n+++ pinned_native_source\n@@ -1,5 +1,3 @@\n-import Mathlib\n-\n True\n \n let allSubseq := (numbers.foldl fun acc x => acc ++ acc.map (fun sub => x :: sub)) [[]] |>.map List.reverse"
+  },
+  {
+    "audit_index": 204,
+    "source_file": ".external-tools/verina/datasets/verina/verina_basic_84/task.lean",
+    "status": "text_difference_not_automatically_semantic_drift",
+    "native_specification": "True\n\nresult.size = arr.size ∧\n  (∀ i : Nat, i < arr.size → (arr[i]! > k → result[i]! = -1)) ∧\n  (∀ i : Nat, i < arr.size → (arr[i]! ≤ k → result[i]! = arr[i]!))",
+    "diff": "--- exported_reference\n+++ pinned_native_source\n@@ -1,4 +1,5 @@\n True\n \n-(∀ i : Nat, i < arr.size → (arr[i]! > k → result[i]! = -1)) ∧\n+result.size = arr.size ∧\n+  (∀ i : Nat, i < arr.size → (arr[i]! > k → result[i]! = -1)) ∧\n   (∀ i : Nat, i < arr.size → (arr[i]! ≤ k → result[i]! = arr[i]!))"
+  },
+  {
+    "audit_index": 209,
+    "source_file": ".external-tools/verina/datasets/verina/verina_basic_22/task.lean",
+    "status": "text_difference_not_automatically_semantic_drift",
+    "native_specification": "True\n\nresult.all (fun x => inArray a x ≠ inArray b x)∧\n  result.toList.Pairwise (· ≤ ·) ∧\n  List.Nodup result.toList ∧\n  a.all (fun x => if x ∈ b then x ∉ result else x ∈ result) ∧\n  b.all (fun x => if x ∈ a then x ∉ result else x ∈ result)",
+    "diff": "--- exported_reference\n+++ pinned_native_source\n@@ -1,11 +1,7 @@\n-import Std.Data.HashSet\n-\n-def inArray (a : Array Int) (x : Int) : Bool :=\n-  a.any (fun y => y = x)\n-\n True\n \n result.all (fun x => inArray a x ≠ inArray b x)∧\n   result.toList.Pairwise (· ≤ ·) ∧\n+  List.Nodup result.toList ∧\n   a.all (fun x => if x ∈ b then x ∉ result else x ∈ result) ∧\n   b.all (fun x => if x ∈ a then x ∉ result else x ∈ result)"
+  },
+  {
+    "audit_index": 216,
+    "source_file": ".external-tools/verina/datasets/verina/verina_basic_48/task.lean",
+    "status": "text_difference_not_automatically_semantic_drift",
+    "native_specification": "True\n\nresult ↔ ∃ i : Nat, i * i = n",
+    "diff": "--- exported_reference\n+++ pinned_native_source\n@@ -1,5 +1,3 @@\n-import Mathlib\n-\n True\n \n result ↔ ∃ i : Nat, i * i = n"
+  },
+  {
+    "audit_index": 221,
+    "source_file": ".external-tools/verina/datasets/verina/verina_basic_1/task.lean",
+    "status": "text_difference_not_automatically_semantic_drift",
+    "native_specification": "True\n\n(((a < 0 ∧ b > 0) ∨ (a > 0 ∧ b < 0)) → result) ∧\n  (¬((a < 0 ∧ b > 0) ∨ (a > 0 ∧ b < 0)) → ¬result)",
+    "diff": "--- exported_reference\n+++ pinned_native_source\n@@ -1,5 +1,3 @@\n-import Mathlib\n-\n True\n \n (((a < 0 ∧ b > 0) ∨ (a > 0 ∧ b < 0)) → result) ∧"
+  },
+  {
+    "audit_index": 223,
+    "source_file": ".external-tools/verina/datasets/verina/verina_advanced_4/task.lean",
+    "status": "text_difference_not_automatically_semantic_drift",
+    "native_specification": "True\n\nlet allSubseq := (a.foldl fun acc x => acc ++ acc.map (fun sub => x :: sub)) [[]] |>.map List.reverse\n  let increasingSubseqLens := allSubseq.filter (fun l => List.Pairwise (· < ·) l) |>.map (·.length)\n  increasingSubseqLens.contains result ∧ increasingSubseqLens.all (· ≤ result)",
+    "diff": "--- exported_reference\n+++ pinned_native_source\n@@ -1,5 +1,3 @@\n-import Mathlib\n-\n True\n \n let allSubseq := (a.foldl fun acc x => acc ++ acc.map (fun sub => x :: sub)) [[]] |>.map List.reverse"
+  },
+  {
+    "audit_index": 228,
+    "source_file": ".external-tools/verina/datasets/verina/verina_basic_63/task.lean",
+    "status": "text_difference_not_automatically_semantic_drift",
+    "native_specification": "threshold ≥ 0.0 ∧\n  ¬threshold.isNaN ∧\n  numbers.all (fun x => ¬x.isNaN ∧ ¬x.isInf)  -- no NaN or Inf values\n\n¬ result ↔ (List.Pairwise (fun a b => absDiff a b ≥ threshold) numbers)",
+    "diff": "--- exported_reference\n+++ pinned_native_source\n@@ -1,6 +1,3 @@\n-def absDiff (a b : Float) : Float :=\n-  if a - b < 0.0 then b - a else a - b\n-\n threshold ≥ 0.0 ∧\n   ¬threshold.isNaN ∧\n   numbers.all (fun x => ¬x.isNaN ∧ ¬x.isInf)  -- no NaN or Inf values"
+  },
+  {
+    "audit_index": 229,
+    "source_file": ".external-tools/verina/datasets/verina/verina_advanced_19/task.lean",
+    "status": "text_difference_not_automatically_semantic_drift",
+    "native_specification": "True\n\nlet norm := normalizeString s\n  (result = true → norm = norm.reverse) ∧\n  (result = false → norm ≠ norm.reverse)",
+    "diff": "--- exported_reference\n+++ pinned_native_source\n@@ -1,31 +1,3 @@\n--- Check if a character is an uppercase alphabet letter\n-def isUpperAlpha (c : Char) : Bool :=\n-  'A' ≤ c ∧ c ≤ 'Z'\n-\n--- Check if a character is a lowercase alphabet letter\n-def isLowerAlpha (c : Char) : Bool :=\n-  'a' ≤ c ∧ c ≤ 'z'\n-\n--- Determine if a character is alphabetic\n-def isAlpha (c : Char) : Bool :=\n-  isUpperAlpha c ∨ isLowerAlpha c\n-\n--- Convert a single character to lowercase\n-def toLower (c : Char) : Char :=\n-  if isUpperAlpha c then Char.ofNat (c.toNat + 32) else c\n-\n--- Normalize a character: keep only lowercase letters\n-def normalizeChar (c : Char) : Option Char :=\n-  if isAlpha c then some (toLower c) else none\n-\n--- Normalize a string into a list of lowercase alphabetic characters\n-def normalizeString (s : String) : List Char :=\n-  s.toList.foldr (fun c acc =>\n-    match normalizeChar c with\n-    | some c' => c' :: acc\n-    | none    => acc\n-  ) []\n-\n True\n \n let norm := normalizeString s"
+  },
+  {
+    "audit_index": 232,
+    "source_file": ".external-tools/verina/datasets/verina/verina_basic_97/task.lean",
+    "status": "text_difference_not_automatically_semantic_drift",
+    "native_specification": "j < a.size\n\nresult.size = a.size ∧\n  (result[j]! = 60) ∧ (∀ k, k < a.size → k ≠ j → result[k]! = a[k]!)",
+    "diff": "--- exported_reference\n+++ pinned_native_source\n@@ -1,3 +1,4 @@\n j < a.size\n \n-(result[j]! = 60) ∧ (∀ k, k < a.size → k ≠ j → result[k]! = a[k]!)\n+result.size = a.size ∧\n+  (result[j]! = 60) ∧ (∀ k, k < a.size → k ≠ j → result[k]! = a[k]!)"
+  },
+  {
+    "audit_index": 238,
+    "source_file": ".external-tools/verina/datasets/verina/verina_advanced_31/task.lean",
+    "status": "text_difference_not_automatically_semantic_drift",
+    "native_specification": "True\n\nlet allSubseq := (xs.foldl fun acc x => acc ++ acc.map (fun sub => x :: sub)) [[]] |>.map List.reverse\n  let increasingSubseqLens := allSubseq.filter (fun l => List.Pairwise (· < ·) l) |>.map (·.length)\n  increasingSubseqLens.contains result ∧ increasingSubseqLens.all (· ≤ result)",
+    "diff": "--- exported_reference\n+++ pinned_native_source\n@@ -1,5 +1,3 @@\n-import Mathlib.Data.List.Basic\n-\n True\n \n let allSubseq := (xs.foldl fun acc x => acc ++ acc.map (fun sub => x :: sub)) [[]] |>.map List.reverse"
+  },
+  {
+    "audit_index": 239,
+    "source_file": ".external-tools/verina/datasets/verina/verina_basic_6/task.lean",
+    "status": "text_difference_not_automatically_semantic_drift",
+    "native_specification": "True\n\n(result <= a ∧ result <= b ∧ result <= c) ∧\n  (result = a ∨ result = b ∨ result = c)",
+    "diff": "--- exported_reference\n+++ pinned_native_source\n@@ -1,5 +1,3 @@\n-import Mathlib\n-\n True\n \n (result <= a ∧ result <= b ∧ result <= c) ∧"
+  },
+  {
+    "audit_index": 240,
+    "source_file": ".external-tools/verina/datasets/verina/verina_basic_50/task.lean",
+    "status": "text_difference_not_automatically_semantic_drift",
+    "native_specification": "True\n\n(x ≥ 0 → x = result) ∧ (x < 0 → x + result = 0)",
+    "diff": "--- exported_reference\n+++ pinned_native_source\n@@ -1,5 +1,3 @@\n-import Mathlib\n-\n True\n \n (x ≥ 0 → x = result) ∧ (x < 0 → x + result = 0)"
+  },
+  {
+    "audit_index": 241,
+    "source_file": ".external-tools/verina/datasets/verina/verina_advanced_10/task.lean",
+    "status": "text_difference_not_automatically_semantic_drift",
+    "native_specification": "def removePrimeFactor (n : Nat) (p : Nat) : Nat :=\n  if h : p > 1 ∧ n > 0 then\n    if n % p = 0 then\n      have : n / p < n := Nat.div_lt_self h.2 h.1\n      removePrimeFactor (n / p) p\n    else n\n  else n\ntermination_by n\n\ndef removeAllPrimeFactors (n : Nat) (primes : List Nat) : Nat :=\n  primes.foldl removePrimeFactor n\n\nn > 0 ∧\n  primes.length > 0 ∧\n  primes.all (fun p => Nat.Prime p) ∧\n  List.Nodup primes ∧\n  removeAllPrimeFactors n primes = 1\n\n(n = result.foldl (fun acc (p, e) => acc * p ^ e) 1) ∧\n  result.all (fun (p, _) => p ∈ primes) ∧\n  primes.all (fun p => result.any (fun pair => pair.1 = p))",
+    "diff": "--- exported_reference\n+++ pinned_native_source\n@@ -1,9 +1,20 @@\n-import Mathlib.Data.Nat.Prime.Defs\n+def removePrimeFactor (n : Nat) (p : Nat) : Nat :=\n+  if h : p > 1 ∧ n > 0 then\n+    if n % p = 0 then\n+      have : n / p < n := Nat.div_lt_self h.2 h.1\n+      removePrimeFactor (n / p) p\n+    else n\n+  else n\n+termination_by n\n+\n+def removeAllPrimeFactors (n : Nat) (primes : List Nat) : Nat :=\n+  primes.foldl removePrimeFactor n\n \n n > 0 ∧\n   primes.length > 0 ∧\n   primes.all (fun p => Nat.Prime p) ∧\n-  List.Nodup primes\n+  List.Nodup primes ∧\n+  removeAllPrimeFactors n primes = 1\n \n (n = result.foldl (fun acc (p, e) => acc * p ^ e) 1) ∧\n   result.all (fun (p, _) => p ∈ primes) ∧"
+  },
+  {
+    "audit_index": 247,
+    "source_file": ".external-tools/verina/datasets/verina/verina_advanced_55/task.lean",
+    "status": "text_difference_not_automatically_semantic_drift",
+    "native_specification": "xs ≠ []\n\nlet count := fun x => xs.countP (fun y => y = x)\n  result ∈ xs ∧\n  xs.all (fun x => count x ≤ count result) ∧\n  ((xs.filter (fun x => count x = count result)).head? = some result)",
+    "diff": "--- exported_reference\n+++ pinned_native_source\n@@ -1,6 +1,3 @@\n-import Std.Data.HashMap\n-open Std\n-\n xs ≠ []\n \n let count := fun x => xs.countP (fun y => y = x)"
+  },
+  {
+    "audit_index": 253,
+    "source_file": ".external-tools/verina/datasets/verina/verina_advanced_6/task.lean",
+    "status": "text_difference_not_automatically_semantic_drift",
+    "native_specification": "True\n\nlet chars := normalize_str s\n  (result ↔ List.all ['a', 'e', 'i', 'o', 'u'] (fun v => chars.contains v))",
+    "diff": "--- exported_reference\n+++ pinned_native_source\n@@ -1,12 +1,3 @@\n-def toLower (c : Char) : Char :=\n-  if 'A' ≤ c && c ≤ 'Z' then\n-    Char.ofNat (Char.toNat c + 32)\n-  else\n-    c\n-\n-def normalize_str (s : String) : List Char :=\n-  s.data.map toLower\n-\n True\n \n let chars := normalize_str s"
+  },
+  {
+    "audit_index": 259,
+    "source_file": ".external-tools/verina/datasets/verina/verina_advanced_25/task.lean",
+    "status": "text_difference_not_automatically_semantic_drift",
+    "native_specification": "True\n\nlet allSubseq := (nums.foldl fun acc x => acc ++ acc.map (fun sub => x :: sub)) [[]] |>.map List.reverse\n  let increasingSubseqLens := allSubseq.filter (fun l => List.Pairwise (· < ·) l) |>.map (·.length)\n  increasingSubseqLens.contains result ∧ increasingSubseqLens.all (· ≤ result)",
+    "diff": "--- exported_reference\n+++ pinned_native_source\n@@ -1,5 +1,3 @@\n-import Mathlib.Data.List.Basic\n-\n True\n \n let allSubseq := (nums.foldl fun acc x => acc ++ acc.map (fun sub => x :: sub)) [[]] |>.map List.reverse"
+  },
+  {
+    "audit_index": 262,
+    "source_file": ".external-tools/verina/datasets/verina/verina_advanced_9/task.lean",
+    "status": "text_difference_not_automatically_semantic_drift",
+    "native_specification": "d > 0\n\n(List.length (List.filter (fun x => x < n ∧ (sumOfDigits x) % d = 0) (List.range n))) - result = 0 ∧\n  result ≤ (List.length (List.filter (fun x => x < n ∧ (sumOfDigits x) % d = 0) (List.range n)))",
+    "diff": "--- exported_reference\n+++ pinned_native_source\n@@ -1,9 +1,3 @@\n-def sumOfDigits (x : Nat) : Nat :=\n-  let rec go (n acc : Nat) : Nat :=\n-    if n = 0 then acc\n-    else go (n / 10) (acc + (n % 10))\n-  go x 0\n-\n d > 0\n \n (List.length (List.filter (fun x => x < n ∧ (sumOfDigits x) % d = 0) (List.range n))) - result = 0 ∧"
+  },
+  {
+    "audit_index": 263,
+    "source_file": ".external-tools/verina/datasets/verina/verina_advanced_34/task.lean",
+    "status": "text_difference_not_automatically_semantic_drift",
+    "native_specification": "True\n\nlet allSubseq := (nums.foldl fun acc x => acc ++ acc.map (fun sub => x :: sub)) [[]] |>.map List.reverse\n  let increasingSubseqLens := allSubseq.filter (fun l => List.Pairwise (· < ·) l) |>.map (·.length)\n  increasingSubseqLens.contains result ∧ increasingSubseqLens.all (· ≤ result)",
+    "diff": "--- exported_reference\n+++ pinned_native_source\n@@ -1,5 +1,3 @@\n-import Mathlib.Data.List.Basic\n-\n True\n \n let allSubseq := (nums.foldl fun acc x => acc ++ acc.map (fun sub => x :: sub)) [[]] |>.map List.reverse"
+  },
+  {
+    "audit_index": 264,
+    "source_file": ".external-tools/verina/datasets/verina/verina_advanced_13/task.lean",
+    "status": "text_difference_not_automatically_semantic_drift",
+    "native_specification": "N ≥ 2 ∧\n  chords.length = N ∧\n  chords.all (fun chord => chord.length = 2 ∧ chord[0]! ≥ 1 ∧ chord[0]! ≤ 2 * N ∧ chord[1]! ≥ 1 ∧ chord[1]! ≤ 2 * N) ∧\n  List.Nodup (chords.flatMap id)\n\nlet sortedChords := chords.map (fun chord =>\n    let a := chord[0]!\n    let b := chord[1]!\n    if a > b then [b, a] else [a, b]\n  )\n\n  let rec hasIntersection (chord1 : List Nat) (chord2 : List Nat) : Bool :=\n    let a1 := chord1[0]!\n    let b1 := chord1[1]!\n    let a2 := chord2[0]!\n    let b2 := chord2[1]!\n    (a1 < a2 && a2 < b1 && b1 < b2) || (a2 < a1 && a1 < b2 && b2 < b1)\n\n  let rec checkAllPairs (chords : List (List Nat)) : Bool :=\n    match chords with\n    | [] => false\n    | x :: xs =>\n      if xs.any (fun y => hasIntersection x y) then true\n      else checkAllPairs xs\n\n  ((List.Pairwise (fun x y => !hasIntersection x y) sortedChords) → ¬ result) ∧\n  ((sortedChords.any (fun x => sortedChords.any (fun y => hasIntersection x y))) → result)",
+    "diff": "--- exported_reference\n+++ pinned_native_source\n@@ -1,4 +1,5 @@\n N ≥ 2 ∧\n+  chords.length = N ∧\n   chords.all (fun chord => chord.length = 2 ∧ chord[0]! ≥ 1 ∧ chord[0]! ≤ 2 * N ∧ chord[1]! ≥ 1 ∧ chord[1]! ≤ 2 * N) ∧\n   List.Nodup (chords.flatMap id)\n \n@@ -23,4 +24,4 @@\n       else checkAllPairs xs\n \n   ((List.Pairwise (fun x y => !hasIntersection x y) sortedChords) → ¬ result) ∧\n-  ((sortedChords.any (fun x => chords.any (fun y => hasIntersection x y))) → result)\n+  ((sortedChords.any (fun x => sortedChords.any (fun y => hasIntersection x y))) → result)"
+  },
+  {
+    "audit_index": 266,
+    "source_file": ".external-tools/verina/datasets/verina/verina_basic_45/task.lean",
+    "status": "text_difference_not_automatically_semantic_drift",
+    "native_specification": "lst.length > 1 ∧\n  (∃ x ∈ lst, isEven x) ∧\n  (∃ x ∈ lst, isOdd x)\n\nmatch firstEvenOddIndices lst with\n  | some (ei, oi) => result = lst[ei]! * lst[oi]!\n  | none => True",
+    "diff": "--- exported_reference\n+++ pinned_native_source\n@@ -1,16 +1,3 @@\n-def isEven (n : Int) : Bool :=\n-  n % 2 = 0\n-\n-def isOdd (n : Int) : Bool :=\n-  n % 2 ≠ 0\n-\n-def firstEvenOddIndices (lst : List Int) : Option (Nat × Nat) :=\n-  let evenIndex := lst.findIdx? isEven\n-  let oddIndex := lst.findIdx? isOdd\n-  match evenIndex, oddIndex with\n-  | some ei, some oi => some (ei, oi)\n-  | _, _ => none\n-\n lst.length > 1 ∧\n   (∃ x ∈ lst, isEven x) ∧\n   (∃ x ∈ lst, isOdd x)"
+  },
+  {
+    "audit_index": 271,
+    "source_file": ".external-tools/verina/datasets/verina/verina_basic_17/task.lean",
+    "status": "text_difference_not_automatically_semantic_drift",
+    "native_specification": "True\n\nlet cs := s.toList\n  let cs' := result.toList\n  (result.length = s.length) ∧\n  (∀ i : Nat, i < s.length →\n    (isUpperCase cs[i]! → cs'[i]! = shift32 cs[i]!) ∧\n    (¬isUpperCase cs[i]! → cs'[i]! = cs[i]!))",
+    "diff": "--- exported_reference\n+++ pinned_native_source\n@@ -1,9 +1,3 @@\n-def isUpperCase (c : Char) : Bool :=\n-  'A' ≤ c ∧ c ≤ 'Z'\n-\n-def shift32 (c : Char) : Char :=\n-  Char.ofNat (c.toNat + 32)\n-\n True\n \n let cs := s.toList"
+  },
+  {
+    "audit_index": 274,
+    "source_file": ".external-tools/verina/datasets/verina/verina_basic_61/task.lean",
+    "status": "text_difference_not_automatically_semantic_drift",
+    "native_specification": "True\n\n(result = true ↔ ∀ c ∈ s.toList, isDigit c)",
+    "diff": "--- exported_reference\n+++ pinned_native_source\n@@ -1,6 +1,3 @@\n-def isDigit (c : Char) : Bool :=\n-  (c ≥ '0') && (c ≤ '9')\n-\n True\n \n (result = true ↔ ∀ c ∈ s.toList, isDigit c)"
+  },
+  {
+    "audit_index": 275,
+    "source_file": ".external-tools/verina/datasets/verina/verina_basic_20/task.lean",
+    "status": "text_difference_not_automatically_semantic_drift",
+    "native_specification": "True\n\nresult - (arr.toList.eraseDups.foldl (· * ·) 1) = 0 ∧\n  (arr.toList.eraseDups.foldl (· * ·) 1) - result = 0",
+    "diff": "--- exported_reference\n+++ pinned_native_source\n@@ -1,5 +1,3 @@\n-import Std.Data.HashSet\n-\n True\n \n result - (arr.toList.eraseDups.foldl (· * ·) 1) = 0 ∧"
+  },
+  {
+    "audit_index": 278,
+    "source_file": ".external-tools/verina/datasets/verina/verina_basic_90/task.lean",
+    "status": "text_difference_not_automatically_semantic_drift",
+    "native_specification": "a.size > 0 ∧\n  (a[0]!).size > 0 ∧  -- non-empty inner arrays\n  List.Pairwise (·.size = ·.size) a.toList ∧\n  a.all (fun x => List.Pairwise (· ≤ ·) x.toList) ∧\n  (List.range (a[0]!.size)).all (fun i =>\n    List.Pairwise (· ≤ ·) (a.map (fun x => x[i]!)).toList\n  )\n\nlet (m, n) := result;\n  (m ≥ 0 ∧ m < a.size ∧ n ≥ 0 ∧ n < (a[0]!).size ∧ get2d a m n = key) ∨\n  (m = -1 ∧ n = -1 ∧ a.all (fun x => x.all (fun e => e ≠ key)))",
+    "diff": "--- exported_reference\n+++ pinned_native_source\n@@ -1,7 +1,3 @@\n-@[reducible, simp]\n-def get2d (a : Array (Array Int)) (i j : Int) : Int :=\n-  (a[Int.toNat i]!)[Int.toNat j]!\n-\n a.size > 0 ∧\n   (a[0]!).size > 0 ∧  -- non-empty inner arrays\n   List.Pairwise (·.size = ·.size) a.toList ∧"
+  },
+  {
+    "audit_index": 279,
+    "source_file": ".external-tools/verina/datasets/verina/verina_basic_104/task.lean",
+    "status": "text_difference_not_automatically_semantic_drift",
+    "native_specification": "-- Both maps must have unique keys\n  List.Nodup (m1.entries.map Prod.fst) ∧ List.Nodup (m2.entries.map Prod.fst)\n\ndef find? {K V : Type} [BEq K] [BEq V] (m : Map K V) (k : K) : Option V :=\n  m.entries.find? (fun p => p.1 == k) |>.map (·.2)\n\nList.Pairwise (fun a b => a.1 ≤ b.1) result.entries ∧\n  m2.entries.all (fun x => find? result x.1 = some x.2) ∧\n  m1.entries.all (fun x =>\n    match find? m2 x.1 with\n    | some _ => true\n    | none => find? result x.1 = some x.2\n  ) ∧\n  result.entries.all (fun x =>\n    match find? m1 x.1 with\n    | some v => match find? m2 x.1 with\n      | some v' => x.2 = v'\n      | none => x.2 = v\n    | none => find? m2 x.1 = some x.2\n  )",
+    "diff": "--- exported_reference\n+++ pinned_native_source\n@@ -1,4 +1,5 @@\n-True\n+-- Both maps must have unique keys\n+  List.Nodup (m1.entries.map Prod.fst) ∧ List.Nodup (m2.entries.map Prod.fst)\n \n def find? {K V : Type} [BEq K] [BEq V] (m : Map K V) (k : K) : Option V :=\n   m.entries.find? (fun p => p.1 == k) |>.map (·.2)"
+  },
+  {
+    "audit_index": 285,
+    "source_file": ".external-tools/verina/datasets/verina/verina_basic_37/task.lean",
+    "status": "text_difference_not_automatically_semantic_drift",
+    "native_specification": "List.Pairwise (· ≤ ·) arr.toList\n\n(result = -1 ∨ result ≥ 0) ∧\n  (result ≥ 0 →\n    result.toNat < arr.size ∧\n    arr[result.toNat]! = target ∧\n    (∀ i : Nat, i < result.toNat → arr[i]! ≠ target)) ∧\n  (result = -1 →\n    (∀ i : Nat, i < arr.size → arr[i]! ≠ target))",
+    "diff": "--- exported_reference\n+++ pinned_native_source\n@@ -1,6 +1,8 @@\n List.Pairwise (· ≤ ·) arr.toList\n \n-(result ≥ 0 →\n+(result = -1 ∨ result ≥ 0) ∧\n+  (result ≥ 0 →\n+    result.toNat < arr.size ∧\n     arr[result.toNat]! = target ∧\n     (∀ i : Nat, i < result.toNat → arr[i]! ≠ target)) ∧\n   (result = -1 →"
+  },
+  {
+    "audit_index": 290,
+    "source_file": ".external-tools/verina/datasets/verina/verina_basic_77/task.lean",
+    "status": "text_difference_not_automatically_semantic_drift",
+    "native_specification": "index1 < arr.size ∧\n  index2 < (arr[index1]!).size\n\nresult.size = arr.size ∧\n  (result[index1]!).size = (arr[index1]!).size ∧\n  (∀ i, i < arr.size → i ≠ index1 → result[i]! = arr[i]!) ∧\n  (∀ j, j < (arr[index1]!).size → j ≠ index2 → (result[index1]!)[j]! = (arr[index1]!)[j]!) ∧\n  ((result[index1]!)[index2]! = val)",
+    "diff": "--- exported_reference\n+++ pinned_native_source\n@@ -1,6 +1,8 @@\n index1 < arr.size ∧\n   index2 < (arr[index1]!).size\n \n-(∀ i, i < arr.size → i ≠ index1 → result[i]! = arr[i]!) ∧\n+result.size = arr.size ∧\n+  (result[index1]!).size = (arr[index1]!).size ∧\n+  (∀ i, i < arr.size → i ≠ index1 → result[i]! = arr[i]!) ∧\n   (∀ j, j < (arr[index1]!).size → j ≠ index2 → (result[index1]!)[j]! = (arr[index1]!)[j]!) ∧\n   ((result[index1]!)[index2]! = val)"
+  },
+  {
+    "audit_index": 292,
+    "source_file": ".external-tools/verina/datasets/verina/verina_advanced_28/task.lean",
+    "status": "text_difference_not_automatically_semantic_drift",
+    "native_specification": "List.Nodup nums\n\ndef isConsecutive (seq : List Int) : Bool :=\n  seq.length = 0 ∨ seq.zipIdx.all (fun (x, i) => x = i + seq[0]!)\n\nlet sorted_nums := nums.mergeSort\n  let consec_sublist_lens := List.range nums.length |>.flatMap (fun start =>\n    List.range (nums.length - start + 1) |>.map (fun len => sorted_nums.extract start (start + len))) |>.filter isConsecutive |>.map (·.length)\n\n  (nums = [] → result = 0) ∧\n  (nums ≠ [] → consec_sublist_lens.contains result ∧ consec_sublist_lens.all (· ≤ result))",
+    "diff": "--- exported_reference\n+++ pinned_native_source\n@@ -1,7 +1,3 @@\n-import Std.Data.HashSet\n-import Mathlib\n-open Std\n-\n List.Nodup nums\n \n def isConsecutive (seq : List Int) : Bool :="
+  },
+  {
+    "audit_index": 293,
+    "source_file": ".external-tools/verina/datasets/verina/verina_basic_44/task.lean",
+    "status": "text_difference_not_automatically_semantic_drift",
+    "native_specification": "True\n\nresult ↔ (∀ i, (hi : i < a.size) → isOdd i → isOdd (a[i]))",
+    "diff": "--- exported_reference\n+++ pinned_native_source\n@@ -1,6 +1,3 @@\n-def isOdd (n : Int) : Bool :=\n-  n % 2 == 1\n-\n True\n \n result ↔ (∀ i, (hi : i < a.size) → isOdd i → isOdd (a[i]))"
+  },
+  {
+    "audit_index": 294,
+    "source_file": ".external-tools/verina/datasets/verina/verina_basic_79/task.lean",
+    "status": "text_difference_not_automatically_semantic_drift",
+    "native_specification": "a.size > 0 ∧ x > 0 ∧ x < a.size  -- x must be at least 1 (as stated in description)\n\nlet (m, p) := result;\n  (x ≤ p ∧ p < a.size) ∧\n  (∀ i, i < x → a[i]! ≤ m) ∧\n  (∃ i, i < x ∧ a[i]! = m) ∧\n  (∀ i, x ≤ i → i < p → a[i]! ≤ m) ∧\n  (a[p]! > m ∨ (p = a.size - 1 ∧ ∀ i, x ≤ i → i < a.size → a[i]! ≤ m))",
+    "diff": "--- exported_reference\n+++ pinned_native_source\n@@ -4,5 +4,5 @@\n   (x ≤ p ∧ p < a.size) ∧\n   (∀ i, i < x → a[i]! ≤ m) ∧\n   (∃ i, i < x ∧ a[i]! = m) ∧\n-  ((p < a.size - 1) → (∀ i, i < p → a[i]! < a[p]!)) ∧\n-  ((∀ i, x ≤ i → i < a.size → a[i]! ≤ m) → p = a.size - 1)\n+  (∀ i, x ≤ i → i < p → a[i]! ≤ m) ∧\n+  (a[p]! > m ∨ (p = a.size - 1 ∧ ∀ i, x ≤ i → i < a.size → a[i]! ≤ m))"
+  },
+  {
+    "audit_index": 295,
+    "source_file": ".external-tools/verina/datasets/verina/verina_basic_81/task.lean",
+    "status": "text_difference_not_automatically_semantic_drift",
+    "native_specification": "True\n\nlet (r, q) := result;\n  (y = 0 → r = Int.ofNat x ∧ q = 0) ∧\n  (y ≠ 0 → (q * Int.ofNat y + r = Int.ofNat x) ∧ (0 ≤ r ∧ r < Int.ofNat y) ∧ (0 ≤ q))",
+    "diff": "--- exported_reference\n+++ pinned_native_source\n@@ -1,5 +1,3 @@\n-import Mathlib\n-\n True\n \n let (r, q) := result;"
+  },
+  {
+    "audit_index": 300,
+    "source_file": ".external-tools/verina/datasets/verina/verina_advanced_43/task.lean",
+    "status": "text_difference_not_automatically_semantic_drift",
+    "native_specification": "nums ≠ []\n\nlet sublists := nums.sublists.filter (· ≠ [])\n  let products := sublists.map (List.foldl (· * ·) 1)\n  products.contains result ∧ products.all (· ≤ result)",
+    "diff": "--- exported_reference\n+++ pinned_native_source\n@@ -1,5 +1,3 @@\n-import Mathlib\n-\n nums ≠ []\n \n let sublists := nums.sublists.filter (· ≠ [])"
+  },
+  {
+    "audit_index": 302,
+    "source_file": ".external-tools/verina/datasets/verina/verina_basic_42/task.lean",
+    "status": "text_difference_not_automatically_semantic_drift",
+    "native_specification": "True\n\nresult - List.length (List.filter isDigit s.toList) = 0 ∧\n  List.length (List.filter isDigit s.toList) - result = 0",
+    "diff": "--- exported_reference\n+++ pinned_native_source\n@@ -1,6 +1,3 @@\n-def isDigit (c : Char) : Bool :=\n-  '0' ≤ c ∧ c ≤ '9'\n-\n True\n \n result - List.length (List.filter isDigit s.toList) = 0 ∧"
+  },
+  {
+    "audit_index": 303,
+    "source_file": ".external-tools/verina/datasets/verina/verina_advanced_47/task.lean",
+    "status": "text_difference_not_automatically_semantic_drift",
+    "native_specification": "intervals.all (fun (s, e) => s ≤ e)\n\n-- Check that all original intervals are covered by some result interval\n  let covered := intervals.all (fun (s, e) =>\n    result.any (fun (rs, re) => rs ≤ s ∧ e ≤ re))\n\n  -- Check that no intervals in the result overlap\n  let rec noOverlap (l : List (Prod Int Int)) : Bool :=\n    match l with\n    | [] | [_] => true\n    | (_, e1) :: (s2, e2) :: rest => e1 < s2 && noOverlap ((s2, e2) :: rest)\n\n  let resultBounded := result.all (fun (rs, re) =>\n    intervals.any (fun (s, _) => s = rs) ∧\n    intervals.any (fun (_, e) => e = re))\n\n  -- Check that no result interval spans a gap between non-overlapping inputs\n  let noSpuriousMerge := result.all (fun (rs, re) =>\n    (intervals.filter (fun (s, e) => rs ≤ s ∧ e ≤ re)).all (fun (s, _) =>\n      s = rs ∨ intervals.any (fun (s2, e2) => rs ≤ s2 ∧ e2 ≤ re ∧ s2 < s ∧ e2 ≥ s)))\n\n  covered ∧ noOverlap result ∧ resultBounded ∧ noSpuriousMerge",
+    "diff": "--- exported_reference\n+++ pinned_native_source\n@@ -1,4 +1,4 @@\n-True\n+intervals.all (fun (s, e) => s ≤ e)\n \n -- Check that all original intervals are covered by some result interval\n   let covered := intervals.all (fun (s, e) =>\n@@ -10,4 +10,13 @@\n     | [] | [_] => true\n     | (_, e1) :: (s2, e2) :: rest => e1 < s2 && noOverlap ((s2, e2) :: rest)\n \n-  covered ∧ noOverlap result\n+  let resultBounded := result.all (fun (rs, re) =>\n+    intervals.any (fun (s, _) => s = rs) ∧\n+    intervals.any (fun (_, e) => e = re))\n+\n+  -- Check that no result interval spans a gap between non-overlapping inputs\n+  let noSpuriousMerge := result.all (fun (rs, re) =>\n+    (intervals.filter (fun (s, e) => rs ≤ s ∧ e ≤ re)).all (fun (s, _) =>\n+      s = rs ∨ intervals.any (fun (s2, e2) => rs ≤ s2 ∧ e2 ≤ re ∧ s2 < s ∧ e2 ≥ s)))\n+\n+  covered ∧ noOverlap result ∧ resultBounded ∧ noSpuriousMerge"
+  },
+  {
+    "audit_index": 311,
+    "source_file": ".external-tools/verina/datasets/verina/verina_advanced_29/task.lean",
+    "status": "text_difference_not_automatically_semantic_drift",
+    "native_specification": "k > 0  -- k must be positive for non-trivial subarrays\n\nlet subArrays :=\n    List.range (nums.length + 1) |>.flatMap (fun start =>\n      List.range (nums.length - start + 1) |>.map (fun len =>\n        nums.drop start |>.take len))\n  let subArrayFreqs := subArrays.map (fun arr => arr.map (fun x => arr.count x))\n  let validSubArrays := subArrayFreqs.filter (fun arr => arr.all (fun x => x ≤ k))\n\n  (nums = [] ∧ result = 0) ∨\n  (nums ≠ [] ∧\n    validSubArrays.any (fun arr => arr.length = result) ∧\n    validSubArrays.all (fun arr => arr.length ≤ result))",
+    "diff": "--- exported_reference\n+++ pinned_native_source\n@@ -1,6 +1,3 @@\n-import Std.Data.HashMap\n-open Std\n-\n k > 0  -- k must be positive for non-trivial subarrays\n \n let subArrays :="
+  },
+  {
+    "audit_index": 312,
+    "source_file": ".external-tools/verina/datasets/verina/verina_advanced_1/task.lean",
+    "status": "text_difference_not_automatically_semantic_drift",
+    "native_specification": "let numsCount := nums.map (fun x => nums.count x)\n  numsCount.all (fun count => count = 1 ∨ count = 2) ∧ numsCount.count 1 = 1\n\n(nums.length > 0)\n  ∧\n  ((filterlist result nums).length = 1)\n  ∧\n  (∀ (x : Int),\n    x ∈ nums →\n    (x = result) ∨ ((filterlist x nums).length = 2))",
+    "diff": "--- exported_reference\n+++ pinned_native_source\n@@ -1,10 +1,3 @@\n-def filterlist (x : Int) (nums : List Int) : List Int :=\n-  let rec aux (lst : List Int) : List Int :=\n-    match lst with\n-    | []      => []\n-    | y :: ys => if y = x then y :: aux ys else aux ys\n-  aux nums\n-\n let numsCount := nums.map (fun x => nums.count x)\n   numsCount.all (fun count => count = 1 ∨ count = 2) ∧ numsCount.count 1 = 1\n "
+  },
+  {
+    "audit_index": 318,
+    "source_file": ".external-tools/verina/datasets/verina/verina_basic_103/task.lean",
+    "status": "text_difference_not_automatically_semantic_drift",
+    "native_specification": "a.size ≥ 8\n\nresult.size = a.size ∧\n  result[4]! = (a[4]!) + 3 ∧\n  result[7]! = 516 ∧\n  (∀ i, i < a.size → i ≠ 4 → i ≠ 7 → result[i]! = a[i]!)",
+    "diff": "--- exported_reference\n+++ pinned_native_source\n@@ -1,5 +1,6 @@\n a.size ≥ 8\n \n-result[4]! = (a[4]!) + 3 ∧\n+result.size = a.size ∧\n+  result[4]! = (a[4]!) + 3 ∧\n   result[7]! = 516 ∧\n   (∀ i, i < a.size → i ≠ 4 → i ≠ 7 → result[i]! = a[i]!)"
+  },
+  {
+    "audit_index": 323,
+    "source_file": ".external-tools/verina/datasets/verina/verina_basic_3/task.lean",
+    "status": "text_difference_not_automatically_semantic_drift",
+    "native_specification": "True\n\n(result → (∃ k : Int, n = 11 * k)) ∧ (¬ result → (∀ k : Int, ¬ n = 11 * k))",
+    "diff": "--- exported_reference\n+++ pinned_native_source\n@@ -1,5 +1,3 @@\n-import Mathlib\n-\n True\n \n (result → (∃ k : Int, n = 11 * k)) ∧ (¬ result → (∀ k : Int, ¬ n = 11 * k))"
+  },
+  {
+    "audit_index": 324,
+    "source_file": ".external-tools/verina/datasets/verina/verina_basic_32/task.lean",
+    "status": "text_difference_not_automatically_semantic_drift",
+    "native_specification": "a.size > 0\n\nresult.size = a.size ∧\n  result[0]! = a[a.size - 1]! ∧\n  result[result.size - 1]! = a[0]! ∧\n  (List.range (result.size - 2)).all (fun i => result[i + 1]! = a[i + 1]!)",
+    "diff": "--- exported_reference\n+++ pinned_native_source\n@@ -1,5 +1,3 @@\n-import Mathlib\n-\n a.size > 0\n \n result.size = a.size ∧"
+  },
+  {
+    "audit_index": 326,
+    "source_file": ".external-tools/verina/datasets/verina/verina_basic_99/task.lean",
+    "status": "text_difference_not_automatically_semantic_drift",
+    "native_specification": "True\n\nresult / 3 = x ∧ result / 3 * 3 = result",
+    "diff": "--- exported_reference\n+++ pinned_native_source\n@@ -1,5 +1,3 @@\n-import Mathlib\n-\n True\n \n result / 3 = x ∧ result / 3 * 3 = result"
+  },
+  {
+    "audit_index": 328,
+    "source_file": ".external-tools/verina/datasets/verina/verina_advanced_5/task.lean",
+    "status": "text_difference_not_automatically_semantic_drift",
+    "native_specification": "l1.length > 0 ∧ l2.length > 0 ∧\n  (∀ d ∈ l1, d < 10) ∧ (∀ d ∈ l2, d < 10) ∧\n  (l1.getLast! ≠ 0 ∨ l1 = [0]) ∧\n  (l2.getLast! ≠ 0 ∨ l2 = [0])\n\nlistToNat result = listToNat l1 + listToNat l2 ∧\n  (∀ d ∈ result, d < 10) ∧\n  -- No leading zeros unless the result is zero\n  (result.getLast! ≠ 0 ∨ (l1 = [0] ∧ l2 = [0] ∧ result = [0]))",
+    "diff": "--- exported_reference\n+++ pinned_native_source\n@@ -1,7 +1,3 @@\n-def listToNat : List Nat → Nat\n-| []       => 0\n-| d :: ds  => d + 10 * listToNat ds\n-\n l1.length > 0 ∧ l2.length > 0 ∧\n   (∀ d ∈ l1, d < 10) ∧ (∀ d ∈ l2, d < 10) ∧\n   (l1.getLast! ≠ 0 ∨ l1 = [0]) ∧"
+  },
+  {
+    "audit_index": 331,
+    "source_file": ".external-tools/verina/datasets/verina/verina_basic_27/task.lean",
+    "status": "text_difference_not_automatically_semantic_drift",
+    "native_specification": "True\n\nlet cs := s.toList\n  match result with\n  | some c =>\n    let secondIdx := cs.zipIdx.findIdx (fun (x, i) => x = c && i ≠ cs.idxOf c)\n    -- Exists repeated char\n    cs.count c ≥ 2 ∧\n    -- There is no other repeated char before the found one\n    List.Pairwise (· ≠ ·) (cs.take secondIdx)\n  | none =>\n    -- There is no repeated char\n    List.Pairwise (· ≠ ·) cs",
+    "diff": "--- exported_reference\n+++ pinned_native_source\n@@ -1,5 +1,3 @@\n-import Std.Data.HashSet\n-\n True\n \n let cs := s.toList"
+  },
+  {
+    "audit_index": 337,
+    "source_file": ".external-tools/verina/datasets/verina/verina_basic_31/task.lean",
+    "status": "text_difference_not_automatically_semantic_drift",
+    "native_specification": "True\n\nlet cs := s.toList\n  let cs' := result.toList\n  (result.length = s.length) ∧\n  (∀ i, i < s.length →\n    (isLowerCase cs[i]! → cs'[i]! = shiftMinus32 cs[i]!) ∧\n    (¬isLowerCase cs[i]! → cs'[i]! = cs[i]!))",
+    "diff": "--- exported_reference\n+++ pinned_native_source\n@@ -1,9 +1,3 @@\n-def isLowerCase (c : Char) : Bool :=\n-  'a' ≤ c ∧ c ≤ 'z'\n-\n-def shiftMinus32 (c : Char) : Char :=\n-  Char.ofNat ((c.toNat - 32) % 128)\n-\n True\n \n let cs := s.toList"
+  },
+  {
+    "audit_index": 343,
+    "source_file": ".external-tools/verina/datasets/verina/verina_advanced_74/task.lean",
+    "status": "text_difference_not_automatically_semantic_drift",
+    "native_specification": "1 ≤ nums.length ∧ nums.length ≤ 100 ∧ nums.all (fun x => 1 ≤ x ∧ x ≤ 100)\n\nlet n := nums.length;\n\n  let getSubarray_local := fun (i j : Nat) =>\n    (nums.drop i).take (j - i + 1);\n\n  let distinctCount_local := fun (l : List Nat) =>\n    let foldFn := fun (seen : List Nat) (x : Nat) =>\n      if seen.elem x then seen else x :: seen;\n    let distinctElems := l.foldl foldFn [];\n    distinctElems.length;\n\n  let square_local := fun (n : Nat) => n * n;\n\n  (1 <= n ∧ n <= 100 ∧ nums.all (fun x => 1 <= x ∧ x <= 100)) ->\n  (\n    result >= 0\n    ∧\n    let expectedSum : Nat :=\n      List.range n |>.foldl (fun (outerSum : Nat) (i : Nat) =>\n        let innerSum : Nat :=\n          List.range (n - i) |>.foldl (fun (currentInnerSum : Nat) (d : Nat) =>\n            let j := i + d;\n            let subarr := getSubarray_local i j;\n            let count := distinctCount_local subarr;\n            currentInnerSum + square_local count\n          ) 0\n        outerSum + innerSum\n      ) 0;\n\n    result = expectedSum\n  )",
+    "diff": "--- exported_reference\n+++ pinned_native_source\n@@ -1,6 +1,3 @@\n-import Std.Data.HashSet\n-open Std\n-\n 1 ≤ nums.length ∧ nums.length ≤ 100 ∧ nums.all (fun x => 1 ≤ x ∧ x ≤ 100)\n \n let n := nums.length;"
+  },
+  {
+    "audit_index": 346,
+    "source_file": ".external-tools/verina/datasets/verina/verina_basic_24/task.lean",
+    "status": "text_difference_not_automatically_semantic_drift",
+    "native_specification": "a.size > 1 ∧\n  (∃ x ∈ a, isEven x) ∧\n  (∃ x ∈ a, isOdd x)\n\n∃ i j, i < a.size ∧ j < a.size ∧ isEven (a[i]!) ∧ isOdd (a[j]!) ∧\n    result = a[i]! - a[j]! ∧\n    (∀ k, k < i → isOdd (a[k]!)) ∧ (∀ k, k < j → isEven (a[k]!))",
+    "diff": "--- exported_reference\n+++ pinned_native_source\n@@ -1,9 +1,3 @@\n-def isEven (n : Int) : Bool :=\n-  n % 2 == 0\n-\n-def isOdd (n : Int) : Bool :=\n-  n % 2 != 0\n-\n a.size > 1 ∧\n   (∃ x ∈ a, isEven x) ∧\n   (∃ x ∈ a, isOdd x)"
+  },
+  {
+    "audit_index": 348,
+    "source_file": ".external-tools/verina/datasets/verina/verina_advanced_26/task.lean",
+    "status": "text_difference_not_automatically_semantic_drift",
+    "native_specification": "True\n\nif digits.isEmpty then\n    result = []\n  else if digits.toList.any (λ c => ¬(c ∈ ['2','3','4','5','6','7','8','9'])) then\n    result = []\n  else\n    let expected := digits.toList.map digitToLetters |>.foldl (λ acc ls => acc.flatMap (λ s => ls.map (λ c => s ++ String.singleton c)) ) [\"\"]\n    result.length = expected.length ∧ result.all (λ s => s ∈ expected) ∧ expected.all (λ s => s ∈ result)",
+    "diff": "--- exported_reference\n+++ pinned_native_source\n@@ -1,15 +1,3 @@\n-def digitToLetters (c : Char) : List Char :=\n-  match c with\n-  | '2' => ['a', 'b', 'c']\n-  | '3' => ['d', 'e', 'f']\n-  | '4' => ['g', 'h', 'i']\n-  | '5' => ['j', 'k', 'l']\n-  | '6' => ['m', 'n', 'o']\n-  | '7' => ['p', 'q', 'r', 's']\n-  | '8' => ['t', 'u', 'v']\n-  | '9' => ['w', 'x', 'y', 'z']\n-  | _ => []\n-\n True\n \n if digits.isEmpty then"
+  }
+]

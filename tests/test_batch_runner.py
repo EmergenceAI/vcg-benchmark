@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 import tempfile
+import threading
 import unittest
 from unittest.mock import patch
 
@@ -24,11 +25,11 @@ from vcg_benchmark.batch_runner import (
 from vcg_benchmark.metrics.lean.adapters.gted import GTEDResult
 from vcg_benchmark.metrics.lean.adapters.leaninteract import BEqPlusResult
 from vcg_benchmark.reports import AuthenticationError
-from vcg_benchmark.tasks import SpecGenTask
+from vcg_benchmark.tasks import AgentTask, EvalTask
 
 
-def lean_task(index: int) -> SpecGenTask:
-    return SpecGenTask(
+def lean_task(index: int) -> EvalTask:
+    return EvalTask.from_fields(
         task_id=f"lean-{index}",
         input=f"Return {index}.",
         reference=f"def problem_spec (impl : Nat) : Prop := impl = {index}",
@@ -54,7 +55,7 @@ class FakeAgent:
         self.outputs = list(outputs)
         self.calls = 0
 
-    def run(self, _task: SpecGenTask) -> AgentOutput:
+    def run(self, _task: AgentTask) -> AgentOutput:
         self.calls += 1
         return self.outputs.pop(0)
 
@@ -73,7 +74,7 @@ def metric_records(items: list[BatchMetricItem], value: object, *, detail: bool 
     }
 
 
-def run_args(tmp: str, tasks: list[SpecGenTask], agent: FakeAgent) -> dict[str, object]:
+def run_args(tmp: str, tasks: list[EvalTask], agent: FakeAgent) -> dict[str, object]:
     return {
         "tasks": tasks,
         "agent": agent,
@@ -191,6 +192,61 @@ class BatchRunnerTests(unittest.TestCase):
                 "signal_coverage_cell",
             },
         )
+    def test_generation_pool_is_bounded_and_resume_skips_calls(self) -> None:
+        barrier = threading.Barrier(3)
+        lock = threading.Lock()
+        state = {"active": 0, "peak": 0, "calls": 0}
+
+        class ConcurrentAgent(FakeAgent):
+            def run(self, task):
+                with lock:
+                    state["active"] += 1
+                    state["calls"] += 1
+                    state["peak"] = max(state["peak"], state["active"])
+                barrier.wait(timeout=5)
+                with lock:
+                    state["active"] -= 1
+                return AgentOutput("def p : Prop := True")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            args = run_args(tmp, [lean_task(i) for i in range(9)], ConcurrentAgent([]))
+            args.update(generation_only=True, generation_workers=3)
+            run_batched_lean_specgen(**args)
+            run_batched_lean_specgen(**args)
+            self.assertEqual(state["peak"], 3)
+            self.assertEqual(state["calls"], 9)
+            self.assertEqual(len(_load_jsonl(Path(tmp) / "generations.jsonl")), 9)
+            self.assertEqual(len(_load_jsonl(Path(tmp) / "generation-attempts.jsonl")), 9)
+
+    def test_invalid_worker_count_rejected_before_generation(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            agent = FakeAgent([])
+            args = run_args(tmp, [lean_task(1)], agent)
+            args["generation_workers"] = 0
+            with self.assertRaisesRegex(ValueError, "generation_workers must be positive"):
+                run_batched_lean_specgen(**args)
+            self.assertEqual(agent.calls, 0)
+
+    def test_metric_selection_skips_unselected_workers(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp, patch(
+            "vcg_benchmark.batch_runner.evaluate_typecheck_batch"
+        ) as typecheck, patch(
+            "vcg_benchmark.batch_runner.evaluate_fast_batch"
+        ) as fast, patch(
+            "vcg_benchmark.batch_runner.evaluate_gted_batch"
+        ) as gted, patch(
+            "vcg_benchmark.batch_runner.evaluate_beq_batch",
+            side_effect=lambda items, **_: metric_records(items, 1.0),
+        ) as beq:
+            args = run_args(tmp, [lean_task(1)], FakeAgent([AgentOutput("p")]))
+            args["metric_groups"] = {"beq"}
+            report = run_batched_lean_specgen(**args)
+            typecheck.assert_not_called()
+            fast.assert_not_called()
+            gted.assert_not_called()
+            beq.assert_called_once()
+            self.assertEqual(report.results[0].metrics["beq"], 1.0)
+
     def test_jsonl_loader_tolerates_incomplete_final_line(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "rows.jsonl"
@@ -201,13 +257,13 @@ class BatchRunnerTests(unittest.TestCase):
         agent = FakeAgent([])
         with patch.dict(
             "os.environ",
-            {"ANTHROPIC_DEFAULT_SONNET_MODEL": "model-a", "CLAUDE_VERTEX_MODEL": ""},
+            {"VCG_LLM_PROVIDER": "openai", "OPENAI_MODEL": "model-a"},
             clear=False,
         ):
             first = _generation_identity(agent)
         with patch.dict(
             "os.environ",
-            {"ANTHROPIC_DEFAULT_SONNET_MODEL": "model-b", "CLAUDE_VERTEX_MODEL": ""},
+            {"VCG_LLM_PROVIDER": "openai", "OPENAI_MODEL": "model-b"},
             clear=False,
         ):
             second = _generation_identity(agent)
@@ -289,7 +345,7 @@ class BatchRunnerTests(unittest.TestCase):
             self.assertEqual(typecheck.call_count, 1)
             self.assertEqual(beq.call_count, 1)
             self.assertEqual(gted.call_count, 1)
-            self.assertEqual(leanscorer.call_count, 1)
+            self.assertEqual(leanscorer.call_count, 0)
 
     def test_refresh_discards_generation_and_metric_checkpoints(self) -> None:
         tasks = [lean_task(1)]

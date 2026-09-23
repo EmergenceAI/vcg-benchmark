@@ -8,14 +8,17 @@ import json
 import os
 from pathlib import Path
 import select
-import signal
+from queue import Queue, Empty
+from threading import Thread
 import subprocess
 import sys
 from typing import Any, Callable
 
 from ...agents import AgentOutput
 from ...lean import analyze_lean
-from ...tasks import SpecGenTask
+from ...lean_session import with_lean_sessions, bind_session_pool, current_session_pool
+from ...tasks import EvalTask
+from ...processes import IS_WINDOWS, process_group_options, stop_process_tree
 from .adapters.gted import (
     GTEDResult,
     default_gted_repo,
@@ -41,7 +44,7 @@ from .specgen import SIGNAL_COVERAGE_GTED_THRESHOLD
 
 @dataclass(frozen=True)
 class BatchMetricItem:
-    task: SpecGenTask
+    task: EvalTask
     output: AgentOutput
 
 
@@ -84,6 +87,7 @@ def _typecheck_record(item: BatchMetricItem, timeout: float, workspace: Path | N
     }
 
 
+@with_lean_sessions
 def evaluate_typecheck_batch(
     items: list[BatchMetricItem],
     *,
@@ -93,7 +97,8 @@ def evaluate_typecheck_batch(
     completed: Callable[[str, MetricRecord], None] | None = None,
 ) -> dict[str, MetricRecord]:
     results: dict[str, MetricRecord] = {}
-    with ThreadPoolExecutor(max_workers=max(1, workers)) as executor:
+    with ThreadPoolExecutor(max_workers=max(1, workers), initializer=bind_session_pool,
+                            initargs=(current_session_pool(),)) as executor:
         futures = {
             executor.submit(_typecheck_record, item, timeout_sec, lean_workspace): item.task.task_id
             for item in items
@@ -106,6 +111,7 @@ def evaluate_typecheck_batch(
     return results
 
 
+@with_lean_sessions
 def evaluate_fast_batch(
     items: list[BatchMetricItem],
     *,
@@ -133,6 +139,7 @@ def evaluate_fast_batch(
             unavailable = {
                 name: _detail(False, reason, {})
                 for name in (
+                    "required_input_recall",
                     "positive_test_recall", "negative_test_rejection",
                     "behavioral_balanced_accuracy", "soundness_status",
                     "completeness_status", "verina_pass_at_1",
@@ -144,6 +151,7 @@ def evaluate_fast_batch(
                     "signature_f1": 0.0,
                     "logical_atom_f1": 0.0,
                     "positive_test_recall": None,
+                    "required_input_recall": None,
                     "negative_test_rejection": None,
                     "behavioral_balanced_accuracy": None,
                     "soundness_status": "unavailable",
@@ -168,7 +176,8 @@ def evaluate_fast_batch(
         return {"value": metrics, "detail": details}
 
     results: dict[str, MetricRecord] = {}
-    with ThreadPoolExecutor(max_workers=max(1, workers)) as executor:
+    with ThreadPoolExecutor(max_workers=max(1, workers), initializer=bind_session_pool,
+                            initargs=(current_session_pool(),)) as executor:
         futures = {executor.submit(score, item): item.task.task_id for item in items}
         for future in as_completed(futures):
             task_id = futures[future]
@@ -241,7 +250,7 @@ def evaluate_beq_batch(
                 }
                 pending.append(
                     BatchMetricItem(
-                        task=SpecGenTask(**{**item.task.__dict__, "reference": reference.source}),
+                        task=EvalTask(**{**item.task.__dict__, "reference": reference.source}),
                         output=AgentOutput(
                             output=prediction.source,
                             raw_output=item.output.raw_output,
@@ -347,6 +356,7 @@ class PersistentGTEDService:
         self.timeout_sec = timeout_sec
         self.batch_size = max(1, batch_size)
         self._proc: subprocess.Popen[str] | None = None
+        self._lines: Queue[str] = Queue()
 
     def __enter__(self) -> "PersistentGTEDService":
         self._start()
@@ -368,21 +378,34 @@ class PersistentGTEDService:
             stdout=subprocess.PIPE,
             stderr=subprocess.DEVNULL,
             text=True,
-            start_new_session=True,
+            encoding="utf-8",
+            errors="replace",
+            **process_group_options(),
             bufsize=1,
         )
+        if IS_WINDOWS:
+            # Windows select() accepts sockets, not subprocess pipes. Capture
+            # this worker's queue so a late old response cannot reach a restart.
+            self._lines = Queue()
+            stream, lines = self._proc.stdout, self._lines
+
+            def read_lines() -> None:
+                try:
+                    for line in stream:
+                        lines.put(line)
+                except (OSError, ValueError):
+                    pass
+                finally:
+                    lines.put("")
+
+            Thread(target=read_lines, daemon=True).start()
 
     def _stop(self) -> None:
         proc, self._proc = self._proc, None
         if proc is None:
             return
         if proc.poll() is None:
-            os.killpg(proc.pid, signal.SIGTERM)
-            try:
-                proc.wait(timeout=5)
-            except subprocess.TimeoutExpired:
-                os.killpg(proc.pid, signal.SIGKILL)
-                proc.wait()
+            stop_process_tree(proc, graceful=True)
         if proc.stdin is not None:
             proc.stdin.close()
         if proc.stdout is not None:
@@ -407,11 +430,18 @@ class PersistentGTEDService:
         except (BrokenPipeError, OSError):
             self._restart()
             return None
-        ready, _, _ = select.select([self._proc.stdout], [], [], self.timeout_sec)
-        if not ready:
-            self._restart()
-            return None
-        line = self._proc.stdout.readline()
+        if IS_WINDOWS:
+            try:
+                line = self._lines.get(timeout=self.timeout_sec)
+            except Empty:
+                self._restart()
+                return None
+        else:
+            ready, _, _ = select.select([self._proc.stdout], [], [], self.timeout_sec)
+            if not ready:
+                self._restart()
+                return None
+            line = self._proc.stdout.readline()
         if not line:
             self._restart()
             return None
@@ -534,7 +564,7 @@ def evaluate_gted_batch(
                 }
                 pending.append(
                     BatchMetricItem(
-                        task=SpecGenTask(**{**item.task.__dict__, "reference": reference.source}),
+                        task=EvalTask(**{**item.task.__dict__, "reference": reference.source}),
                         output=AgentOutput(
                             output=prediction.source,
                             raw_output=item.output.raw_output,

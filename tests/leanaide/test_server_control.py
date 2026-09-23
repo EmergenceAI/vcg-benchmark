@@ -2,8 +2,11 @@ from __future__ import annotations
 
 import argparse
 import importlib.util
+import os
 from pathlib import Path
 import tempfile
+import subprocess
+import sys
 from unittest import TestCase
 from unittest.mock import Mock, patch
 
@@ -16,6 +19,16 @@ SPEC.loader.exec_module(server_ctl)
 
 
 class LeanAideServerControlTests(TestCase):
+    def test_native_liveness_query_preserves_running_process(self) -> None:
+        process = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(30)"])
+        try:
+            self.assertTrue(server_ctl._pid_alive(process.pid))
+            self.assertIsNone(process.poll())
+        finally:
+            process.terminate()
+            process.wait(timeout=5)
+        self.assertFalse(server_ctl._pid_alive(process.pid))
+
     def _start_args(self, state_dir: Path, *, wait: bool = False) -> argparse.Namespace:
         return argparse.Namespace(
             state_dir=state_dir,
@@ -53,7 +66,11 @@ class LeanAideServerControlTests(TestCase):
                     patch.object(server_ctl.subprocess, "Popen", return_value=process) as popen:
                 self.assertEqual(server_ctl.start_server(self._start_args(state_dir)), 0)
 
-            self.assertTrue(popen.call_args.kwargs["start_new_session"])
+            if os.name == "nt":
+                self.assertTrue(popen.call_args.kwargs["creationflags"] & subprocess.CREATE_NEW_PROCESS_GROUP)
+            else:
+                self.assertTrue(popen.call_args.kwargs["start_new_session"])
+            self.assertEqual(popen.call_args.args[0][0], sys.executable)
             self.assertIs(popen.call_args.kwargs["stdin"], server_ctl.subprocess.DEVNULL)
             state = server_ctl._read_state(state_dir)
             self.assertEqual(state["pid"], 456)

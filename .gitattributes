@@ -1,0 +1,10 @@
+* text=auto
+*.py text eol=lf
+*.sh text eol=lf
+*.md text eol=lf
+*.toml text eol=lf
+*.json text eol=lf
+*.jsonl text eol=lf
+*.lean text eol=lf
+# Preserve exact archived bytes: some provenance records hash CRLF source files.
+docs/audits/**/*.lean -text whitespace=cr-at-eol,-blank-at-eof
